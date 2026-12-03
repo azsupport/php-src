@@ -1,8 +1,8 @@
 Description: GHSA-v8xr-gpvj-cx9g (CVE-2025-1217), GHSA-pcmh-g36c-qc44 (CVE-2025-1734) and GHSA-52jp-hrpf-2jff (CVE-2025-1861) for PHP 5.6: the http:// stream wrapper reads the response headers as PHP 7.4 and later do: a folded header (a line that starts with a space or a tab) is joined to the header before it, a header line without a colon, with a space in the header name, starting with a CR or folded before the first header fails the request, a Location header is followed with up to 8182 bytes (5.6 cut it at 1024 bytes) and fails the request when longer; with the bounds fixes of GH-23467 (CVE-2026-93682) and GH-23521 for a relative Location, merged with Remi's own (an empty path becomes /). An empty Location header is not followed, as before in 5.6 (7.4 and later go to /). GHSA-hgf5-96fm-v528 (CVE-2025-1736), the user's Authorization or Proxy-Authorization header seen only at the start of a header line, is in Remi's branch (c0bc944, 14.02.2025): its check_has_header() gets the bound of ours, no read before the start of the header bag
-Origin: port of php-src commits bf4a8df2b397 (31.12.2024), 0b965cf85f51 (19.01.2025), 134f821622e2 (14.02.2025) and 5418040dcaac (04.03.2025, all Jakub Zelenka), f4897028a4bb (24.08.2026, Ilia Alshanetsky) and bd7e19b216c2 (31.08.2026, Jordi Kroon) of the PHP 7.4 security branch of Remi Collet (remicollet/php-src-security PHP-7.4-security-backports), with their tests and bug47021.phpt and bug75535.phpt of that branch (5.6 had neither), and ext/standard/tests/http/ServerClientTestCase.inc of that branch without the type declarations PHP 5 does not have; the ghsa-hgf5 tests read the request up to its empty line, as 5.6 sends it in several writes; http_empty_location_no_redirect.phpt is ours; on Remi's 5.6 branch f98c3c2b (17.11.2026)
+Origin: port of php-src commits bf4a8df2b397 (31.12.2024), 0b965cf85f51 (19.01.2025), 134f821622e2 (14.02.2025) and 5418040dcaac (04.03.2025, all Jakub Zelenka), f4897028a4bb (24.08.2026, Ilia Alshanetsky) and bd7e19b216c2 (31.08.2026, Jordi Kroon) of the PHP 7.4 security branch of Remi Collet (remicollet/php-src-security PHP-7.4-security-backports), with their tests and bug47021.phpt and bug75535.phpt of that branch (5.6 had neither), and ext/standard/tests/http/ServerClientTestCase.inc of that branch without the type declarations PHP 5 does not have; the ghsa-hgf5 tests read the request up to its empty line, as 5.6 sends it in several writes; http_empty_location_no_redirect.phpt is ours; on Remi's 5.6 branch 3871f722 (03.12.2026: its C89 declarations of the redirect block, cf4f9ebc2, kept)
 
 diff --git a/ext/standard/http_fopen_wrapper.c b/ext/standard/http_fopen_wrapper.c
-index 3f09965b..5763686e 100644
+index 72d6189..b942b4c 100644
 --- a/ext/standard/http_fopen_wrapper.c
 +++ b/ext/standard/http_fopen_wrapper.c
 @@ -73,6 +73,7 @@
@@ -13,7 +13,7 @@ index 3f09965b..5763686e 100644
  #define PHP_URL_REDIRECT_MAX		20
  #define HTTP_HEADER_USER_AGENT		1
  #define HTTP_HEADER_HOST			2
-@@ -155,7 +156,8 @@ static inline void strip_header(char *header_bag, char *lc_header_bag,
+@@ -160,7 +161,8 @@ static inline void strip_header(char *header_bag, char *lc_header_bag,
  static zend_bool check_has_header(const char *headers, const char *header) {
  	const char *s = headers;
  	while ((s = strstr(s, header))) {
@@ -23,7 +23,7 @@ index 3f09965b..5763686e 100644
  			return 1;
  		}
  		s++;
-@@ -163,6 +165,215 @@ static zend_bool check_has_header(const char *headers, const char *header) {
+@@ -168,6 +170,215 @@ static zend_bool check_has_header(const char *headers, const char *header) {
  	return 0;
  }
  
@@ -239,7 +239,7 @@ index 3f09965b..5763686e 100644
  php_stream *php_stream_url_wrap_http_ex(php_stream_wrapper *wrapper, 
  		const char *path, const char *mode, int options, char **opened_path, 
  		php_stream_context *context, int redirect_max, int flags STREAMS_DC TSRMLS_DC) /* {{{ */
-@@ -176,13 +387,11 @@ php_stream *php_stream_url_wrap_http_ex(php_stream_wrapper *wrapper,
+@@ -181,13 +392,11 @@ php_stream *php_stream_url_wrap_http_ex(php_stream_wrapper *wrapper,
  	char *ua_str = NULL;
  	zval **ua_zval = NULL, **tmpzval = NULL, *ssl_proxy_peer_name = NULL;
  	int scratch_len = 0;
@@ -254,7 +254,7 @@ index 3f09965b..5763686e 100644
  	int eol_detect = 0;
  	char *transport_string, *errstr = NULL;
  	int transport_len, have_header = 0, request_fulluri = 0, ignore_errors = 0;
-@@ -193,11 +402,13 @@ php_stream *php_stream_url_wrap_http_ex(php_stream_wrapper *wrapper,
+@@ -198,11 +407,13 @@ php_stream *php_stream_url_wrap_http_ex(php_stream_wrapper *wrapper,
  	int header_init = ((flags & HTTP_WRAPPER_HEADER_INIT) != 0);
  	int redirected = ((flags & HTTP_WRAPPER_REDIRECTED) != 0);
  	int redirect_keep_method = ((flags & HTTP_WRAPPER_KEEP_METHOD) != 0);
@@ -270,7 +270,7 @@ index 3f09965b..5763686e 100644
  
  	if (redirect_max < 1) {
  		php_stream_wrapper_log_error(wrapper, options TSRMLS_CC, "Redirection limit reached, aborting");
-@@ -718,8 +929,6 @@ finish:
+@@ -723,8 +934,6 @@ finish:
  		php_stream_write(stream, "\r\n", sizeof("\r\n")-1);
  	}
  
@@ -279,7 +279,7 @@ index 3f09965b..5763686e 100644
  	if (!EG(active_symbol_table)) {
  		zend_rebuild_symbol_table(TSRMLS_C);
  	}
-@@ -814,108 +1023,106 @@ finish:
+@@ -819,112 +1028,110 @@ finish:
  	}
  
  	/* read past HTTP headers */
@@ -445,6 +445,10 @@ index 3f09965b..5763686e 100644
 -			char new_path[HTTP_HEADER_BLOCK_SIZE];
 -			char loc_path[HTTP_HEADER_BLOCK_SIZE];
 +			char *new_path = NULL;
+ 			php_url *new_resource;
+ 			int default_port;
+ 			zend_bool same_origin;
+ 			int new_flags;
  
 -			*new_path='\0';
 -			if (strlen(location)<8 || (strncasecmp(location, "http://", sizeof("http://")-1) &&
@@ -465,7 +469,7 @@ index 3f09965b..5763686e 100644
  						char *s = strrchr(resource->path, '/');
  						if (!s) {
  							s = resource->path;
-@@ -928,31 +1135,34 @@ finish:
+@@ -937,31 +1144,34 @@ finish:
  						}
  						s[1] = '\0';
  						if (resource->path && *(resource->path) == '/' && *(resource->path + 1) == '\0') {
@@ -498,17 +502,17 @@ index 3f09965b..5763686e 100644
 +				header_info.location = NULL;
  			}
  
- 			php_url *new_resource = php_url_parse(new_path);
+ 			new_resource = php_url_parse(new_path);
  			if (new_resource == NULL) {
  				php_stream_wrapper_log_error(wrapper, options TSRMLS_CC, "Invalid redirect URL! %s", new_path);
 +				efree(new_path);
  				goto out;
  			}
 -
- 			int default_port = use_ssl ? 443 : 80;
- 			zend_bool same_origin = resource->scheme && new_resource->scheme
+ 			default_port = use_ssl ? 443 : 80;
+ 			same_origin = resource->scheme && new_resource->scheme
  				&& !strcasecmp(resource->scheme, new_resource->scheme)
-@@ -973,6 +1183,7 @@ finish:
+@@ -982,6 +1192,7 @@ finish:
  		while (s < e) { \
  			if (iscntrl(*s)) { \
  				php_stream_wrapper_log_error(wrapper, options TSRMLS_CC, "Invalid redirect URL! %s", new_path); \
@@ -516,7 +520,7 @@ index 3f09965b..5763686e 100644
  				goto out; \
  			} \
  			s++; \
-@@ -996,6 +1207,7 @@ finish:
+@@ -1005,6 +1216,7 @@ finish:
  				new_flags |= HTTP_WRAPPER_KEEP_METHOD;
  			}
  			stream = php_stream_url_wrap_http_ex(wrapper, new_path, mode, options, opened_path, context, --redirect_max, new_flags STREAMS_CC TSRMLS_CC);
@@ -524,7 +528,7 @@ index 3f09965b..5763686e 100644
  		} else {
  			php_stream_wrapper_log_error(wrapper, options TSRMLS_CC, "HTTP request failed! %s", tmp_line);
  		}
-@@ -1009,6 +1221,14 @@ out:
+@@ -1018,6 +1230,14 @@ out:
  		efree(http_header_line);
  	}
  
@@ -539,7 +543,7 @@ index 3f09965b..5763686e 100644
  	if (scratch) {
  		efree(scratch);
  	}
-@@ -1025,7 +1245,7 @@ out:
+@@ -1034,7 +1254,7 @@ out:
  				Z_DELREF_P(response_header);
  			}
  		}
@@ -548,7 +552,7 @@ index 3f09965b..5763686e 100644
  
  		/* Restore original chunk size now that we're done with headers */
  		if (options & STREAM_WILL_CAST)
-@@ -1041,15 +1261,15 @@ out:
+@@ -1050,15 +1270,15 @@ out:
  		/* restore mode */
  		strlcpy(stream->mode, mode, sizeof(stream->mode));
  
