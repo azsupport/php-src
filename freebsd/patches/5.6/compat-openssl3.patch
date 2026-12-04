@@ -1,5 +1,5 @@
-Description: Build and run against OpenSSL 3 (FreeBSD 14/15 base): guard OPENSSL_SSLV23_PADDING (gone in OpenSSL 3), with --with-openssl-legacy-provider (the option of PHP 8.4, off by default) load the legacy provider for RC4 (the default of openssl_seal()), Blowfish, DES, RC2, CAST5 and MD4, let tls:// and STREAM_CRYPTO_METHOD_TLS_* negotiate TLS 1.0 to 1.3 (5.6 limits them to TLS 1.0, which OpenSSL 3 refuses at its default security level, so they could not connect), and return only the public part from openssl_csr_get_public_key() (that one also with OpenSSL 1.1, where 5.6 leaked the private part too).
-Origin: azsupport; padding guard and CSR public key extraction as in php-src PHP-8.1 ext/openssl/openssl.c, provider loading per OSSL_PROVIDER_load(3), its configure option as in php-src PHP-8.4 (GH-13951); tested against OpenSSL 3.5.6; tls:// range as in php-src PHP-7.2 and later
+Description: Build and run against OpenSSL 3 (FreeBSD 14/15 base): guard OPENSSL_SSLV23_PADDING (gone in OpenSSL 3), with --with-openssl-legacy-provider (the option of PHP 8.4, off by default) load the legacy provider for RC4 (the default of openssl_seal()), Blowfish, DES, RC2, CAST5 and MD4, let tls:// and STREAM_CRYPTO_METHOD_TLS_* negotiate TLS 1.0 to 1.3 (5.6 limits them to TLS 1.0, which OpenSSL 3 refuses at its default security level, so they could not connect) (openssl_csr_get_public_key() returns only the public part since the Remi branch has its own fix, cd601afc of 04.12.2026, which replaced the one this patch carried).
+Origin: azsupport; padding guard as in php-src PHP-8.1 ext/openssl/openssl.c, provider loading per OSSL_PROVIDER_load(3), its configure option as in php-src PHP-8.4 (GH-13951); tested against OpenSSL 3.5.6; tls:// range as in php-src PHP-7.2 and later
 
 
 diff --git a/ext/openssl/openssl.c b/ext/openssl/openssl.c
@@ -57,32 +57,6 @@ diff --git a/ext/openssl/openssl.c b/ext/openssl/openssl.c
  	REGISTER_LONG_CONSTANT("OPENSSL_NO_PADDING", RSA_NO_PADDING, CONST_CS|CONST_PERSISTENT);
  	REGISTER_LONG_CONSTANT("OPENSSL_PKCS1_OAEP_PADDING", RSA_PKCS1_OAEP_PADDING, CONST_CS|CONST_PERSISTENT);
  
-@@ -3231,6 +3261,25 @@
- 	}
- 
- 	tpubkey=X509_REQ_get_pubkey(csr);
-+#if OPENSSL_VERSION_NUMBER >= 0x10100000L
-+	/* Since OpenSSL 1.1 the CSR keeps the key that was assigned to it, private
-+	 * part included, so the "public" key would still hold the private key.
-+	 * Round-trip it through PEM to keep only the public part, as PHP 8.1
-+	 * does (php_openssl_extract_public_key()). */
-+	if (tpubkey) {
-+		EVP_PKEY *pub_only = NULL;
-+		BIO *bio = BIO_new(BIO_s_mem());
-+		if (bio && PEM_write_bio_PUBKEY(bio, tpubkey)) {
-+			pub_only = PEM_read_bio_PUBKEY(bio, NULL, NULL, NULL);
-+		}
-+		BIO_free(bio);
-+		EVP_PKEY_free(tpubkey);
-+		tpubkey = pub_only;
-+	}
-+#endif
-+	if (tpubkey == NULL) {
-+		RETURN_FALSE;
-+	}
- 	RETVAL_RESOURCE(zend_list_insert(tpubkey, le_key TSRMLS_CC));
- 	return;
- }
 diff --git a/ext/openssl/xp_ssl.c b/ext/openssl/xp_ssl.c
 --- a/ext/openssl/xp_ssl.c
 +++ b/ext/openssl/xp_ssl.c
