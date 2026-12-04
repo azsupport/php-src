@@ -1,0 +1,165 @@
+Description: GHSA-85c2-q967-79q5 (CVE-2026-6722) for PHP 5.6, on top of the fix of the Remi branch (5aa85925c1 with e8c4d3e63f): SOAP_GLOBAL(ref_map) holds xmlNodePtr entries without a destructor while a request is encoded, and since that fix zvals destroyed with ZVAL_PTR_DTOR while an answer is decoded; the branch sets the destructor on whatever map is there and stores nodes in whatever map is there. A call that fails with a SoapFault skips encode_finish() and leaves its map behind, and a call made from user code that runs inside another call (a to_xml or from_xml callback of the type map, __get() or __set() of a class of the class map) comes back to the outer call with the map of the inner one: a node of the outer request then went into a map of zvals and was destroyed as one (its name pointer decremented, the request sent with a broken element name, the name freed at a wrong address), or the destructor was set on a map of nodes. A map is used for decoded values only when it holds such values already or is empty, and never for nodes once it holds values; the lookups follow the same rule. The check of our backport-soap-ref-map.patch (until b08e236562, 20.11.2026), here for the lookups too. With a test: the answer of an inner call that a to_xml callback makes fails to decode.
+Origin: azsupport, from our port of php-src commit 6c4b67ca091a (03.05.2026, Ilija Tovilo) for 5.6 (backport-soap-ref-map.patch, 04.11.2026 to 20.11.2026); the patch audit of 04.12.2026
+
+diff --git a/ext/soap/php_encoding.c b/ext/soap/php_encoding.c
+--- a/ext/soap/php_encoding.c
++++ b/ext/soap/php_encoding.c
+@@ -292,7 +292,8 @@ static encodePtr find_encoder_by_type_na
+ static zend_bool soap_check_zval_ref(zval *data, xmlNodePtr node TSRMLS_DC) {
+ 	xmlNodePtr *node_ptr;
+ 
+-	if (SOAP_GLOBAL(ref_map)) {
++	/* not a map that holds decoded values, see soap_ref_map_holds_zvals() */
++	if (SOAP_GLOBAL(ref_map) && SOAP_GLOBAL(ref_map)->pDestructor != ZVAL_PTR_DTOR) {
+ 		if (Z_TYPE_P(data) == IS_OBJECT) {
+ 			data = (zval*)zend_objects_get_address(data TSRMLS_CC);
+ 		}
+@@ -356,11 +357,38 @@ static zend_bool soap_check_zval_ref(zva
+ 	return 0;
+ }
+ 
++/* GHSA-85c2-q967-79q5 (CVE-2026-6722): a decoded value in ref_map holds a
++ * reference of its own, and the map then destroys its entries with
++ * ZVAL_PTR_DTOR. Encoding keeps xmlNodePtr entries in the same map without a
++ * destructor. The two must never share one map: every call starts with
++ * encode_reset_ns() and ends with encode_finish(), but a call that fails with a
++ * SoapFault skips encode_finish() and leaves its map behind, and a call made
++ * from user code that runs while another one is encoded or decoded (a typemap
++ * callback, __get() or __set() of a class of the class map) comes back to the
++ * outer call with the map of the inner one. So a map is used for decoded values
++ * only when it holds such values already or is empty, and never for nodes once
++ * it holds values: a node destroyed as a zval, or a zval read as a node,
++ * corrupts memory. */
++static int soap_ref_map_holds_zvals(TSRMLS_D)
++{
++	HashTable *ht = SOAP_GLOBAL(ref_map);
++
++	if (ht->pDestructor == ZVAL_PTR_DTOR) {
++		return 1;
++	}
++	if (zend_hash_num_elements(ht) == 0) {
++		ht->pDestructor = ZVAL_PTR_DTOR;
++		return 1;
++	}
++	return 0;
++}
++
+ static zval* soap_find_xml_ref(xmlNodePtr node TSRMLS_DC)
+ {
+ 	zval **data_ptr;
+ 
+ 	if (SOAP_GLOBAL(ref_map) && 
++	    SOAP_GLOBAL(ref_map)->pDestructor == ZVAL_PTR_DTOR &&
+ 	    zend_hash_index_find(SOAP_GLOBAL(ref_map), (ulong)node, (void**)&data_ptr) == SUCCESS) {
+ 		Z_SET_ISREF_PP(data_ptr);
+ 		Z_ADDREF_PP(data_ptr);
+@@ -373,7 +401,7 @@ static zend_bool soap_check_xml_ref(zval
+ {
+ 	zval **data_ptr;
+ 
+-	if (SOAP_GLOBAL(ref_map)) {
++	if (SOAP_GLOBAL(ref_map) && soap_ref_map_holds_zvals(TSRMLS_C)) {
+ 		if (zend_hash_index_find(SOAP_GLOBAL(ref_map), (ulong)node, (void**)&data_ptr) == SUCCESS) {
+ 			if (*data != *data_ptr) {
+ 				zval_ptr_dtor(data);
+@@ -384,10 +412,9 @@ static zend_bool soap_check_xml_ref(zval
+ 			}
+ 		} else {
+ 			/* Hold a reference, the value may be released (e.g. a duplicate Apache Map key)
+-			   while it is still reachable through href. Only decoding stores zvals in the
+-			   map, encoding stores xmlNodePtr, so the destructor is set here. */
++			   while it is still reachable through href. The map destroys its entries with
++			   ZVAL_PTR_DTOR: soap_ref_map_holds_zvals() above has seen to it. */
+ 			Z_ADDREF_PP(data);
+-			SOAP_GLOBAL(ref_map)->pDestructor = ZVAL_PTR_DTOR;
+ 			zend_hash_index_update(SOAP_GLOBAL(ref_map), (ulong)node, (void**)data, sizeof(zval*), NULL);
+ 		}
+ 	}
+diff --git a/ext/soap/tests/GHSA-85c2-q967-79q5-nested-call.phpt b/ext/soap/tests/GHSA-85c2-q967-79q5-nested-call.phpt
+new file mode 100644
+--- /dev/null
++++ b/ext/soap/tests/GHSA-85c2-q967-79q5-nested-call.phpt
+@@ -0,0 +1,83 @@
++--TEST--
++GHSA-85c2-q967-79q5: the reference map of a failed inner call is not used for the nodes of the outer one
++--SKIPIF--
++<?php if (!extension_loaded("soap")) die("skip soap extension not available"); ?>
++--FILE--
++<?php
++/* A to_xml callback of the type map runs while the outer request is encoded. It makes
++ * a call of its own, and the decoding of that answer fails after its first value went
++ * into the reference map: the SoapFault skips the end of the inner call, and its map,
++ * which destroys its entries as zvals, is still there when the encoding of the outer
++ * request goes on. A node of the outer request stored in it was destroyed as a zval
++ * (its name pointer decremented): the request came out with a broken element name and
++ * the name was freed at a wrong address. */
++
++class InnerClient extends SoapClient {
++	function __doRequest($request, $location, $action, $version, $one_way = 0) {
++		return '<?xml version="1.0" encoding="UTF-8"?>
++<SOAP-ENV:Envelope xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ns1="urn:inner" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:SOAP-ENC="http://schemas.xmlsoap.org/soap/encoding/" SOAP-ENV:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">
++<SOAP-ENV:Body><ns1:getResponse>
++<first xsi:type="SOAP-ENC:Struct"><a xsi:type="xsd:string">x</a></first>
++<second xsi:type="xsd:int">not a number</second>
++</ns1:getResponse></SOAP-ENV:Body></SOAP-ENV:Envelope>';
++	}
++}
++
++class OuterClient extends SoapClient {
++	public $request;
++
++	function __doRequest($request, $location, $action, $version, $one_way = 0) {
++		$this->request = $request;
++		return '<?xml version="1.0" encoding="UTF-8"?>
++<SOAP-ENV:Envelope xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ns1="urn:outer">
++<SOAP-ENV:Body><ns1:sendResponse/></SOAP-ENV:Body></SOAP-ENV:Envelope>';
++	}
++}
++
++function trigger_to_xml($value) {
++	global $inner;
++
++	try {
++		$inner->get();
++		echo "inner call: no fault\n";
++	} catch (SoapFault $e) {
++		echo "inner call: ", $e->getMessage(), "\n";
++	}
++	return '<trigger>ok</trigger>';
++}
++
++$inner = new InnerClient(null, array('location' => 'test://', 'uri' => 'urn:inner'));
++$outer = new OuterClient(null, array(
++	'location' => 'test://',
++	'uri' => 'urn:outer',
++	'typemap' => array(array('type_ns' => 'urn:t', 'type_name' => 'trigger', 'to_xml' => 'trigger_to_xml')),
++));
++
++$a = new stdClass;
++$a->v = 1;
++$b = new stdClass;
++$b->v = 2;
++
++$outer->send($a, new SoapVar('x', null, 'trigger', 'urn:t'), $b);
++
++/* the three parameters, with their names */
++var_dump(substr_count($outer->request, '<param0 '), substr_count($outer->request, '</param0>'));
++var_dump(substr_count($outer->request, '<trigger'), substr_count($outer->request, '</trigger>'));
++var_dump(substr_count($outer->request, '<param2 '), substr_count($outer->request, '</param2>'));
++
++/* and once more, the maps of both calls are gone */
++$outer->send($b, $a);
++var_dump(substr_count($outer->request, '<param0 '), substr_count($outer->request, '<param1 '));
++echo "done\n";
++?>
++--EXPECT--
++inner call: SOAP-ERROR: Encoding: Violation of encoding rules
++int(1)
++int(1)
++int(1)
++int(1)
++int(1)
++int(1)
++int(1)
++int(1)
++done

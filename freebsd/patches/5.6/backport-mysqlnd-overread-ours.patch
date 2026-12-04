@@ -1,0 +1,221 @@
+Description: mysqlnd of PHP 5.6, on top of the GHSA-r6x9-5r99-36j7 fix of the Remi branch (4b327540, a port of php-src 114dbb7), two checks that fix does not have. 1. A BIT value of a text protocol row: PHP 5 writes its decimal text after the row, into the space that mysqlnd_res_meta::read_metadata() reserved from the length the server declared for the field (3 digits for 1 byte ... 20 for 5 to 8), while the value of the row, up to 8 bytes, comes from the server too: a field declared BIT(1) with a value of 8 bytes wrote 19 or 20 digits where 3 were reserved, past the row buffer (a heap buffer overflow a hostile or man-in-the-middle server triggers; PHP 7.1 and later copy the text into a string of its own, so the fix of php-src has nothing for it; PHP 7.0 still writes it after the row). The text has to fit the space reserved for its field; otherwise the row fails as a malformed packet. 2. The greeting: the 12 bytes of the second part of the scramble were copied when one byte of them was in the packet, so that a packet ending inside them gave the bytes after it in the 2048 byte buffer on the stack, or after that buffer, to the scramble (php-src has the same); the 12 bytes have to be in the packet. Both checks were in backport-mysqlnd-overread.patch until c90e08a402 (04.12.2026). Two tests for the fake MySQL server of the branch, with their scenarios in ext/mysqli/tests/fake_server.inc.
+Origin: azsupport, from our port of the mysqlnd fixes for 5.6 (backport-mysqlnd-overread.patch, 22.10.2026 to 04.12.2026); the patch audit of 04.12.2026
+
+diff --git a/ext/mysqli/tests/fake_server.inc b/ext/mysqli/tests/fake_server.inc
+--- a/ext/mysqli/tests/fake_server.inc
++++ b/ext/mysqli/tests/fake_server.inc
+@@ -1355,6 +1355,35 @@ function my_mysqli_test_stmt_response_fi
+ 	$conn->read(65536);
+ }
+ 
++function my_mysqli_test_greet_scramble_part2_over_read(my_mysqli_fake_server_conn $conn)
++{
++    $p = $conn->packet_generator->server_greetings();
++    // the packet ends 4 bytes into the second part of the scramble, which takes 12
++    $p->packet_length = "3a0000";
++    $p->mariadb_extended_server_capabilities_salt = "6c6b5546";
++    $p->mariadb_extended_server_capabilities_auth_plugin = "";
++
++    $conn->send($p->to_bytes(), "Malicious Server Greeting [second scramble part over-read]");
++    $conn->read();
++}
++
++function my_mysqli_test_query_response_row_bit_over_declared(my_mysqli_fake_server_conn $conn)
++{
++    $rh = $conn->packet_generator->server_query_execute_data_response('bitval');
++
++    // The column is declared as BIT(1): the client reserves room for the 3 digits of one byte
++    // after the row. The value of the row takes 8 bytes, 0x7fffffffffffffff: 19 digits.
++    $rh[2]->length = '01000000';
++    $rh[4]->row_field2 = '087fffffffffffffff';
++
++    $conn->send_server_greetings();
++    $conn->read();
++    $conn->send_server_ok();
++    $conn->read();
++    $conn->send($conn->packets_to_bytes($rh), "Malicious Query Response for data bitval field [BIT longer than declared]");
++    $conn->read(65536);
++}
++
+ function run_fake_server($test_function, $port = 33305)
+ {
+     $address = '127.0.0.1';
+diff --git a/ext/mysqlnd/mysqlnd_wireprotocol.c b/ext/mysqlnd/mysqlnd_wireprotocol.c
+--- a/ext/mysqlnd/mysqlnd_wireprotocol.c
++++ b/ext/mysqlnd/mysqlnd_wireprotocol.c
+@@ -434,6 +434,10 @@ php_mysqlnd_greet_read(void * _packet, M
+ 	p+= 13;
+ 
+ 	if ((size_t) (p - buf) < packet->header.size) {
++		/* the second part of the scramble has to be in the packet too: a packet that ends
++		 * inside it would give what follows the packet in the buffer, or what follows the
++		 * buffer on the stack, to the scramble */
++		BAIL_IF_NOT_ENOUGH_DATA_EX(SCRAMBLE_LENGTH - SCRAMBLE_LENGTH_323);
+ 		/* auth_plugin_data is split into two parts */
+ 		memcpy(packet->auth_plugin_data + SCRAMBLE_LENGTH_323, p, SCRAMBLE_LENGTH - SCRAMBLE_LENGTH_323);
+ 		p+= SCRAMBLE_LENGTH - SCRAMBLE_LENGTH_323;
+@@ -1729,6 +1733,39 @@ php_mysqlnd_rowp_read_binary_protocol(MY
+ }
+ /* }}} */
+ 
++/* {{{ php_mysqlnd_bit_field_text_len
++   The space that mysqlnd_res_meta::read_metadata() reserves after a row of the text protocol
++   for the text of a BIT field, from the length the server declared for the field, without
++   the trailing \0 */
++static size_t
++php_mysqlnd_bit_field_text_len(const MYSQLND_FIELD * const field)
++{
++	/* .length is in bits */
++	size_t field_len = field->length / 8;
++
++	if (field->length % 8) {
++		++field_len;
++	}
++	switch (field_len) {
++		case 8:
++		case 7:
++		case 6:
++		case 5:
++			return 20;
++		case 4:
++			return 10;
++		case 3:
++			return 8;
++		case 2:
++			return 5;
++		case 1:
++			return 3;
++	}
++	return 0;
++}
++/* }}} */
++
++
+ /* {{{ php_mysqlnd_rowp_read_text_protocol */
+ enum_func_status
+ php_mysqlnd_rowp_read_text_protocol_aux(MYSQLND_MEMORY_POOL_CHUNK * row_buffer, zval ** fields,
+@@ -1897,6 +1934,29 @@ php_mysqlnd_rowp_read_text_protocol_aux(
+ 				  later in this function there will be an advancement.
+ 				*/
+ 				p -= len;
++				{
++					/*
++					  The text is written after the row, into the space reserved for it from
++					  the length the server declared for the field (see above). The value of the
++					  row comes from the server too: it must not need more than that space.
++					*/
++					char tmp[MAX_LENGTH_OF_LONG + 1];
++					size_t text_len = 0;
++
++					if (Z_TYPE_PP(current_field) == IS_LONG) {
++						text_len = snprintf(tmp, sizeof(tmp), "%ld", Z_LVAL_PP(current_field));
++					} else if (Z_TYPE_PP(current_field) == IS_STRING) {
++						text_len = Z_STRLEN_PP(current_field);
++					}
++					if (text_len > php_mysqlnd_bit_field_text_len(&fields_metadata[i])) {
++						zval_dtor(*current_field);
++						php_error_docref(NULL TSRMLS_CC, E_WARNING, "Malformed server packet. BIT field value longer than the declared field length");
++						for (; current_field < end_field; current_field++) {
++							ZVAL_NULL(*current_field);
++						}
++						DBG_RETURN(FAIL);
++					}
++				}
+ 				if (Z_TYPE_PP(current_field) == IS_LONG) {
+ 					bit_area += 1 + sprintf((char *)start, "%ld", Z_LVAL_PP(current_field));
+ 					ZVAL_STRINGL(*current_field, (char *) start, bit_area - start - 1, copy_data);
+diff --git a/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-greet-scramble-part2.phpt b/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-greet-scramble-part2.phpt
+new file mode 100644
+--- /dev/null
++++ b/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-greet-scramble-part2.phpt
+@@ -0,0 +1,36 @@
++--TEST--
++GHSA-r6x9-5r99-36j7 (Various packet overreads in mysqlnd_writeprotocol.c - greet packet that ends inside the second part of the scramble)
++--SKIPIF--
++<?php require_once('skipif.inc'); ?>
++--FILE--
++<?php
++require_once 'fake_server.inc';
++
++$servername = "127.0.0.1";
++$username = "root";
++$password = "";
++
++$process = run_fake_server_in_background('greet_scramble_part2_over_read');
++$process->wait();
++
++try {
++    $conn = new mysqli( $servername, $username, $password, "", 33305 );
++} catch (Exception $e) {
++    echo $e->getMessage() . PHP_EOL;
++}
++
++$process->terminate();
++
++print "done!";
++?>
++--EXPECTF--
++[*] Server started
++[*] Connection established
++[*] Sending - Malicious Server Greeting [second scramble part over-read]: 3a0000000a352e352e352d31302e352e31382d4d6172696144420003000000473e3f6047257c6700fef7080200ff81150000000000000f0000006c6b5546
++
++Warning: mysqli::%s(): Premature end of data (mysqlnd_wireprotocol.c:%d) in %s on line %d
++
++Warning: mysqli::%s(): GREET packet shorter than expected in %s on line %d
++
++Warning: mysqli::%s(): Error while reading greeting packet. PID=%d in %s on line %d%A
++done!%A
+diff --git a/ext/mysqli/tests/protocol_query_row_bit_declared_length.phpt b/ext/mysqli/tests/protocol_query_row_bit_declared_length.phpt
+new file mode 100644
+--- /dev/null
++++ b/ext/mysqli/tests/protocol_query_row_bit_declared_length.phpt
+@@ -0,0 +1,49 @@
++--TEST--
++MySQL protocol - text row with a BIT value longer than the declared length of the field (its text is written after the row in PHP 5)
++--SKIPIF--
++<?php require_once('skipif.inc'); ?>
++--FILE--
++<?php
++require_once 'fake_server.inc';
++
++$servername = "127.0.0.1";
++$username = "root";
++$password = "";
++
++$process = run_fake_server_in_background('query_response_row_bit_over_declared');
++$process->wait();
++
++$conn = new mysqli($servername, $username, $password, "", 33305);
++
++echo "[*] Query the fake server...\n";
++$sql = "SELECT strval, bitval FROM data";
++
++$result = $conn->query($sql);
++
++if ($result->num_rows > 0) {
++    while ($row = $result->fetch_assoc()) {
++        var_dump($row['bitval']);
++    }
++}
++$conn->close();
++
++$process->terminate(true);
++
++print "done!";
++?>
++--EXPECTF--
++[*] Server started
++[*] Connection established
++[*] Sending - Server Greeting: 580000000a352e352e352d31302e352e31382d4d6172696144420003000000473e3f6047257c6700fef7080200ff81150000000000000f0000006c6b55463f49335f686c6431006d7973716c5f6e61746976655f70617373776f7264
++[*] Received: %x
++[*] Sending - Server OK: 0700000200000002000000
++[*] Query the fake server...
++[*] Received: %x
++[*] Sending - Malicious Query Response for data bitval field [BIT longer than declared]: 01000001023200000203646566087068705f74657374046461746104646174610673747276616c0673747276616c0ce000c8000000fd01100000003200000303646566087068705f74657374046461746104646174610662697476616c0662697476616c0c3f000100000010211000000005000004fe000022000e0000050474657374087fffffffffffffff05000006fe00002200
++
++Warning: mysqli_result::fetch_assoc(): Malformed server packet. BIT field value longer than the declared field length in %s on line %d
++
++Warning: mysqli_result::%s(): Error while reading a row in %s on line %d
++[*] Received: %x
++[*] Server finished
++done!%A

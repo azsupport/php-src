@@ -1,0 +1,30 @@
+Description: openssl_csr_get_public_key() with OpenSSL 3 (FreeBSD 14/15 base): the key of a request made by openssl_csr_new() in the same script came back with its private part, so that openssl_pkey_export() of the "public" key gave the private key. The fix of the Remi branch (cd601afc, the way of PHP 7.0 to 8.0) duplicates the request, which drops the private part with OpenSSL 1.1 only: X509_REQ_dup() of OpenSSL 3 copies the key that was assigned to the request (crypto/x509/x_req.c, ASN1_OP_DUP_POST: EVP_PKEY_dup() and X509_PUBKEY_set()). The key is taken through PEM, as PHP 8.1 and later do (php_openssl_extract_public_key()) and as compat-openssl3.patch of 7.4 does; the hunk compat-openssl3.patch of 5.6 carried until c90e08a402 (04.12.2026), on top of the duplicate of the branch. ext/openssl/tests/openssl_csr_get_public_key_private.phpt of the branch expects a key without its private exponent, which the duplicate alone does not give with OpenSSL 3.
+Origin: azsupport, as php-src commit 26a51e8d7a60 (Nikita Popov, 09.08.2021, PHP 8.1: "The workaround with cloning the X509_REQ no longer works in OpenSSL 3. Instead extract the public key portion by round tripping through PEM."); the patch audit of 04.12.2026
+
+diff --git a/ext/openssl/openssl.c b/ext/openssl/openssl.c
+--- a/ext/openssl/openssl.c
++++ b/ext/openssl/openssl.c
+@@ -3276,6 +3276,23 @@
+ 	X509_REQ_free(csr);
+ #endif
+ 
++	/* OpenSSL 3 keeps the key that was assigned to the request, private part
++	 * included, and X509_REQ_dup() copies it with the request: the duplicate
++	 * above gives the public part alone with OpenSSL 1.1 only. A round trip
++	 * through PEM keeps the public part whatever the library, as PHP 8.1 and
++	 * later do (php_openssl_extract_public_key()). */
++	if (tpubkey) {
++		EVP_PKEY *pub_only = NULL;
++		BIO *bio = BIO_new(BIO_s_mem());
++
++		if (bio && PEM_write_bio_PUBKEY(bio, tpubkey)) {
++			pub_only = PEM_read_bio_PUBKEY(bio, NULL, NULL, NULL);
++		}
++		BIO_free(bio);
++		EVP_PKEY_free(tpubkey);
++		tpubkey = pub_only;
++	}
++
+ 	if (tpubkey == NULL) {
+ 		RETURN_FALSE;
+ 	}
