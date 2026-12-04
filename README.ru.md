@@ -1122,7 +1122,7 @@ push.
 | Конец security-поддержки, начиная за 60 дней до него | веток, которые собираются из тегов php-src (8.2 — 31.12.2026), с отметкой, есть ли у бэкпортов Remi Collet ветка, на которую можно перейти |
 | Коммиты Gentoo и OpenBSD (их патчи) | портов azsupport/ports, библиотек azsupport, PHP 8.x и встроенных расширений (строки `gentoo` и `openbsd`, после дня их разбора) |
 | Бюллетени Debian (DSA, DLA) и Extended LTS от Freexian (ELA); загрузки в Debian unstable пакетов, у которых нет живого апстрима (unzip, zip, libgd, libmcrypt, libxslt, t1lib, vsftpd, 3proxy) | того же, а для веток PHP — php7.0, php7.3, php7.4 (ELTS), php8.2, php8.4 Debian (строки `debian`) |
-| Загрузки PHP в PPA Ондржея Сури и в Ubuntu с их changelog: исправления, которые они переносят в ветки без поддержки апстрима | 5.6, 7.4, 8.1 … 8.4 у Сури, php8.1 Ubuntu 22.04, php8.3 Ubuntu 24.04 (строки `sury` и `ubuntu`) |
+| Загрузки PHP в PPA Ондржея Сури и в Ubuntu с их changelog: исправления, которые они переносят в ветки без поддержки апстрима | 5.6, 7.4, 8.1 … 8.5 у Сури, php8.1 Ubuntu 22.04, php8.3 Ubuntu 24.04, php8.5 Ubuntu 26.04 (строки `sury` и `ubuntu`) |
 | CVE в NVD, где названа библиотека без апстрима | t1lib (строки `cve`) |
 | Коммиты ветки апстрима на GitHub после последнего разобранного: исправления нашего порта, который впереди своего порта FreeBSD | 3proxy, его LTS-ветка 0.9 (строки `github`) |
 | Смена версии Python или Perl по умолчанию в дереве портов (`PYTHON_DEFAULT`, `PERL5_DEFAULT` в `Mk/bsd.default-versions.mk` main freebsd-ports): пакеты FreeBSD, собранные после неё, берут новую версию | `python312` и `perl5` из azsupport/ports под именами официальных пакетов (строки `default`: 3.12, 5.42) |
