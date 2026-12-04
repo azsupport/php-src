@@ -956,7 +956,7 @@ fetched from `master`), puts it into `/usr/local/etc/pkg/keys/azsupport.pub` and
 signature does not verify. `sha256 /usr/local/etc/pkg/keys/azsupport.pub` gives the SHA-256
 that the README of azsupport/ports names.
 
-| | |
+| Setting or case | What it does |
 |---|---|
 | `priority: 100` | for a package both have, pkg prefers azsupport to the repository of FreeBSD (priority 0) |
 | From the packages of the ports | `pkg install -r azsupport <package>` puts the package of azsupport in the place of that of the port. `ffmpeg`, `ImageMagick6` and `ImageMagick7` of azsupport do not have the shared libraries of the ports (`libavcodec.so`, `libMagickWand-7.so` in `/usr/local/lib`, ...): when another package needs them (`pkg info -r ffmpeg`), keep the package of the port |
@@ -974,7 +974,7 @@ file can reach: a playlist named `video.mp4` goes to the HLS demuxer, which read
 files and addresses it lists. This build has no network and no playlists; the other
 demuxers and decoders of FFmpeg are not built.
 
-| | |
+| What | Formats |
 |---|---|
 | Reads (by content) | mov (mp4, m4v, mov), matroska (mkv, webm), MPEG-TS (an HLS download of yt-dlp is MPEG-TS in an `.mp4`: yt-dlp of the grabbers copies it into MP4), JPEG, PNG and WebP pictures |
 | Reads only when asked for | image2 by the name of the file (`task-%d.jpg`), concat with `-f concat` (not by content: [`concat-no-probe.patch`](https://github.com/azsupport/ports/blob/main/multimedia/ffmpeg/files/ffmpeg/concat-no-probe.patch)), the lavfi device with `-f lavfi` (`anullsrc`) |
@@ -1024,7 +1024,7 @@ policy [`graphics/ImageMagick7/files/policy.xml`](https://github.com/azsupport/p
 (`etc/ImageMagick-6/policy.xml`, `etc/ImageMagick-7/policy.xml`, kept when changed)
 allows only that.
 
-| | |
+| What | Formats |
 |---|---|
 | Reads and writes | JPEG (mozjpeg), PNG, WebP, GIF, HEIC and AVIF (libheif with libde265 and dav1d; reading), BMP (the intermediate file of the sites' screenshots); `xc:`, `canvas:`, `label:`, `caption:` |
 | Also | text (FreeType; fontconfig with the configuration and fonts of the system, `/usr/local/etc/fonts`), colour profiles (lcms2) |
