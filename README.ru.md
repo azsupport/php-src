@@ -941,7 +941,7 @@ pkg install -r azsupport php84 apache24-php84 php84-opcache php84-gd php84-mbstr
 тогда не примет каталог, подпись которого не сходится. `sha256
 /usr/local/etc/pkg/keys/azsupport.pub` даёт SHA-256, названный в README azsupport/ports.
 
-| | |
+| Настройка или случай | Что делает |
 |---|---|
 | `priority: 100` | для пакета, который есть в обоих, pkg предпочитает azsupport репозиторию FreeBSD (приоритет 0) |
 | С пакетов портов | `pkg install -r azsupport <пакет>` ставит пакет azsupport на место пакета порта. В `ffmpeg`, `ImageMagick6` и `ImageMagick7` из azsupport нет разделяемых библиотек портов (`libavcodec.so`, `libMagickWand-7.so` в `/usr/local/lib`, …): если они нужны другому пакету (`pkg info -r ffmpeg`), оставьте пакет порта |
@@ -958,7 +958,7 @@ pkg install -r azsupport php84 apache24-php84 php84-opcache php84-gd php84-mbstr
 читает перечисленные в нём файлы и адреса. В этой сборке нет сети и плейлистов;
 остальные демультиплексоры и декодеры FFmpeg не собраны.
 
-| | |
+| Что | Форматы |
 |---|---|
 | Читает (по содержимому) | mov (mp4, m4v, mov), matroska (mkv, webm), MPEG-TS (HLS-загрузка yt-dlp — это MPEG-TS в `.mp4`: yt-dlp граберов переупаковывает её в MP4), картинки JPEG, PNG и WebP |
 | Читает, только когда попросят | image2 по имени файла (`task-%d.jpg`), concat с `-f concat` (не по содержимому: [`concat-no-probe.patch`](https://github.com/azsupport/ports/blob/main/multimedia/ffmpeg/files/ffmpeg/concat-no-probe.patch)), устройство lavfi с `-f lavfi` (`anullsrc`) |
@@ -1008,7 +1008,7 @@ pipe.
 (`etc/ImageMagick-6/policy.xml`, `etc/ImageMagick-7/policy.xml`; сохраняются, если их
 поменяли) разрешает только это.
 
-| | |
+| Что | Форматы |
 |---|---|
 | Читает и пишет | JPEG (mozjpeg), PNG, WebP, GIF, HEIC и AVIF (libheif с libde265 и dav1d; чтение), BMP (промежуточный файл скриншотов сайтов); `xc:`, `canvas:`, `label:`, `caption:` |
 | Ещё | текст (FreeType; fontconfig с настройками и шрифтами системы, `/usr/local/etc/fonts`), цветовые профили (lcms2) |
