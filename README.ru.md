@@ -3,7 +3,19 @@
 **English: [README.md](README.md)**. Это перевод; если они разойдутся, верен английский
 текст.
 
-**Что это.** Готовые к сборке исходники PHP для серверов FreeBSD (amd64), где PHP
+**PHP 5.6–8.4 для FreeBSD 15 с исправлениями безопасности: исходники, тарболы релизов и пакеты.**
+
+## Зачем
+
+Приложения живут дольше версий PHP. У PHP 5.6, 7.4 и 8.1 закончилась поддержка, из портов FreeBSD они ушли (в дереве
+на 03.12.2026 — PHP 8.2–8.6), а сайты на них работают, и на современной FreeBSD старый PHP даже не собирается: его
+ломают GCC 14 и новее, clang 16 и новее, OpenSSL 3, libxml2 2.12 и bison 3. Этот форк держит каждую из этих версий
+собираемой на FreeBSD 15 и закрытой от известных сегодня уязвимостей и выпускает её тарболами релизов и пакетами
+репозитория azsupport.
+
+## Что это
+
+Готовые к сборке исходники PHP для серверов FreeBSD (amd64), где PHP
 собирают вручную, а не ставят из портов или пакетов: по ветке `freebsd/<версия>` на
 каждую версию PHP. Каждая ветка идёт за своим источником исправлений безопасности и
 добавляет небольшой отобранный набор патчей портов FreeBSD и исправления для
@@ -17,14 +29,29 @@
 | Несколько версий рядом | PHP 5.6, 7.4, 8.1, 8.2, 8.3 и 8.4: пакетами репозитория azsupport (ядро `phpXY` и по пакету на модуль или `phpXY-static`, собранный на сервере) все в `/usr/local`, с версией в именах (`bin/php84`, `sbin/php-fpm84` со своим rc.d-скриптом `php_fpm84`, `etc/php84`), или каждая в своём `/usr/local/phpXY`; у каждой свой файл модуля Apache (`libphp84.so`, …, `libphp56.so`) |
 | Скорость | пакеты [azsupport/ports](https://github.com/azsupport/ports) собирают PHP на GCC 16: с ним Zend VM держит свои регистры в глобальных регистровых переменных (у clang их нет): `Zend/bench.php` и `micro_bench.php` на 33–44% быстрее, чем с clang 19 базовой системы, у 7.4 и на 36–38% у 8.3 без OPcache (5–15% с его JIT), и через `libphp.so` mod_php — столько же (по замерам бенчмарка сборок, он хранится приватно) |
 | Скрипты | [`config-check.sh`](tools/config-check.sh) записывает опции configure того PHP, что стоит на сервере; [`azsupport-ports.sh`](tools/azsupport-ports.sh) ставит пакеты azsupport или выбирает, что войдёт в PHP, диалогами — как `make config` портов, — и собирает его пакет |
-| Пакеты | репозиторий pkg [azsupport](#пакеты-репозиторий-azsupport) для FreeBSD 15, собранный из портов FreeBSD в [azsupport/ports](https://github.com/azsupport/ports): `curl`, `ffmpeg`, `ImageMagick6`, `ImageMagick7`, `GraphicsMagick`, `mc` и `yt-dlp` вместо пакетов портов (их библиотеки — пакет `azsupport`) и PHP этого форка так, как он в портах (ядро `phpXY`, `mod_phpXY` и по пакету на модуль) |
+| Пакеты | репозиторий pkg [azsupport](#пакеты-репозиторий-azsupport) для FreeBSD 15, собранный из портов FreeBSD в [azsupport/ports](https://github.com/azsupport/ports), 703 пакета для x86-64-v3 и x86-64-v2: PHP этого форка так, как он в портах (ядро `phpXY`, модуль Apache `apache24-phpXY` и по пакету на модуль), nginx, `curl`, `ffmpeg`, `ImageMagick6`, `ImageMagick7`, OpenSearch и остальное (их библиотеки — пакет `azsupport`) |
 | Проверки | ежедневная [проверка апстрима](#проверка-апстрима): встроенный код, порты FreeBSD и конец поддержки PHP |
 
 Не связано с PHP Group, Remi Collet и проектом FreeBSD.
 Предоставляется как есть, без гарантий, — [aZsupport.com](https://azsupport.com).
 
+## Быстрый старт
+
+Пакеты — от root на сервере с FreeBSD 15 (amd64):
+
+```sh
+fetch https://github.com/azsupport/php-src/releases/download/azsupport-ports/azsupport-ports.sh
+sh azsupport-ports.sh --repo
+pkg install -r azsupport php84 php84-fpm php84-opcache php84-mbstring
+```
+
+PHP, собранный на сервере из тарбола релиза: [Сборка на FreeBSD из тарбола релиза](#сборка-на-freebsd-из-тарбола-релиза).
+
 ## Содержание
 
+- [Зачем](#зачем)
+- [Что это](#что-это)
+- [Быстрый старт](#быстрый-старт)
 - [Ветки](#ветки)
   - [Патчи портов FreeBSD: что применено и что нет](#патчи-портов-freebsd-что-применено-и-что-нет)
 - [Сборка на FreeBSD из тарбола релиза](#сборка-на-freebsd-из-тарбола-релиза)
@@ -886,7 +913,7 @@ php-src несёт старую PCRE с известными ошибками б
 |---|---|
 | `azsupport` | библиотеки сборок в `/usr/local/azsupport`: разделяемые в `lib` (run path `/usr/local/azsupport/lib`, без ldconfig) — для PHP-пакетов, статические в `/usr/local/azsupport/static` — для программ и для сборки PHP на сервере ([`azsupport-ports.sh`](#azsupport-portssh-пакеты-и-что-войдёт-в-php) и [`config-check.sh`](tools/config-check.sh), у которых `PHPDEPS` — `/usr/local/azsupport/static`). OpenSSL, zlib и bzip2 — базовой системы |
 | `curl`, `ffmpeg`, `ImageMagick6`, `ImageMagick7`, `GraphicsMagick`, `mc`, `yt-dlp` | программы, вместо пакетов портов: [FFmpeg](#ffmpeg-для-видеосайтов), [ImageMagick 6 и 7](#imagemagick-6-и-7-для-видеосайтов), [mc](https://github.com/azsupport/ports/blob/main/README.ru.md#пакеты) (Midnight Commander с SFTP, без X11 и переводов; zip, 7z, rar и ISO открывает через `tar` базы) |
-| `phpXY`, `mod_phpXY`, `phpXY-<модуль>` | PHP этого форка так, как он в портах: ядро (CLI, php-fpm, phpize), модуль Apache и по пакету на модуль (`php74-gd`, `php74-redis`, …), версии рядом |
+| `phpXY`, `apache24-phpXY`, `phpXY-<модуль>` | PHP этого форка так, как он в портах: ядро (CLI, php-fpm, phpize), модуль Apache и по пакету на модуль (`php74-gd`, `php74-redis`, …), версии рядом |
 
 На сервере от root `azsupport-ports.sh --repo` записывает репозиторий под уровень его
 процессора и обновляет его каталог: x86-64-v3 (релиз `azsupport-fbsd15-amd64-v3` из
@@ -901,11 +928,11 @@ x86-64-v3), с открытым ключом; он пишет, какой уро
 fetch https://github.com/azsupport/php-src/releases/download/azsupport-ports/azsupport-ports.sh
 sh azsupport-ports.sh --repo
 pkg install -r azsupport curl ffmpeg ImageMagick6 ImageMagick7
-pkg install -r azsupport php84 mod_php84 php84-opcache php84-gd php84-mbstring php84-openssl-legacy
+pkg install -r azsupport php84 apache24-php84 php84-opcache php84-gd php84-mbstring php84-openssl-legacy
 ```
 
 То же вручную и строки установки каждой версии PHP — в
-[README azsupport/ports](https://github.com/azsupport/ports/blob/main/README.ru.md#сервер-и-репозиторий-az).
+[README azsupport/ports](https://github.com/azsupport/ports/blob/main/README.ru.md#сервер-и-репозиторий-azsupport).
 
 Каталог подписан ключом aZ. `azsupport-ports.sh --repo` берёт его открытый ключ
 [`freebsd/azsupport.pub`](freebsd/azsupport.pub) (тот же ключ, что `keys/azsupport.pub` в azsupport/ports;

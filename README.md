@@ -2,7 +2,19 @@
 
 **Русская версия: [README.ru.md](README.ru.md)**
 
-**What it is.** Ready-to-build PHP sources for FreeBSD (amd64) servers that build
+**Security-maintained PHP 5.6 to 8.4 for FreeBSD 15: the sources, the release tarballs and the packages.**
+
+## Why
+
+Applications outlive PHP versions. PHP 5.6, 7.4 and 8.1 are past their end of life and gone from the FreeBSD ports
+(its tree of 03.12.2026 has PHP 8.2 to 8.6), yet sites still run them, and on a current FreeBSD an old PHP does not
+even build: GCC 14 and later, clang 16 and later, OpenSSL 3, libxml2 2.12 and bison 3 break it. This fork keeps each
+of these versions building on FreeBSD 15 and fixed against the vulnerabilities known today, and ships it as release
+tarballs and as the packages of the repository azsupport.
+
+## What it is
+
+Ready-to-build PHP sources for FreeBSD (amd64) servers that build
 PHP by hand instead of using ports or packages: one `freebsd/<version>` branch per
 PHP version. Every branch follows an upstream source of security fixes and adds a
 small, curated set of FreeBSD ports patches and fixes for current FreeBSD.
@@ -15,14 +27,29 @@ small, curated set of FreeBSD ports patches and fixes for current FreeBSD.
 | Versions side by side | PHP 5.6, 7.4, 8.1, 8.2, 8.3 and 8.4: as the packages of the repository azsupport (the core `phpXY` with one package per module, or `phpXY-static` built on the server) all in `/usr/local`, with the version in their names (`bin/php84`, `sbin/php-fpm84` with its rc.d script `php_fpm84`, `etc/php84`), or each in its own `/usr/local/phpXY`; each with its own Apache module file (`libphp84.so`, ..., `libphp56.so`) |
 | Speed | the packages of [azsupport/ports](https://github.com/azsupport/ports) build PHP with GCC 16, with which the Zend VM keeps its registers in global register variables (clang has none): `Zend/bench.php` and `micro_bench.php` 33–44% faster than with the clang 19 of the base system for 7.4, 36–38% for 8.3 without OPcache (5–15% with its JIT), and through the `libphp.so` of mod_php as much (measured by the benchmark of the builds, kept privately) |
 | Scripts | [`config-check.sh`](tools/config-check.sh) writes the configure options of the PHP a server has; [`azsupport-ports.sh`](tools/azsupport-ports.sh) installs the packages of azsupport, or chooses what goes into PHP with dialogs, as `make config` of the ports, and builds its package |
-| Packages | the repository of pkg [azsupport](#packages-the-repository-azsupport) for FreeBSD 15, built from the FreeBSD ports by [azsupport/ports](https://github.com/azsupport/ports): `curl`, `ffmpeg`, `ImageMagick6`, `ImageMagick7`, `GraphicsMagick`, `mc` and `yt-dlp` in the place of the packages of the ports (their libraries are the package `azsupport`), and the PHP of this fork as the ports have it (the core `phpXY`, `mod_phpXY` and one package per module) |
+| Packages | the repository of pkg [azsupport](#packages-the-repository-azsupport) for FreeBSD 15, built from the FreeBSD ports by [azsupport/ports](https://github.com/azsupport/ports), 703 packages for x86-64-v3 and x86-64-v2: the PHP of this fork as the ports have it (the core `phpXY`, the Apache module `apache24-phpXY` and one package per module), nginx, `curl`, `ffmpeg`, `ImageMagick6`, `ImageMagick7`, OpenSearch and the rest (their libraries are the package `azsupport`) |
 | Checks | a daily [upstream check](#upstream-check) of the bundled code, the FreeBSD ports and the end of PHP support |
 
 Not affiliated with the PHP Group, Remi Collet or the FreeBSD Project.
 Provided as is, without warranty, by [aZsupport.com](https://azsupport.com).
 
+## Quick start
+
+The packages, as root on a FreeBSD 15 server (amd64):
+
+```sh
+fetch https://github.com/azsupport/php-src/releases/download/azsupport-ports/azsupport-ports.sh
+sh azsupport-ports.sh --repo
+pkg install -r azsupport php84 php84-fpm php84-opcache php84-mbstring
+```
+
+PHP built on the server from a release tarball: [Building on FreeBSD from a release tarball](#building-on-freebsd-from-a-release-tarball).
+
 ## Contents
 
+- [Why](#why)
+- [What it is](#what-it-is)
+- [Quick start](#quick-start)
 - [Branches](#branches)
   - [FreeBSD ports patches: applied and not applied](#freebsd-ports-patches-applied-and-not-applied)
 - [Building on FreeBSD from a release tarball](#building-on-freebsd-from-a-release-tarball)
@@ -900,7 +927,7 @@ Until then this fork built them itself (the workflows `azsupport.yml` and `azsup
 |---|---|
 | `azsupport` | the libraries of the builds in `/usr/local/azsupport`: the shared ones in `lib` (the run path `/usr/local/azsupport/lib`, no ldconfig) for the PHP packages, the static ones in `/usr/local/azsupport/static` for the programs and for a build of PHP on a server ([`azsupport-ports.sh`](#azsupport-portssh-the-packages-and-what-goes-into-php) and [`config-check.sh`](tools/config-check.sh), whose `PHPDEPS` is `/usr/local/azsupport/static`). OpenSSL, zlib and bzip2 are those of the base system |
 | `curl`, `ffmpeg`, `ImageMagick6`, `ImageMagick7`, `GraphicsMagick`, `mc`, `yt-dlp` | the programs, in the place of the packages of the ports: [FFmpeg](#ffmpeg-for-the-video-sites), [ImageMagick 6 and 7](#imagemagick-6-and-7-for-the-video-sites), [mc](https://github.com/azsupport/ports#the-packages) (Midnight Commander with SFTP, no X11 and no translations; zip, 7z, rar and ISO open with `tar` of the base system) |
-| `phpXY`, `mod_phpXY`, `phpXY-<module>` | the PHP of this fork as the ports have it: the core (CLI, php-fpm, phpize), the Apache module and one package per module (`php74-gd`, `php74-redis`, ...), the versions side by side |
+| `phpXY`, `apache24-phpXY`, `phpXY-<module>` | the PHP of this fork as the ports have it: the core (CLI, php-fpm, phpize), the Apache module and one package per module (`php74-gd`, `php74-redis`, ...), the versions side by side |
 
 On a server, as root, `azsupport-ports.sh --repo` writes the repository for the level of its
 CPU and updates its catalog: x86-64-v3 (the release `azsupport-fbsd15-amd64-v3` of
@@ -915,11 +942,11 @@ go in with `pkg install -r azsupport`, or through the menu of `sh azsupport-port
 fetch https://github.com/azsupport/php-src/releases/download/azsupport-ports/azsupport-ports.sh
 sh azsupport-ports.sh --repo
 pkg install -r azsupport curl ffmpeg ImageMagick6 ImageMagick7
-pkg install -r azsupport php84 mod_php84 php84-opcache php84-gd php84-mbstring php84-openssl-legacy
+pkg install -r azsupport php84 apache24-php84 php84-opcache php84-gd php84-mbstring php84-openssl-legacy
 ```
 
 The same by hand, and the install lines of every version of PHP: the
-[README of azsupport/ports](https://github.com/azsupport/ports#a-server-and-the-repository-az).
+[README of azsupport/ports](https://github.com/azsupport/ports#a-server-and-the-repository-azsupport).
 
 The catalog is signed with the key of aZ. `azsupport-ports.sh --repo` takes its public key
 [`freebsd/azsupport.pub`](freebsd/azsupport.pub) (the same key as `keys/azsupport.pub` of
