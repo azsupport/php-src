@@ -250,6 +250,14 @@ no shutdown function runs after it. GH-13437 of 7.4: its status page takes the l
 the scoreboard itself and answers 503 "Server busy" while a worker updates it; the code
 of the bug (`fpm_scoreboard_copy()`) came with 8.0.
 
+**Fixes not in any release yet (05.12.2026).** Holes that the upstream of these branches
+has not closed in a release; each patch names its source in its `Origin:` line:
+
+| Branch | Patch | Fixes |
+|---|---|---|
+| 7.4, 8.1 to 8.5 | `backport-mysqlnd-greet-scramble.patch` | mysqlnd: a greeting of the server that ended inside the second part of the scramble gave the bytes after the packet to the scramble (an over-read, open in php-src too); our check of 5.6, with the stricter bound of php-src [pull request 26018](https://github.com/php/php-src/pull/26018) (open), and two fake server tests |
+| 5.6, 8.2 to 8.5 | `backport-zz-soap-gh25628-dtd-node.patch` | SOAP, GH-25628: the DTD that the fix of GHSA-4646-p932-gw34 keeps in the document was taken for the element it is named after (the Envelope of a request, a WSDL, a schema); php-src [7d0baa8ae0](https://github.com/php/php-src/commit/7d0baa8ae035620eee1b1f6187b3668cbfa3ac62) of 30.11.2026, in Remi Collet's 7.4 and 8.1, not in his 5.6 |
+
 **The commits.** Every branch is upstream plus these commits, in this order:
 
 | # | Commit | What it does |
