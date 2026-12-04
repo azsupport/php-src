@@ -551,8 +551,8 @@ if [ "${1:-}" = "--pkg" ]; then
     "$pkg" query '%Ok %Ov' "$want" > "$tmp/core" 2>/dev/null
     opt() { grep -qx "$1 $2" "$tmp/core"; }
     "$pkg" query '%dn' "$want" > "$tmp/deps" 2>/dev/null
-    # the Apache module: mod_phpXY of the FreeBSD ports, apache24-phpXY of azsupport (the
-    # package of www/mod_phpXY there since 22.11.2026)
+    # the Apache module: mod_phpXY of the FreeBSD packages, apache24-phpXY of azsupport
+    # (its package of www/mod_phpXY)
     modphp="$("$pkg" query -g '%n' "mod_php$short" "apache24-php$short" 2>/dev/null | head -n 1)"
     intl=""
 

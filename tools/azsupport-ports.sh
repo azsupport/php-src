@@ -27,8 +27,7 @@
 #                                   repository azsupport (curl, ffmpeg, ImageMagick6 and 7,
 #                                   GraphicsMagick, mc, yt-dlp; azsupport; per version of PHP
 #                                   the core phpXY with its Apache module apache24-phpXY
-#                                   and its packages
-#                                   phpXY-<module>, or
+#                                   and its packages phpXY-<module>, or
 #                                   phpXY-static), each the ready one (Options:
 #                                   what it is built with) or, for phpXY-static,
 #                                   built here with your options;
@@ -1805,10 +1804,10 @@ dlg() { "$DIALOG" --backtitle "$backtitle" "$@" 2>&1 >/dev/tty; }
 # Every package of the repository azsupport: the ready one (its version; Options: what it
 # is built with, for PHP the configure options of its annotation "configure"); for
 # each version of PHP the core phpXY of pkg mode, its Apache module apache24-phpXY (the
-# package of www/mod_phpXY since 22.11.2026, mod_phpXY before) and the
-# packages of its extensions (phpXY-<module>) the repository has, and phpXY-static,
-# ready or built here with the menu of the branch and its own options (one of the
-# two: phpXY with apache24-phpXY, or phpXY-static); then pkg install of the ready ones
+# package of www/mod_phpXY) and the packages of its extensions (phpXY-<module>) the
+# repository has, and phpXY-static, ready or built here with the menu of the branch
+# and its own options (one of the two: phpXY with apache24-phpXY, or phpXY-static);
+# then pkg install of the ready ones
 # (yt-dlp without -r azsupport: its Python packages are those of the repository of
 # FreeBSD, and pkg takes yt-dlp of azsupport by its priority), and the menu of each build
 # (its BUILD makes the package phpXY-static and offers to install it).
