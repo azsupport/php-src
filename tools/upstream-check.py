@@ -149,6 +149,9 @@ PHP_BRANCHES = "https://www.php.net/releases/branches.php"
 REMI_SECURITY = "https://github.com/remicollet/php-src-security"
 EOL_NOTICE_DAYS = 60
 MARK = "<!-- upstream-check: %s -->"
+# the last line of the body of an issue: the copyright of aZsupport.com. GitHub draws an issue
+# with a break on the page for each line break of the text: each paragraph is one line
+FOOTER = "© [aZsupport.com](https://azsupport.com)"
 STAGE = {"alpha": 0, "a": 0, "beta": 1, "b": 1, "rc": 2}
 # Makefile lines of a port that only follow a new release (or a new PHP flavor).
 VERSION_LINE = re.compile(
@@ -2722,7 +2725,7 @@ class Issues:
         self.failed = 0
         for f in findings:
             keys.add(f["key"])
-            body = "%s\n\ncc @%s\n\n%s" % (f["body"], owner, MARK % f["key"])
+            body = "%s\n\ncc @%s\n\n%s\n\n%s" % (f["body"], owner, MARK % f["key"], FOOTER)
             issue = self.known.get(f["key"])
             if issue is None:
                 if self.api("POST", "issues", {"title": f["title"], "body": body,

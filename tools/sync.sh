@@ -719,6 +719,11 @@ make_commits() {
     } | git commit -q -F -
 }
 
+# The last line of the notes of a release: the copyright of aZsupport.com. GitHub draws
+# the notes of a release as a comment, where a line break of the text is a break on the
+# page: each paragraph of the notes is one line.
+notes_footer() { printf '\n© [aZsupport.com](https://azsupport.com)\n'; }
+
 # Release notes; $1 is the tarball file name. Needs php_ver, name, sha, new_tip.
 release_notes() {
     upstream_info
@@ -759,6 +764,7 @@ release_notes() {
         feature_notes ""
     fi
     printf '\n### Build\n\nExtract, then in the new directory write the configure options of the installed PHP with [`tools/config-check.sh`](https://github.com/%s/blob/HEAD/tools/config-check.sh) (`sh config-check.sh /usr/local/phpXY`, or `sh config-check.sh --pkg` where PHP comes from packages), run `sh config.installed.sh` (extra options, such as those of the bundled PECL extensions, go after it), then `make` and `make install`. Copy-paste blocks per version are in the [README](https://github.com/%s#building-on-freebsd-from-a-release-tarball).\n' "$gh_repo" "$gh_repo"
+    notes_footer
 }
 
 # Notes of the moving release: a pointer to the dated release, which carries the
@@ -774,6 +780,7 @@ latest_notes() {   # $1: tag of the dated release with the same tarball
     fi
     printf '| Same tarball as | [`%s`](https://github.com/%s/releases/tag/%s): upstream commit and the FreeBSD ports patches, applied and not applied |\n' \
         "$1" "$gh_repo" "$1"
+    notes_footer
 }
 
 # gh release create uploads into a draft and publishes it as the last step; when
