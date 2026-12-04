@@ -4,6 +4,33 @@
 
 **Security-maintained PHP 5.6 to 8.4 for FreeBSD 15: the sources, the release tarballs and the packages.**
 
+## Contents
+
+- [Why](#why)
+- [What it is](#what-it-is)
+- [Quick start](#quick-start)
+- [Branches](#branches)
+  - [FreeBSD ports patches: applied and not applied](#freebsd-ports-patches-applied-and-not-applied)
+- [Building on FreeBSD from a release tarball](#building-on-freebsd-from-a-release-tarball)
+  (the Apache module file, `LoadModule`)
+  - [PHP 8.4](#php-84), [8.3](#php-83), [8.2](#php-82), [8.1](#php-81), [7.4](#php-74), [5.6](#php-56)
+  - [azsupport-ports.sh: the packages, and what goes into PHP](#azsupport-portssh-the-packages-and-what-goes-into-php)
+  - [Built-in OPcache and no extension loading](#built-in-opcache-and-no-extension-loading)
+  - [Bundled PECL extensions](#bundled-pecl-extensions)
+  - [OpenSSL](#openssl)
+  - [Bundled curl](#bundled-curl)
+  - [Bundled PCRE](#bundled-pcre)
+- [Packages: the repository azsupport](#packages-the-repository-azsupport)
+- [FFmpeg for the video sites](#ffmpeg-for-the-video-sites)
+- [ImageMagick 6 and 7 for the video sites](#imagemagick-6-and-7-for-the-video-sites)
+- [How updates happen](#how-updates-happen)
+  - [Upstream check](#upstream-check)
+  - [Build compatibility patches](#build-compatibility-patches)
+  - [Build options](#build-options)
+  - [Interim backports](#interim-backports)
+  - [Token](#token)
+- [Credits and licenses](#credits-and-licenses)
+
 ## Why
 
 Applications outlive PHP versions. PHP 5.6, 7.4 and 8.1 are past their end of life and gone from the FreeBSD ports
@@ -44,33 +71,6 @@ pkg install -r azsupport php84 php84-fpm php84-opcache php84-mbstring
 ```
 
 PHP built on the server from a release tarball: [Building on FreeBSD from a release tarball](#building-on-freebsd-from-a-release-tarball).
-
-## Contents
-
-- [Why](#why)
-- [What it is](#what-it-is)
-- [Quick start](#quick-start)
-- [Branches](#branches)
-  - [FreeBSD ports patches: applied and not applied](#freebsd-ports-patches-applied-and-not-applied)
-- [Building on FreeBSD from a release tarball](#building-on-freebsd-from-a-release-tarball)
-  (the Apache module file, `LoadModule`)
-  - [PHP 8.4](#php-84), [8.3](#php-83), [8.2](#php-82), [8.1](#php-81), [7.4](#php-74), [5.6](#php-56)
-  - [azsupport-ports.sh: the packages, and what goes into PHP](#azsupport-portssh-the-packages-and-what-goes-into-php)
-  - [Built-in OPcache and no extension loading](#built-in-opcache-and-no-extension-loading)
-  - [Bundled PECL extensions](#bundled-pecl-extensions)
-  - [OpenSSL](#openssl)
-  - [Bundled curl](#bundled-curl)
-  - [Bundled PCRE](#bundled-pcre)
-- [Packages: the repository azsupport](#packages-the-repository-azsupport)
-- [FFmpeg for the video sites](#ffmpeg-for-the-video-sites)
-- [ImageMagick 6 and 7 for the video sites](#imagemagick-6-and-7-for-the-video-sites)
-- [How updates happen](#how-updates-happen)
-  - [Upstream check](#upstream-check)
-  - [Build compatibility patches](#build-compatibility-patches)
-  - [Build options](#build-options)
-  - [Interim backports](#interim-backports)
-  - [Token](#token)
-- [Credits and licenses](#credits-and-licenses)
 
 ## Branches
 
