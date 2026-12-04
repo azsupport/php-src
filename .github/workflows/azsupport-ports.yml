@@ -54,6 +54,9 @@ jobs:
           (cd out && sha256sum azsupport-ports.sh config-check.sh > SHA256SUMS)
           cd out && sh ./azsupport-ports.sh --version && cd ..
           notes="azsupport-ports.sh $rev (commit $commit of $date): the copy with its version of tools/azsupport-ports.sh of https://github.com/azsupport/php-src (the packages of the repository azsupport, and PHP built as a package with the options chosen in dialogs), with tools/config-check.sh of commit ${GITHUB_SHA:0:9}. On a server: fetch https://github.com/$GITHUB_REPOSITORY/releases/download/azsupport-ports/azsupport-ports.sh, then sh azsupport-ports.sh. The commit: https://github.com/$GITHUB_REPOSITORY/commit/$full"
+          # the copyright of aZsupport.com, the last line of the notes (one paragraph a line: GitHub draws
+          # the notes of a release as a comment, a line break of the text is a break on the page)
+          notes="$(printf '%s\n\n%s' "$notes" '© [aZsupport.com](https://azsupport.com)')"
           git tag -f azsupport-ports "$full"
           git push -f origin refs/tags/azsupport-ports
           if ! gh release view azsupport-ports --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
