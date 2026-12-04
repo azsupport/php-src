@@ -1,6 +1,7 @@
 # PHP for FreeBSD: security-maintained source branches
 
-**Русская версия: [README.ru.md](README.ru.md)**
+**English** · [Русский](README.ru.md)
+
 
 **Security-maintained PHP 5.6 to 8.4 for FreeBSD 15: the sources, the release tarballs and the packages.**
 
