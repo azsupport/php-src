@@ -12,12 +12,13 @@
 #   The first argument is the install directory of the hand-built PHP (its bin/php,
 #   or else sbin/php-fpm or bin/php-cgi is used), or one of those binaries.
 #   --pkg instead writes the options for a hand build that replaces the PHP
-#   installed as packages (lang/phpXY, phpXY-* extensions, mod_phpXY): the port
+#   installed as packages (lang/phpXY, phpXY-* extensions, the Apache module mod_phpXY,
+#   apache24-phpXY in the repository azsupport): the port
 #   options of phpXY, one option per extension package (for the bundled PECL ones
 #   with the features "php --ri" of the package PHP shows: lz4/zstd of redis, SASL
 #   and JSON of memcached, ...), the layout of our packages (/usr/local, bin/phpXY)
 #   and the compiler flags of every build (below; -march from /etc/make.conf).
-#   With mod_phpXY installed the build makes the Apache module; the EMBED option
+#   With the Apache module installed the build makes it too; the EMBED option
 #   of phpXY (the embed library, a second SAPI module, which one build cannot make
 #   as well) is left out, the report says whether a package uses that library.
 #   The second argument is the config.nice of the old build. Without it,
@@ -504,7 +505,8 @@ if [ "${1:-}" = "--deps-rewrite" ]; then
 fi
 
 # --pkg: the ./configure options for a hand build that replaces the PHP installed
-# as FreeBSD packages (lang/phpXY, its phpXY-* extension packages, mod_phpXY), in
+# as FreeBSD packages (lang/phpXY, its phpXY-* extension packages, mod_phpXY or
+# apache24-phpXY of azsupport), in
 # the layout of our hand builds, with the compiler flags of every build.
 if [ "${1:-}" = "--pkg" ]; then
     [ $# -le 2 ] || { sed -n 's/^# \{0,1\}//; 7,10p' "$0" >&2; exit 2; }
@@ -549,7 +551,9 @@ if [ "${1:-}" = "--pkg" ]; then
     "$pkg" query '%Ok %Ov' "$want" > "$tmp/core" 2>/dev/null
     opt() { grep -qx "$1 $2" "$tmp/core"; }
     "$pkg" query '%dn' "$want" > "$tmp/deps" 2>/dev/null
-    modphp="$("$pkg" query -g '%n' "mod_php$short" 2>/dev/null)"
+    # the Apache module: mod_phpXY of the FreeBSD ports, apache24-phpXY of azsupport (the
+    # package of www/mod_phpXY there since 22.11.2026)
+    modphp="$("$pkg" query -g '%n' "mod_php$short" "apache24-php$short" 2>/dev/null | head -n 1)"
     intl=""
 
     # Configure options of one extension package, in the style of our hand builds
@@ -633,7 +637,8 @@ pecl-openswoole | pecl-excimer | pecl-gmagick | pecl-mcrypt | pecl-ssh2)
     opt FPM on && add --enable-fpm --with-fpm-user=www --with-fpm-group=www --localstatedir=/var
     # One build makes one SAPI module (./configure: "You can build only one SAPI
     # module"). The ports build the embed library (EMBED of phpXY) and the Apache
-    # module (mod_phpXY) separately; with mod_phpXY installed the Apache module stays.
+    # module (mod_phpXY, apache24-phpXY of azsupport) separately; with it installed the
+    # Apache module stays.
     if opt EMBED on; then
         if [ -n "$modphp" ]; then
             emb=libphp.so
@@ -772,7 +777,7 @@ pecl-openswoole | pecl-excimer | pecl-gmagick | pecl-mcrypt | pecl-ssh2)
     [ -n "$modphp" ] && set -- "$@" "$modphp"
     while IFS= read -r p; do set -- "$@" "$p"; done < "$tmp/ext_pkgs"
     # (the bundled curl links nothing of pkg: its libraries are built in too)
-    "$pkg" query '%dn' "$@" 2>/dev/null | grep -v -e '^php' -e '^mod_php' | sort -u > "$tmp/libs"
+    "$pkg" query '%dn' "$@" 2>/dev/null | grep -v -e '^php' -e '^mod_php' -e '^apache24-php' | sort -u > "$tmp/libs"
     if [ -s "$tmp/libs" ]; then
         echo "  - Before deleting the PHP packages, keep the libraries the new build links against, so that"
         echo "    pkg autoremove does not remove them:"

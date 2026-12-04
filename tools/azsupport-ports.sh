@@ -2,7 +2,7 @@
 # azsupport-ports.sh - build PHP of this fork as a package of pkg (phpXY-static, in the
 # place of phpXY of the ports), and choose what goes into it with dialogs, the
 # way the FreeBSD ports do it with "make config": the options of lang/phpXY and
-# mod_phpXY, the extensions of phpXY-extensions plus the PECL extensions this
+# www/mod_phpXY, the extensions of phpXY-extensions plus the PECL extensions this
 # fork bundles, and the options of single extensions. Unlike the ports, all of it
 # is built into one PHP. What needs what is checked as you choose (an extension
 # that another one needs is turned on, two that cannot go together are refused),
@@ -26,7 +26,8 @@
 #   sh azsupport-ports.sh                  outside a PHP source tree: the packages of the
 #                                   repository azsupport (curl, ffmpeg, ImageMagick6 and 7,
 #                                   GraphicsMagick, mc, yt-dlp; azsupport; per version of PHP
-#                                   the core phpXY with mod_phpXY and its packages
+#                                   the core phpXY with its Apache module apache24-phpXY
+#                                   and its packages
 #                                   phpXY-<module>, or
 #                                   phpXY-static), each the ready one (Options:
 #                                   what it is built with) or, for phpXY-static,
@@ -1803,10 +1804,11 @@ dlg() { "$DIALOG" --backtitle "$backtitle" "$@" 2>&1 >/dev/tty; }
 # --- the menu of the packages of azsupport (outside a PHP source tree, no branch named) ----
 # Every package of the repository azsupport: the ready one (its version; Options: what it
 # is built with, for PHP the configure options of its annotation "configure"); for
-# each version of PHP the core phpXY of pkg mode, its Apache module mod_phpXY and the
+# each version of PHP the core phpXY of pkg mode, its Apache module apache24-phpXY (the
+# package of www/mod_phpXY since 22.11.2026, mod_phpXY before) and the
 # packages of its extensions (phpXY-<module>) the repository has, and phpXY-static,
 # ready or built here with the menu of the branch and its own options (one of the
-# two: phpXY with mod_phpXY, or phpXY-static); then pkg install of the ready ones
+# two: phpXY with apache24-phpXY, or phpXY-static); then pkg install of the ready ones
 # (yt-dlp without -r azsupport: its Python packages are those of the repository of
 # FreeBSD, and pkg takes yt-dlp of azsupport by its priority), and the menu of each build
 # (its BUILD makes the package phpXY-static and offers to install it).
@@ -1829,7 +1831,7 @@ $(repo_conf)" 0 0 || die "no repository azsupport: sh azsupport-ports.sh --repo 
         s_="$(echo "$b" | tr -d .)"
         # pkg mode: the core phpXY, its Apache module, the packages of its extensions
         # of the repository (phpXY-<module>); then the static PHP phpXY-static
-        names="$names php$s_ mod_php$s_ $(awk -F '	' -v p="php$s_-" 'index($1, p) == 1 && $1 != p "static" { print $1 }' "$mt/ready" |
+        names="$names php$s_ apache24-php$s_ $(awk -F '	' -v p="php$s_-" 'index($1, p) == 1 && $1 != p "static" { print $1 }' "$mt/ready" |
             LC_ALL=C sort | tr '\n' ' ')php$s_-static"
     done
     focus="" checked=" " chosen=" "
@@ -1856,7 +1858,7 @@ $(repo_conf)" 0 0 || die "no repository azsupport: sh azsupport-ports.sh --repo 
         [ -n "$focus" ] || focus="$1"
         res="$(dlg --title "The packages of azsupport" --item-help --separate-output --default-item "$focus" \
             --help-button --help-label Options --help-status --help-tags --checklist \
-            "Space chooses: the ready package, or for phpXY-static a build here (one of the two); per version phpXY of pkg mode (with mod_phpXY and its packages phpXY-<module>) or phpXY-static. Options: what the ready one under the cursor is built with." \
+            "Space chooses: the ready package, or for phpXY-static a build here (one of the two); per version phpXY of pkg mode (with apache24-phpXY and its packages phpXY-<module>) or phpXY-static. Options: what the ready one under the cursor is built with." \
             0 0 0 "$@")"
         rc=$?
         case "$rc" in
@@ -1940,7 +1942,7 @@ $(repo_conf)" 0 0 || die "no repository azsupport: sh azsupport-ports.sh --repo 
             case "$sel" in *" php$s_-gd "*) case "$sel" in *" php$s_-gd-t1lib "*) mixed="$mixed php$s_-gd+php$s_-gd-t1lib" ;; esac ;; esac
             case "$sel" in *" php$s_-static "*|*" php$s_-static.build "*) ;; *) continue ;; esac
             for n in $names; do
-                case "$n" in php"$s_"-static) continue ;; php"$s_"|php"$s_"-*|mod_php"$s_") ;; *) continue ;; esac
+                case "$n" in php"$s_"-static) continue ;; php"$s_"|php"$s_"-*|apache24-php"$s_") ;; *) continue ;; esac
                 case "$sel" in *" $n "*) mixed="$mixed $n+php$s_-static" ;; esac
             done
         done
@@ -1949,7 +1951,7 @@ $(repo_conf)" 0 0 || die "no repository azsupport: sh azsupport-ports.sh --repo 
             continue
         fi
         if [ -n "$mixed" ]; then
-            dlg --title "One of the two" --msgbox "Per version phpXY of pkg mode (with mod_phpXY and its packages phpXY-<module>) or phpXY-static, phpXY-openssl or phpXY-openssl-legacy, phpXY-<module> or phpXY-<module>-openssl, one of phpXY-redis, phpXY-redis-lz4, phpXY-redis-zstd and phpXY-redis-lz4-zstd, one of phpXY-swoole and phpXY-swoole-sqlite (of 8.1 also with -openssl), and php56-gd or php56-gd-t1lib, not both; the modules on mysqlnd (mysqlnd, mysqli, pdo_mysql, mysql, openswoole, swoole of 7.4) all with -openssl or all without it:$mixed" 0 0
+            dlg --title "One of the two" --msgbox "Per version phpXY of pkg mode (with apache24-phpXY and its packages phpXY-<module>) or phpXY-static, phpXY-openssl or phpXY-openssl-legacy, phpXY-<module> or phpXY-<module>-openssl, one of phpXY-redis, phpXY-redis-lz4, phpXY-redis-zstd and phpXY-redis-lz4-zstd, one of phpXY-swoole and phpXY-swoole-sqlite (of 8.1 also with -openssl), and php56-gd or php56-gd-t1lib, not both; the modules on mysqlnd (mysqlnd, mysqli, pdo_mysql, mysql, openswoole, swoole of 7.4) all with -openssl or all without it:$mixed" 0 0
             continue
         fi
         break
