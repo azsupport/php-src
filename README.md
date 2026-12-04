@@ -126,7 +126,6 @@ commits in each `Origin:` line), with their tests:
 | [GD: GIF](freebsd/patches/5.6/backport-gd-gif-lzw.patch) | CVE-2026-9672: GIF LZW decoder of the bundled libgd |
 | [DatePeriod](freebsd/patches/5.6/backport-date-period.patch) | double `DatePeriod::__construct()` (leak), arguments not initialized by their constructor |
 | [HTTP redirects](freebsd/patches/5.6/backport-http-redirects.patch) | GH-11274: 307/308 keep POST, on the GHSA-fpwc-w8rq-cr92 fix of Remi's branch |
-| [mysqlnd](freebsd/patches/5.6/backport-mysqlnd-overread.patch) | the partial fix of GHSA-r6x9-5r99-36j7, on the GHSA-h35g-vwh6-m678 (CVE-2024-8929) fix of Remi's branch: a hostile MySQL server leaking heap bytes through packet over-reads in mysqlnd |
 
 Not ported:
 
@@ -134,11 +133,12 @@ Not ported:
 |---|---|
 | GHSA-9f67-6fw4-hpfp | Windows only |
 
-The mysqlnd fix needs the 2024 hardening (GHSA-h35g-vwh6-m678, CVE-2024-8929) first:
-Remi Collet's 5.6 branch has it since 17.11.2026, with Ondřej Surý's follow-ups, so
-`backport-mysqlnd-overread.patch` carries the 2026 partial fix from PHP 7.4 on top of
-it, with 31 fake-server protocol tests adapted to 5.6 (all 50 with his pass). Of the
-fixes of this period,
+Remi Collet's 5.6 branch has the whole fix of GHSA-r6x9-5r99-36j7 (packet over-reads
+in mysqlnd) since 04.12.2026 (4b327540, the port of php-src 114dbb7, with 34 fake-server
+tests), on the 2024 hardening (GHSA-h35g-vwh6-m678, CVE-2024-8929) it has had since
+17.11.2026, and the fix of the use after free of the result of openssl_sign() in phar
+(af3e7bb3): the partial fix of mysqlnd and the part of phar this fork carried until
+then are gone. Of the fixes of this period,
 TuxCare's alt-php56 5.6.40-135 (errata of 10.08.2026, for example
 [CLSA-2026:1786360064](https://errata.tuxcare.com/els_alt_php/el8/CLSA-2026-1786360064.html))
 fixes CVE-2026-9672, CVE-2026-17543 and CVE-2026-7260.

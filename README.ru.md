@@ -129,7 +129,6 @@ filter (GHSA-ch8v-r6jh-4vvr), учётные данные при редирек�
 | [GD: GIF](freebsd/patches/5.6/backport-gd-gif-lzw.patch) | CVE-2026-9672: декодер GIF LZW встроенной libgd |
 | [DatePeriod](freebsd/patches/5.6/backport-date-period.patch) | повторный `DatePeriod::__construct()` (утечка), аргументы, не инициализированные своим конструктором |
 | [редиректы HTTP](freebsd/patches/5.6/backport-http-redirects.patch) | GH-11274: 307/308 сохраняют POST, поверх исправления GHSA-fpwc-w8rq-cr92 ветки Remi |
-| [mysqlnd](freebsd/patches/5.6/backport-mysqlnd-overread.patch) | частичное исправление GHSA-r6x9-5r99-36j7, поверх исправления GHSA-h35g-vwh6-m678 (CVE-2024-8929) ветки Remi: враждебный сервер MySQL выуживал байты кучи через чтение пакетов за границей в mysqlnd |
 
 Не перенесено:
 
@@ -137,11 +136,12 @@ filter (GHSA-ch8v-r6jh-4vvr), учётные данные при редирек�
 |---|---|
 | GHSA-9f67-6fw4-hpfp | только Windows |
 
-Исправлению mysqlnd сначала нужно усиление 2024 года (GHSA-h35g-vwh6-m678,
-CVE-2024-8929): в ветке 5.6 у Remi Collet оно есть с 17.11.2026, с доработками Ondřej
-Surý, поэтому `backport-mysqlnd-overread.patch` переносит из PHP 7.4 поверх него
-частичное исправление 2026 года, с 31 тестом протокола на поддельном сервере,
-адаптированным для 5.6 (проходят все 50 вместе с его). Из исправлений этого времени alt-php56 5.6.40-135 от TuxCare (errata от 10.08.2026, например
+В ветке 5.6 у Remi Collet с 04.12.2026 есть полное исправление GHSA-r6x9-5r99-36j7
+(чтение за концом пакета в mysqlnd; 4b327540, перенос php-src 114dbb7, с 34 тестами на
+поддельном сервере) поверх усиления 2024 года (GHSA-h35g-vwh6-m678, CVE-2024-8929),
+которое там с 17.11.2026, и исправление использования после освобождения результата
+openssl_sign() в phar (af3e7bb3): частичное исправление mysqlnd и часть phar, которые
+этот форк нёс до того, убраны. Из исправлений этого времени alt-php56 5.6.40-135 от TuxCare (errata от 10.08.2026, например
 [CLSA-2026:1786360064](https://errata.tuxcare.com/els_alt_php/el8/CLSA-2026-1786360064.html))
 исправляет CVE-2026-9672, CVE-2026-17543 и CVE-2026-7260.
 

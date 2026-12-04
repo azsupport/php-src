@@ -1,0 +1,22 @@
+Description: phar of 5.6: phar_zip_flush() dropped the error of phar_zip_applysignature(), so a zip-based phar whose signature failed (Phar::setSignatureAlgorithm(Phar::OPENSSL) with the use after free of the result of openssl_sign(), fixed by the Remi branch in af3e7bb3) kept the file of the flush before and reported nothing. The zip flush gives the error of the signature to its caller, as PHP 8 does (php-src master, ext/phar/zip.c; PHP 7.4 still drops it)
+Origin: ours, from the GHSA-68fq-fh7h-f8gr check of a zip-based phar in the tests of the packages of azsupport/ports (run 44798851154, 20.11.2026: the archive signed with OpenSSL came out signed with SHA-1); the part of phar/util.c is upstream since Remi's af3e7bb3 (04.12.2026)
+
+
+diff --git a/ext/phar/zip.c b/ext/phar/zip.c
+--- a/ext/phar/zip.c
++++ b/ext/phar/zip.c
+@@ -1420,6 +1420,14 @@
+ 	}
+ 
+ 	if (FAILURE == phar_zip_applysignature(phar, &pass, &main_metadata_str TSRMLS_CC)) {
++		/* the error of the signature to the caller: without it the flush failed
++		 * silently, and the file kept the archive of the flush before */
++		if (error) {
++			spprintf(error, 4096, "phar zip flush of \"%s\" failed: %s", phar->fname, temperr ? temperr : "unable to write the signature");
++		}
++		if (temperr) {
++			efree(temperr);
++		}
+ 		goto temperror;
+ 	}
+ 
