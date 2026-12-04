@@ -86,6 +86,13 @@ PHP built on the server from a release tarball: [Building on FreeBSD from a rele
 
 The tarball links lead to the releases `freebsd-<version>-latest`.
 
+**Our patches against Remi Collet's.** Where Remi's branch and ours fix the same thing, neither replaces
+the other until the code is compared: the better one stays, and what is better in the other is added to
+it. Of <!--n:remi_compared-->55 pairs<!--/n--> compared code against code (as of <!--n:remi_day-->04.12.2026<!--/n-->),
+ours is better in <!--n:remi_ours_better-->6<!--/n-->, the two are combined in <!--n:remi_combined-->1<!--/n-->,
+Remi's is better in <!--n:remi_theirs-->1<!--/n-->, <!--n:remi_same-->45<!--/n--> are the same or equal in effect,
+and <!--n:remi_not_needed-->2<!--/n--> do not apply to the branch.
+
 **The PHP security release of 21.10.2026** (CVE-2026-109618, CVE-2026-109619,
 [announcement](https://www.php.net/archive/2026.php)):
 
