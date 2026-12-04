@@ -709,15 +709,15 @@ Pillow): bsddialog в терминале 80x25, шрифт Terminus и 16 цве
 | memcache | 8.6 | 8.6 | 8.6 | 4.0.5.3 | 3.0.8 |
 | igbinary | 3.2.16 | 3.2.16 | 3.2.16 | 3.2.16 | 2.0.8 |
 | imagick | 3.8.1 | 3.8.1 | 3.8.1 | 3.8.1 | 3.8.1 |
-| gmagick | — | 2.0.6RC1 | 2.0.6RC1 | 2.0.6RC1 | 1.1.7RC3 |
+| gmagick | 2.0.6RC1 | 2.0.6RC1 | 2.0.6RC1 | 2.0.6RC1 | 1.1.7RC3 |
 | swoole | 6.3.0 | 6.3.0 | 6.1.14 | 4.8.13 | — |
-| OpenSwoole | — | 4.12.1 | 4.12.1 | 4.12.1 | — |
+| OpenSwoole | 4.12.1 | 4.12.1 | 4.12.1 | 4.12.1 | — |
 | excimer | 1.2.8 | 1.2.8 | 1.2.8 | 1.2.8 | — |
 | mcrypt | 1.0.9 | 1.0.9 | 1.0.9 | 1.0.9 | в самом PHP 5.6 |
 | ssh2 | 1.6.0 | 1.6.0 | 1.6.0 | 1.4.1 | 0.13 |
 | gearman | 2.2.1 | 2.2.1 | 2.2.1 | 2.2.1 | 1.1.2 |
 
-В PHP 8.5 — расширения 8.4, у которых есть выпуск с поддержкой 8.5: без gmagick (ни один выпуск не поддерживает 8.5: все они и его git master, последняя правка 10.10.2021, вызывают `zend_exception_get_default()`, которую PHP 8.5 убрал) и без OpenSwoole (4.12.1 — API 4.x, на котором работают серверы, — в апстриме поддерживает PHP до 8.2 и перенесён здесь только на 8.3 и 8.4); igbinary 3.2.16 — с исправлением порта FreeBSD ([`freebsd/pecl/igbinary-3.2.16-8.5.patch`](freebsd/pecl/igbinary-3.2.16-8.5.patch): PHP 8.5 убрал `ext/standard/php_smart_string.h`; в апстриме исправление только в 3.2.17RC1).
+В PHP 8.5 — все расширения 8.4. Ни один выпуск gmagick и OpenSwoole 4.12 не поддерживает 8.5, поэтому они перенесены здесь: gmagick — с [`freebsd/pecl/gmagick-2.0.6RC1-8.5.patch`](freebsd/pecl/gmagick-2.0.6RC1-8.5.patch) (PHP 8.5 убрал `zend_exception_get_default()`, которую вызывают все выпуски gmagick и его git master, последняя правка 10.10.2021), OpenSwoole 4.12.1 — с [`freebsd/pecl/openswoole-4.12.1-8.5.patch`](freebsd/pecl/openswoole-4.12.1-8.5.patch) (перенос 8.3 и 8.4 плюс функции завершения OpenSwoole: запись функции завершения в 8.5 не содержит `zend_fcall_info`); igbinary 3.2.16 — с исправлением порта FreeBSD ([`freebsd/pecl/igbinary-3.2.16-8.5.patch`](freebsd/pecl/igbinary-3.2.16-8.5.patch): PHP 8.5 убрал `ext/standard/php_smart_string.h`; в апстриме исправление только в 3.2.17RC1).
 
 Как их включить:
 
@@ -770,6 +770,7 @@ OpenSwoole 22 и новее изменили API (пространство им�
 | 8.4 | `zend_str_tolower()` вместо `php_strtolower()` (её нет в 8.4) |
 | 8.4 | `exit()` в корутине или сервере по-прежнему бросает `Swoole\ExitException` (в 8.4 exit стал функцией) |
 | 8.4 | встроенная библиотека PHP явно объявляет свои nullable-параметры (уведомления об устаревании в PHP 8.4) |
+| 8.5 | функции завершения OpenSwoole регистрируются с `zend_fcall_info_cache`, который заполняет `zend_is_callable_ex()`, как это делает `register_shutdown_function()` (запись функции завершения в 8.5 не содержит `zend_fcall_info`): [`openswoole-4.12.1-8.5.patch`](freebsd/pecl/openswoole-4.12.1-8.5.patch) |
 
 Что ещё меняют патчи:
 
@@ -778,7 +779,7 @@ OpenSwoole 22 и новее изменили API (пространство им�
 | swoole, OpenSwoole | включены по умолчанию (`--enable-swoole`, `--enable-openswoole`), а configure OpenSwoole проверяет переменную swoole вместо своей: внутри php-src это встроило бы их в каждый PHP (без `--disable-all`, а OpenSwoole даже с ним) | выключены по умолчанию |
 | swoole 4.8 и 6.1, OpenSwoole | свой `--enable-openssl`: внутри php-src он сбрасывал настройку `--with-openssl`, и mysqlnd тогда собирался без своего кода OpenSSL (RSA для `caching_sha2_password`) | убран: они берут OpenSSL, если PHP собран `--with-openssl` |
 | swoole, OpenSwoole | дописывают `-std=c++11`/`-std=c++14` в `CXXFLAGS`, а внутри php-src это действовало бы и на ext/intl (ICU 75 и новее нужен C++17) | убрано |
-| OpenSwoole | порта FreeBSD нет, и на FreeBSD он не компилировался: его `swoole_socket.h` подключает `<netinet/ip6.h>` раньше `<sys/types.h>`, а его hiredis задаёт `_XOPEN_SOURCE`, который прячет типы BSD, нужные `<netinet/ip6.h>` | исправлено и то и другое; тестовая сборка собирает его вместе с gmagick на 7.4–8.4 |
+| OpenSwoole | порта FreeBSD нет, и на FreeBSD он не компилировался: его `swoole_socket.h` подключает `<netinet/ip6.h>` раньше `<sys/types.h>`, а его hiredis задаёт `_XOPEN_SOURCE`, который прячет типы BSD, нужные `<netinet/ip6.h>` | исправлено и то и другое; тестовая сборка собирает его вместе с gmagick на 7.4–8.5 |
 | excimer | в FreeBSD нет `gettid()`, поэтому excimer 1.2.4 и новее там не компилировался (порт `devel/pecl-excimer` остался на 1.2.3) | id потока своего таймера берёт из `pthread_getthreadid_np()`; `-fvisibility=hidden` только своим исходникам |
 
 igbinary как сериализатор (`--enable-memcached-igbinary`, `--enable-redis-igbinary`):
@@ -1137,7 +1138,7 @@ push.
 
 | Версия | Патч | Что исправляет |
 |---|---|---|
-| все | `compat-apache-module-name.patch` ([8.4](freebsd/patches/8.4/compat-apache-module-name.patch)) | `make install` кладёт модуль Apache в каталог модулей Apache как `libphpXY.so` (`libphp56.so`, `libphp74.so`, `libphp81.so` … `libphp84.so`) вместо `libphp5.so`, `libphp7.so` или `libphp.so`, чтобы сборки разных версий не затирали друг друга; `httpd.conf` не меняется, установка называет нужную ей строку `LoadModule` |
+| все | `compat-apache-module-name.patch` ([8.5](freebsd/patches/8.5/compat-apache-module-name.patch)) | `make install` кладёт модуль Apache в каталог модулей Apache как `libphpXY.so` (`libphp56.so`, `libphp74.so`, `libphp81.so` … `libphp85.so`) вместо `libphp5.so`, `libphp7.so` или `libphp.so`, чтобы сборки разных версий не затирали друг друга; `httpd.conf` не меняется, установка называет нужную ей строку `LoadModule` |
 | 5.6 | [`compat-bison3.patch`](freebsd/patches/5.6/compat-bison3.patch) | парсеры, созданные bison 3.6+ (тарболы делаются на 3.8), сообщают только «syntax error» и сдвигают номера токенов `T_*`; теперь подробные ошибки и номера токенов тарбола 5.6.40 с php.net |
 | 5.6 | [`compat-c99.patch`](freebsd/patches/5.6/compat-c99.patch) | clang 16+ (FreeBSD 14/15: clang 19) и gcc 14+ отвергают код до C99: проверки configure молча проваливались (нет `getaddrinfo` — нет разрешения имён IPv6; неверные типы `readdir_r` и `fopencookie`, ломавшие сборку; нет `pread`/`pwrite`; проверка GNU libiconv — сборка GCC теряла поддержку errno у iconv, …), а исходники не компилировались под GCC 16 (mbstring UTF-8-Mobile и ISO-2022-JP-KDDI, fileinfo, zip, zlib, заголовок процесса CLI, декодер сессий, wddx); результаты configure сверены с прогоном, где эти ошибки — предупреждения: `main/php_config.h` тот же |
 | 5.6 | [`compat-freetype-pkgconfig.patch`](freebsd/patches/5.6/compat-freetype-pkgconfig.patch) | FreeType без `freetype-config`: находится через `pkg-config`, и встроенная GD собирается с FreeType, так что `imagettftext()` рисует |
@@ -1150,6 +1151,7 @@ push.
 | 7.4, 8.1 | `compat-curl-openssl3.patch` ([7.4](freebsd/patches/7.4/compat-curl-openssl3.patch), [8.1](freebsd/patches/8.1/compat-curl-openssl3.patch)) | libcurl с OpenSSL 3 принимался за старый OpenSSL (`HAVE_CURL_OLD_OPENSSL`, `curl.so` зря линковался с libssl и libcrypto): тестовая программа php-src 8.3 (b222c020bf, GH-13262), с `<stdio.h>`; в 8.2 она есть с 8.2.36 (dc5acdb — бэкпорт GH-13262 с `PHP_SETUP_OPENSSL`) |
 | 7.4 | [`compat-openssl3.patch`](freebsd/patches/7.4/compat-openssl3.patch) | OpenSSL 3: legacy-провайдер, `OPENSSL_SSLV23_PADDING`, открытый ключ CSR |
 | 7.4, 8.1, 8.2, 8.3 | `compat-freebsd-ifunc.patch` ([7.4](freebsd/patches/7.4/compat-freebsd-ifunc.patch), [8.1](freebsd/patches/8.1/compat-freebsd-ifunc.patch), [8.2](freebsd/patches/8.2/compat-freebsd-ifunc.patch), [8.3](freebsd/patches/8.3/compat-freebsd-ifunc.patch)) | кусок `ifunc` из патча `configure.ac` порта `lang/php83` (в портах 7.4, 8.1 и 8.2 такого куска нет; форк берёт его и для них, aZ 09.11.2026): configure проверяет атрибуты функций `ifunc` и `target` и на FreeBSD, где апстрим их пропускает, так что PHP выбирает свой SIMD-код под процессор при запуске (раньше с `-march=x86-64-v3` у crc32 в 8.1–8.3 не было PCLMUL, а у base64 в 8.3 — AVX-512; с `x86-64-v4` так же: PCLMUL нет ни в одном уровне, а AVX-512-вариант base64 8.3 собирает только с атрибутом `target`; с `x86-64-v2` у base64 не было ещё и AVX2, а в 8.3 и у mbstring; SIMD-код 7.4 весь входит в `x86-64-v3`, так что у 7.4 меняется только сборка v2). 8.4 делает эти проверки на FreeBSD 12+ сам; в 5.6 такого кода нет |
+| 8.5 | [`compat-opcache-ioncube-stream.patch`](freebsd/patches/8.5/compat-opcache-ioncube-stream.patch) | OPcache берёт время файла, чей поток — не поток PHP (ionCube Loader даёт файлу свой, phar — поток поверх архива), по его пути: раньше он читал его как поток PHP, и `php -l` файла, закодированного ionCube, падал по SIGBUS с загруженным ionCube Loader. 8.5 встраивает OPcache; для 8.4 то же исправление — в порту `www/php84-opcache` azsupport/ports |
 
 ### Опции сборки
 
