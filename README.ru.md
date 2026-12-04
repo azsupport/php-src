@@ -469,9 +469,9 @@ make install
 | Старый `config.nice` | сравнивается с этими опциями. Скрипт находит его сам: `/root/php-<установленная версия>/config.nice` или новейший `/root/php-<установленная версия>-fbsd-*/config.nice` от прошлой сборки этого форка; другой можно указать вторым аргументом (`sh config-check.sh /usr/local/php74 /root/php-7.4.33/config.nice`) |
 | Кавычки PHP 5.6 | 5.6 записывает опции с пробелами в сломанных кавычках (`'CFLAGS=-O3 '-pipe' ...''`): скрипт читает их так, как прочитал бы shell, — одной опцией |
 | Бинарник не запускается | опции берутся из `php-config --configure-options`, а он печатает их совсем без кавычек, так что `CFLAGS=-O3 -pipe ...` распадается на отдельные слова: скрипт возвращает слова после `ИМЯ=значение` в его значение |
-| PHP из пакетов | `lang/phpXY`, `phpXY-*`, `mod_phpXY`: `sh config-check.sh --pkg` (или `--pkg php74`, если пакетами стоит несколько версий PHP) пишет `config.installed.sh` для сборки в раскладке пакетов `azsupport-ports.sh` (`/usr/local`, `bin/php74`, `etc/php74`): по опции на каждый установленный пакет расширения плюс опции порта `phpXY`, `CFLAGS` и `CPUTYPE` из `/etc/make.conf`. Он перечисляет то, что не переносит (пакеты PECL, утилиты), и печатает строку `pkg set -A 0`, которая сохранит библиотеки, когда пакеты потом удалят |
+| PHP из пакетов | `lang/phpXY`, `phpXY-*`, модуль Apache (`mod_phpXY` FreeBSD, `apache24-phpXY` azsupport): `sh config-check.sh --pkg` (или `--pkg php74`, если пакетами стоит несколько версий PHP) пишет `config.installed.sh` для сборки в раскладке пакетов `azsupport-ports.sh` (`/usr/local`, `bin/php74`, `etc/php74`): по опции на каждый установленный пакет расширения плюс опции порта `phpXY`, `CFLAGS` и `CPUTYPE` из `/etc/make.conf`. Он перечисляет то, что не переносит (пакеты PECL, утилиты), и печатает строку `pkg set -A 0`, которая сохранит библиотеки, когда пакеты потом удалят |
 | Пакеты встроенных расширений PECL | сохраняют то, с чем были собраны, — как показывает `php --ri` PHP из пакетов: lz4 и zstd для redis (в `databases/php-redis` включены по умолчанию), SASL, сериализатор JSON и `MemcachedServer` для memcached (умолчания порта `databases/pecl-memcached`), igbinary, хуки swoole |
-| Стоит `mod_phpXY` | одна сборка делает только один модуль SAPI (`./configure`: «You can build only one SAPI module»), а порты собирают модуль Apache (`mod_phpXY`) и embed-библиотеку (опция `EMBED` у `phpXY`, `libphp7.so` в `/usr/local/lib`) отдельно: скрипт оставляет модуль Apache, опускает `--enable-embed` и говорит, линкуется ли с embed-библиотекой какой-нибудь пакет (`pkg shlib -R libphp7.so`) |
+| Стоит модуль Apache (`mod_phpXY`, `apache24-phpXY`) | одна сборка делает только один модуль SAPI (`./configure`: «You can build only one SAPI module»), а порты собирают модуль Apache (`www/mod_phpXY`) и embed-библиотеку (опция `EMBED` у `phpXY`, `libphp7.so` в `/usr/local/lib`) отдельно: скрипт оставляет модуль Apache, опускает `--enable-embed` и говорит, линкуется ли с embed-библиотекой какой-нибудь пакет (`pkg shlib -R libphp7.so`) |
 
 Окружение одинаково для каждой сборки PHP, что бы ни было у старой:
 
@@ -514,9 +514,9 @@ sh azsupport-ports.sh
 `static`, пакеты, от которых он зависит) или, для статического PHP, собранный здесь с
 вашими опциями: **Options** на `phpXY-static` «build here» открывает меню модулей этой
 версии и их опций (ниже) и запоминает выбор. На каждую версию в списке — ядро `phpXY`,
-его модуль Apache `mod_phpXY` и пакеты его модулей (`phpXY-<модуль>`,
+его модуль Apache `apache24-phpXY` и пакеты его модулей (`phpXY-<модуль>`,
 [как в портах](https://github.com/azsupport/ports#the-packages)), какие есть в репозитории,
-и `phpXY-static`; ядро или `mod_phpXY` и статический PHP одной версии вместе не
+и `phpXY-static`; ядро или `apache24-phpXY` и статический PHP одной версии вместе не
 принимаются, как и `phpXY-openssl` вместе с `phpXY-openssl-legacy`, модуль вместе с его
 вариантом с OpenSSL (`phpXY-<модуль>-openssl`), два из четырёх пакетов redis (`phpXY-redis`
 без сжатия, `phpXY-redis-lz4`, `phpXY-redis-zstd`, `phpXY-redis-lz4-zstd`), `php56-gd`
@@ -539,7 +539,7 @@ Options, сначала идёт меню его версии.
 
 | Экран | Пункты |
 |---|---|
-| Опции сборки | опции `lang/phpXY` и `mod_phpXY`: SAPI, ZTS, отладка, IPv6, JIT OPcache, системная PCRE |
+| Опции сборки | опции `lang/phpXY` и `www/mod_phpXY`: SAPI, ZTS, отладка, IPv6, JIT OPcache, системная PCRE |
 | Расширения | расширения `phpXY-extensions` плюс встроенные расширения PECL |
 | Опции отдельных расширений | какой libcurl, legacy-провайдер OpenSSL, драйверы PDO, обработчики DBA, сессии, сериализаторы и сжатие redis и memcached, Argon2 из libargon2 или из OpenSSL 3.2 в 8.4, … (у GD их нет: во всех версиях он берёт libgd пакета libgd с её форматами, с azsupport — её статическую; текст FreeType всегда) |
 

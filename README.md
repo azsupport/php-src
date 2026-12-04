@@ -468,9 +468,9 @@ the same result with and without it (build tests of 29.10.2026). Without it:
 | Old `config.nice` | compared with those options. The script finds it itself: `/root/php-<installed version>/config.nice`, or the newest `/root/php-<installed version>-fbsd-*/config.nice` from an earlier build of this fork; another one can be given as the second argument (`sh config-check.sh /usr/local/php74 /root/php-7.4.33/config.nice`) |
 | The quoting of PHP 5.6 | 5.6 records options with spaces in a broken quoting (`'CFLAGS=-O3 '-pipe' ...''`): the script reads them as the shell would, as one option |
 | The binary does not run | the options come from `php-config --configure-options`, which prints them without any quotes, so `CFLAGS=-O3 -pipe ...` comes out as separate words: the script puts the words after a `NAME=value` back into its value |
-| PHP from packages | `lang/phpXY`, `phpXY-*`, `mod_phpXY`: `sh config-check.sh --pkg` (or `--pkg php74` when several PHP versions are installed as packages) writes `config.installed.sh` for a build in the layout of the packages of `azsupport-ports.sh` (`/usr/local`, `bin/php74`, `etc/php74`): one option per installed extension package and the port options of `phpXY`, `CFLAGS` and `CPUTYPE` from `/etc/make.conf`. It lists what it does not carry over (PECL packages, tools) and prints the `pkg set -A 0` line that keeps the libraries when the packages are removed later |
+| PHP from packages | `lang/phpXY`, `phpXY-*`, the Apache module (`mod_phpXY` of FreeBSD, `apache24-phpXY` of azsupport): `sh config-check.sh --pkg` (or `--pkg php74` when several PHP versions are installed as packages) writes `config.installed.sh` for a build in the layout of the packages of `azsupport-ports.sh` (`/usr/local`, `bin/php74`, `etc/php74`): one option per installed extension package and the port options of `phpXY`, `CFLAGS` and `CPUTYPE` from `/etc/make.conf`. It lists what it does not carry over (PECL packages, tools) and prints the `pkg set -A 0` line that keeps the libraries when the packages are removed later |
 | Packages of the bundled PECL extensions | keep what they were built with, as `php --ri` of the package PHP shows it: lz4 and zstd for redis (on by default in `databases/php-redis`), SASL, the JSON serializer and `MemcachedServer` for memcached (the defaults of the port `databases/pecl-memcached`), igbinary, swoole's hooks |
-| `mod_phpXY` installed | one build makes only one SAPI module (`./configure`: "You can build only one SAPI module"), and the ports build the Apache module (`mod_phpXY`) and the embed library (the `EMBED` option of `phpXY`, `libphp7.so` in `/usr/local/lib`) separately: the script keeps the Apache module, leaves `--enable-embed` out and says whether a package links against the embed library (`pkg shlib -R libphp7.so`) |
+| The Apache module installed (`mod_phpXY`, `apache24-phpXY`) | one build makes only one SAPI module (`./configure`: "You can build only one SAPI module"), and the ports build the Apache module (`www/mod_phpXY`) and the embed library (the `EMBED` option of `phpXY`, `libphp7.so` in `/usr/local/lib`) separately: the script keeps the Apache module, leaves `--enable-embed` out and says whether a package links against the embed library (`pkg shlib -R libphp7.so`) |
 
 The environment is the same for every PHP build, whatever the old build had:
 
@@ -514,10 +514,10 @@ what it is built with: its description, for PHP the configure options and `CFLAG
 of the build, its mode `pkg` or `static`, the packages it depends on) or, for the
 static PHP, built here with your options: **Options** on `phpXY-static` "build here"
 opens the menu of the modules of that version and their options (below) and keeps the
-choices. Per version it lists the core `phpXY`, its Apache module `mod_phpXY` and the
+choices. Per version it lists the core `phpXY`, its Apache module `apache24-phpXY` and the
 packages of its modules (`phpXY-<module>`,
 [as the ports have them](https://github.com/azsupport/ports#the-packages)) the repository
-has, and `phpXY-static`; it refuses the core or `mod_phpXY` and the static PHP of one
+has, and `phpXY-static`; it refuses the core or `apache24-phpXY` and the static PHP of one
 version together, `phpXY-openssl` with `phpXY-openssl-legacy`, a module with its variant
 with OpenSSL (`phpXY-<module>-openssl`), two of the four packages of redis (`phpXY-redis`
 without compression, `phpXY-redis-lz4`, `phpXY-redis-zstd`, `phpXY-redis-lz4-zstd`),
@@ -541,7 +541,7 @@ everything is built into one PHP.
 
 | Screen | Items |
 |---|---|
-| Build options | the options of `lang/phpXY` and `mod_phpXY`: SAPI, ZTS, debug, IPv6, OPcache JIT, the system PCRE |
+| Build options | the options of `lang/phpXY` and `www/mod_phpXY`: SAPI, ZTS, debug, IPv6, OPcache JIT, the system PCRE |
 | Extensions | the extensions of `phpXY-extensions` plus the bundled PECL extensions |
 | Options of single extensions | which libcurl, the OpenSSL legacy provider, the drivers of PDO, the DBA handlers, sessions, serializers and compression of redis and memcached, Argon2 of libargon2 or of OpenSSL 3.2 in 8.4, ... (GD has none: in every version it takes the libgd of the package libgd with its formats, with azsupport its static one; FreeType text always) |
 
