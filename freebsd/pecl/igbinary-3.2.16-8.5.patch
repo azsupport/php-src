@@ -1,0 +1,14 @@
+Description: PHP 8.5 removed ext/standard/php_smart_string.h: php_igbinary.h includes Zend/zend_smart_string.h (the smart_string API of PHP 7.0 and later) instead, so that igbinary 3.2.16 builds with 8.5.
+Origin: freebsd-ports converters/pecl-igbinary/files/patch-php85 @ b786be424cfd; upstream igbinary c7fe8aa ("use Zend/zend_smart_string.h", 30.07.2025), released in 3.2.17RC1 only (no stable release with PHP 8.5 support yet)
+
+--- a/src/php7/php_igbinary.h
++++ b/src/php7/php_igbinary.h
+@@ -32,7 +32,7 @@ ZEND_END_MODULE_GLOBALS(igbinary)
+ #include "TSRM.h"
+ #endif
+ 
+-#include "ext/standard/php_smart_string.h"
++#include "Zend/zend_smart_string.h"
+ 
+ /** Module init function. */
+ PHP_MINIT_FUNCTION(igbinary);

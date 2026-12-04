@@ -115,7 +115,8 @@ patchset_of() {
         for f in "$patch_dir"/feature-*.patch; do if [ -f "$f" ]; then cat "$f"; fi; done
         pecl_entries
         pecl_entries | while read -r n v u c; do
-            if [ -f "$pecl_patches/$n-$v.patch" ]; then cat "$pecl_patches/$n-$v.patch"; fi
+            pp="$(pecl_patch "$n" "$v")"
+            if [ -f "$pp" ]; then cat "$pp"; fi
         done
         curl_entry
         if has_curl; then
@@ -225,6 +226,15 @@ backports_notes() {   # $1: line prefix
     done < "$bp_list"
 }
 
+# The fix of a PECL extension for its sources: freebsd/pecl/<name>-<version>-<target>.patch
+# when the target alone needs one (a newer PHP), else freebsd/pecl/<name>-<version>.patch.
+pecl_patch() {   # name version
+    if [ -f "$pecl_patches/$1-$2-$target.patch" ]; then
+        echo "$pecl_patches/$1-$2-$target.patch"
+    else
+        echo "$pecl_patches/$1-$2.patch"
+    fi
+}
 # PECL extensions bundled into ext/<name> for the target (freebsd/pecl.conf).
 pecl_entries() {
     if [ -f "$pecl_conf" ]; then awk -v t="$target" '$1 == t { print $2, $3, $4, $5 }' "$pecl_conf"; fi
@@ -249,7 +259,7 @@ pecl_option() {   # configure option (markdown) of a bundled extension
 }
 pecl_notes() {   # $1: line prefix
     pecl_entries | while read -r n v u c; do
-        pp="$pecl_patches/$n-$v.patch"
+        pp="$(pecl_patch "$n" "$v")"
         extra=""
         if [ -f "$pp" ]; then extra="; patch \`${pp##*/}\`: $(sed -n 's/^Description: //p' "$pp" | head -1)"; fi
         printf '%s- %s %s ([%s @ `%s`](%s/tree/%s)): %s%s\n' "$1" "$n" "$v" "${u#https://github.com/}" \
@@ -270,7 +280,7 @@ pecl_fetch() {
     git -C "$pd" archive FETCH_HEAD | tar -x -C "ext/$1"
     rm -rf "$pd"
     (cd "ext/$1" && rm -rf .github .circleci .travis.yml .cirrus.yml .appveyor.yml appveyor.yml .gitmodules .gitignore)
-    pp="$pecl_patches/$1-$2.patch"
+    pp="$(pecl_patch "$1" "$2")"
     if [ -f "$pp" ] && ! (cd "ext/$1" && patch -p1 -N -s -f < "$pp"); then
         echo "sync: $target: ${pp##*/} does not apply" >&2
         return 1
@@ -571,8 +581,9 @@ make_commits() {
             echo "enabled with their configure option:"
             while read -r n v u c; do
                 echo "- $n $v: $u @ $c"
-                if [ -f "$pecl_patches/$n-$v.patch" ]; then
-                    echo "  Patch: $n-$v.patch: $(sed -n 's/^Description: //p' "$pecl_patches/$n-$v.patch" | head -1)"
+                pp="$(pecl_patch "$n" "$v")"
+                if [ -f "$pp" ]; then
+                    echo "  Patch: ${pp##*/}: $(sed -n 's/^Description: //p' "$pp" | head -1)"
                 fi
             done < "$pecl_list"
             if [ -n "${EXTRA_TRAILERS:-}" ]; then echo; printf '%s\n' "$EXTRA_TRAILERS"; fi
@@ -675,11 +686,17 @@ make_commits() {
     sed -i "/^echo \"#define PHP_VERSION_ID /a echo '#define PHP_FORK_BUILD \"$fork_build\"' >> php_version.h.new" "$vfile"
     [ "$(grep -c 'PHP_FORK_BUILD' "$vfile")" = 1 ] || { echo "sync: $target: could not add PHP_FORK_BUILD to $vfile" >&2; return 1; }
     # The banner lives in main/main.c (8.2+, shared by every SAPI) or, before that,
-    # in sapi/cli/php_cli.c. "$ver_banner" is empty if neither carries the string.
+    # in sapi/cli/php_cli.c; 8.5 prints the build date with one %s ("(built: %s)").
+    # "$ver_banner" is empty if neither carries the string.
     ver_banner=""
     for f in main/main.c sapi/cli/php_cli.c; do
         if grep -q '(built: %s %s)' "$f" 2>/dev/null; then
             sed -i.orig 's/(built: %s %s)/(built: %s %s) (fork: " PHP_FORK_BUILD ")/' "$f"
+            rm -f "$f.orig"
+            ver_banner="$f"
+            break
+        elif grep -q '(built: %s)' "$f" 2>/dev/null; then
+            sed -i.orig 's/(built: %s)/(built: %s) (fork: " PHP_FORK_BUILD ")/' "$f"
             rm -f "$f.orig"
             ver_banner="$f"
             break

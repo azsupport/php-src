@@ -3,7 +3,7 @@
 **English** · [Русский](README.ru.md)
 
 
-**Security-maintained PHP 5.6 to 8.4 for FreeBSD 15: the sources, the release tarballs and the packages.**
+**Security-maintained PHP 5.6 to 8.5 for FreeBSD 15: the sources, the release tarballs and the packages.**
 
 ## Contents
 
@@ -14,7 +14,7 @@
   - [FreeBSD ports patches: applied and not applied](#freebsd-ports-patches-applied-and-not-applied)
 - [Building on FreeBSD from a release tarball](#building-on-freebsd-from-a-release-tarball)
   (the Apache module file, `LoadModule`)
-  - [PHP 8.4](#php-84), [8.3](#php-83), [8.2](#php-82), [8.1](#php-81), [7.4](#php-74), [5.6](#php-56)
+  - [PHP 8.5](#php-85), [8.4](#php-84), [8.3](#php-83), [8.2](#php-82), [8.1](#php-81), [7.4](#php-74), [5.6](#php-56)
   - [azsupport-ports.sh: the packages, and what goes into PHP](#azsupport-portssh-the-packages-and-what-goes-into-php)
   - [Built-in OPcache and no extension loading](#built-in-opcache-and-no-extension-loading)
   - [Bundled PECL extensions](#bundled-pecl-extensions)
@@ -49,10 +49,10 @@ small, curated set of FreeBSD ports patches and fixes for current FreeBSD.
 
 | Why | What you get |
 |---|---|
-| Security fixes | for every PHP version a server still runs, the same day and without waiting for the ports: the official php-src releases for 8.2 to 8.4, Remi Collet's backports for the end-of-life 5.6, 7.4 and 8.1, and our own ports for 5.6 |
+| Security fixes | for every PHP version a server still runs, the same day and without waiting for the ports: the official php-src releases for 8.2 to 8.5, Remi Collet's backports for the end-of-life 5.6, 7.4 and 8.1, and our own ports for 5.6 |
 | Release tarballs | every update, with `configure` and the bison/re2c parsers pre-generated: a server needs only a C compiler and `make`, exactly like with the tarballs from php.net |
 | One PHP with everything built in | the extensions, the [bundled PECL extensions](#bundled-pecl-extensions), [curl](#bundled-curl) with its libraries, [PCRE](#bundled-pcre), and [OPcache](#built-in-opcache-and-no-extension-loading) too, with no extensions loaded at run time if wanted |
-| Versions side by side | PHP 5.6, 7.4, 8.1, 8.2, 8.3 and 8.4: as the packages of the repository azsupport (the core `phpXY` with one package per module, or `phpXY-static` built on the server) all in `/usr/local`, with the version in their names (`bin/php84`, `sbin/php-fpm84` with its rc.d script `php_fpm84`, `etc/php84`), or each in its own `/usr/local/phpXY`; each with its own Apache module file (`libphp84.so`, ..., `libphp56.so`) |
+| Versions side by side | PHP 5.6, 7.4, 8.1, 8.2, 8.3, 8.4 and 8.5: as the packages of the repository azsupport (the core `phpXY` with one package per module, or `phpXY-static` built on the server) all in `/usr/local`, with the version in their names (`bin/php84`, `sbin/php-fpm84` with its rc.d script `php_fpm84`, `etc/php84`), or each in its own `/usr/local/phpXY`; each with its own Apache module file (`libphp85.so`, ..., `libphp56.so`) |
 | Speed | the packages of [azsupport/ports](https://github.com/azsupport/ports) build PHP with GCC 16, with which the Zend VM keeps its registers in global register variables (clang has none): `Zend/bench.php` and `micro_bench.php` 33–44% faster than with the clang 19 of the base system for 7.4, 36–38% for 8.3 without OPcache (5–15% with its JIT), and through the `libphp.so` of mod_php as much (measured by the benchmark of the builds, kept privately) |
 | Scripts | [`config-check.sh`](tools/config-check.sh) writes the configure options of the PHP a server has; [`azsupport-ports.sh`](tools/azsupport-ports.sh) installs the packages of azsupport, or chooses what goes into PHP with dialogs, as `make config` of the ports, and builds its package |
 | Packages | the repository of pkg [azsupport](#packages-the-repository-azsupport) for FreeBSD 15, built from the FreeBSD ports by [azsupport/ports](https://github.com/azsupport/ports), <!--n:packages-->703 packages<!--/n--> for x86-64-v3 and x86-64-v2: the PHP of this fork as the ports have it (the core `phpXY`, the Apache module `apache24-phpXY` and one package per module), nginx, `curl`, `ffmpeg`, `ImageMagick6`, `ImageMagick7`, OpenSearch and the rest (their libraries are the package `azsupport`) |
@@ -77,7 +77,8 @@ PHP built on the server from a release tarball: [Building on FreeBSD from a rele
 
 | Branch | PHP | Upstream | Upstream support | Tarball |
 |---|---|---|---|---|
-| [`freebsd/8.4`](https://github.com/azsupport/php-src/tree/freebsd/8.4) | 8.4.x | the newest official release (tags `php-8.4.N` of [php/php-src](https://github.com/php/php-src)) | security fixes until 31.12.2028 | [latest](https://github.com/azsupport/php-src/releases/tag/freebsd-8.4-latest) |
+| [`freebsd/8.5`](https://github.com/azsupport/php-src/tree/freebsd/8.5) | 8.5.x | the newest official release (tags `php-8.5.N` of [php/php-src](https://github.com/php/php-src)) | active support until 31.12.2027, security fixes until 31.12.2029 | [latest](https://github.com/azsupport/php-src/releases/tag/freebsd-8.5-latest) |
+| [`freebsd/8.4`](https://github.com/azsupport/php-src/tree/freebsd/8.4) | 8.4.x | the newest official release (`php-8.4.N`) | security fixes until 31.12.2028 | [latest](https://github.com/azsupport/php-src/releases/tag/freebsd-8.4-latest) |
 | [`freebsd/8.3`](https://github.com/azsupport/php-src/tree/freebsd/8.3) | 8.3.x | the newest official release (`php-8.3.N`) | security fixes until 31.12.2027 | [latest](https://github.com/azsupport/php-src/releases/tag/freebsd-8.3-latest) |
 | [`freebsd/8.2`](https://github.com/azsupport/php-src/tree/freebsd/8.2) | 8.2.x | the newest official release (`php-8.2.N`) | security fixes until 31.12.2026 | [latest](https://github.com/azsupport/php-src/releases/tag/freebsd-8.2-latest) |
 | [`freebsd/8.1`](https://github.com/azsupport/php-src/tree/freebsd/8.1) | 8.1.34 + backports | Remi Collet, [`PHP-8.1-security-backports`](https://github.com/remicollet/php-src-security/tree/PHP-8.1-security-backports) | end of life 31.12.2025 | [latest](https://github.com/azsupport/php-src/releases/tag/freebsd-8.1-latest) |
@@ -241,7 +242,7 @@ its `Origin:` line:
 | 8.2 | `backport-separate-live-range.patch` | CVE-2024-11235: a use-after-free with `??=` on a property of the result of a call (fixed upstream in 8.3.19 and 8.4.5 only; Remi's 7.4 and 8.1 have it since 19.11.2026) |
 | 8.1, 8.2 | `backport-fpm-scoreboard-readers.patch` | GH-13437: the status page of php-fpm under load, "scoreboard: failed to lock (already locked)" |
 | 8.1 | `backport-gd-font-uninitialized.patch` | GH-13082: the gd functions with a font of `imageloadfont()` used an uninitialised value |
-| 5.6 (PCRE 8.45), 7.4 to 8.4 (PCRE2 10.49) | [`freebsd/pcre/`](freebsd/pcre) | see [Bundled PCRE](#bundled-pcre) |
+| 5.6 (PCRE 8.45), 7.4 to 8.5 (PCRE2 10.49) | [`freebsd/pcre/`](freebsd/pcre) | see [Bundled PCRE](#bundled-pcre) |
 
 Not taken: bug #76846 of 5.6 (a shutdown function after the memory limit crashed):
 the branch ends the process at the memory limit since CVE-2026-109618 (`_exit()`), so
@@ -339,7 +340,7 @@ options of the installed PHP by [`azsupport-ports.sh`](#azsupport-portssh-the-pa
   binary.
 
 The Apache module goes into `/usr/local/libexec/apache24/` as `libphpXY.so`
-(`libphp84.so`, `libphp83.so`, … `libphp74.so`, `libphp56.so`), not as
+(`libphp85.so`, `libphp84.so`, … `libphp74.so`, `libphp56.so`), not as
 `libphp.so`, `libphp7.so` or `libphp5.so`, so that the builds of several versions do
 not overwrite each other. `make install` does not edit `httpd.conf`: after the first
 such install, point the `LoadModule` line at the new file, or Apache keeps loading
@@ -347,11 +348,28 @@ the old one:
 
 | Version | `LoadModule` line |
 |---|---|
-| 8.1–8.4 | `LoadModule php_module libexec/apache24/libphp84.so` (`libphp83.so`, `libphp82.so`, `libphp81.so`) |
+| 8.1–8.5 | `LoadModule php_module libexec/apache24/libphp85.so` (`libphp84.so`, `libphp83.so`, `libphp82.so`, `libphp81.so`) |
 | 7.4 | `LoadModule php7_module libexec/apache24/libphp74.so` |
 | 5.6 | `LoadModule php5_module libexec/apache24/libphp56.so` |
 
 One Apache loads one PHP module.
+
+### PHP 8.5
+
+```sh
+cd /root
+fetch https://github.com/azsupport/php-src/releases/download/freebsd-8.5-latest/php-8.5-fbsd-latest.tar.xz
+fetch https://github.com/azsupport/php-src/releases/download/freebsd-8.5-latest/php-8.5-fbsd-latest.tar.xz.sha256
+sha256 -c `cut -d' ' -f1 php-8.5-fbsd-latest.tar.xz.sha256` php-8.5-fbsd-latest.tar.xz
+tar xf php-8.5-fbsd-latest.tar.xz
+cd /root/`tar tf php-8.5-fbsd-latest.tar.xz | head -1`
+fetch https://raw.githubusercontent.com/azsupport/php-src/master/tools/config-check.sh
+sh config-check.sh /usr/local/php85
+sh config.installed.sh
+make -j`sysctl -n hw.ncpu`
+make install
+/usr/local/php85/bin/php -v
+```
 
 ### PHP 8.4
 
@@ -694,20 +712,22 @@ The branches and tarballs carry these PECL extensions in `ext/`, so they are bui
 into PHP like the bundled ones and need no `phpize` or `extension=` line. Nothing
 changes unless their option is given:
 
-| Extension | PHP 8.2, 8.3, 8.4 | PHP 8.1 | PHP 7.4 | PHP 5.6 |
-|---|---|---|---|---|
-| redis | 6.3.0 | 6.3.0 | 6.3.0 | 4.3.0 |
-| memcached | 3.4.0 | 3.4.0 | 3.4.0 | 2.2.0 |
-| memcache | 8.6 | 8.6 | 4.0.5.3 | 3.0.8 |
-| igbinary | 3.2.16 | 3.2.16 | 3.2.16 | 2.0.8 |
-| imagick | 3.8.1 | 3.8.1 | 3.8.1 | 3.8.1 |
-| gmagick | 2.0.6RC1 | 2.0.6RC1 | 2.0.6RC1 | 1.1.7RC3 |
-| swoole | 6.3.0 | 6.1.14 | 4.8.13 | — |
-| OpenSwoole | 4.12.1 | 4.12.1 | 4.12.1 | — |
-| excimer | 1.2.7 | 1.2.7 | 1.2.7 | — |
-| mcrypt | 1.0.9 | 1.0.9 | 1.0.9 | in PHP 5.6 itself |
-| ssh2 | 1.6.0 | 1.6.0 | 1.4.1 | 0.13 |
-| gearman | 2.2.1 | 2.2.1 | 2.2.1 | 1.1.2 |
+| Extension | PHP 8.5 | PHP 8.2, 8.3, 8.4 | PHP 8.1 | PHP 7.4 | PHP 5.6 |
+|---|---|---|---|---|---|
+| redis | 6.3.0 | 6.3.0 | 6.3.0 | 6.3.0 | 4.3.0 |
+| memcached | 3.4.0 | 3.4.0 | 3.4.0 | 3.4.0 | 2.2.0 |
+| memcache | 8.6 | 8.6 | 8.6 | 4.0.5.3 | 3.0.8 |
+| igbinary | 3.2.16 | 3.2.16 | 3.2.16 | 3.2.16 | 2.0.8 |
+| imagick | 3.8.1 | 3.8.1 | 3.8.1 | 3.8.1 | 3.8.1 |
+| gmagick | — | 2.0.6RC1 | 2.0.6RC1 | 2.0.6RC1 | 1.1.7RC3 |
+| swoole | 6.3.0 | 6.3.0 | 6.1.14 | 4.8.13 | — |
+| OpenSwoole | — | 4.12.1 | 4.12.1 | 4.12.1 | — |
+| excimer | 1.2.8 | 1.2.8 | 1.2.8 | 1.2.8 | — |
+| mcrypt | 1.0.9 | 1.0.9 | 1.0.9 | 1.0.9 | in PHP 5.6 itself |
+| ssh2 | 1.6.0 | 1.6.0 | 1.6.0 | 1.4.1 | 0.13 |
+| gearman | 2.2.1 | 2.2.1 | 2.2.1 | 2.2.1 | 1.1.2 |
+
+PHP 8.5 has the extensions of 8.4 whose release supports it: not gmagick (no release supports 8.5: every one, and its git master, last changed on 10.10.2021, calls `zend_exception_get_default()`, which PHP 8.5 removed) and not OpenSwoole (4.12.1, the 4.x API the servers run, supports PHP up to 8.2 upstream and is ported here to 8.3 and 8.4 only); igbinary 3.2.16 with the fix of the FreeBSD port ([`freebsd/pecl/igbinary-3.2.16-8.5.patch`](freebsd/pecl/igbinary-3.2.16-8.5.patch): PHP 8.5 removed `ext/standard/php_smart_string.h`; upstream has the fix only in 3.2.17RC1).
 
 How to turn them on:
 
@@ -892,6 +912,7 @@ instead ([`freebsd/pcre.conf`](freebsd/pcre.conf)):
 
 | PHP | php-src bundles | Here |
 |---|---|---|
+| 8.5 | PCRE2 10.44 | PCRE2 10.49 |
 | 8.4 | PCRE2 10.44 (php-src master too, October 2026) | PCRE2 10.49 |
 | 8.3 | PCRE2 10.42 | PCRE2 10.49 |
 | 8.2 | PCRE2 10.40 | PCRE2 10.49 |
@@ -904,8 +925,8 @@ The bugs of the old copies:
 | Bug | Fixed in | Branches |
 |---|---|---|
 | out-of-bounds reads in the JIT compiler ([CVE-2022-1586](https://osv.dev/vulnerability/CVE-2022-1586), [CVE-2022-1587](https://osv.dev/vulnerability/CVE-2022-1587)) | PCRE2 10.40 | 7.4, 8.1 |
-| out-of-bounds reads and writes, among them in `pcre2_match` after a JIT fallback on invalid UTF ([CVE-2026-89156](https://security-tracker.debian.org/tracker/CVE-2026-89156); [oss-security, 04.09.2026](https://openwall.com/lists/oss-security/2026/09/04/7)) | PCRE2 10.48 | 7.4–8.4 |
-| an out-of-bounds write of the JIT with an attacker-controlled pattern ([CVE-2026-103111](https://app.opencve.io/cve/CVE-2026-103111)) | PCRE2 10.49 | 7.4–8.4 |
+| out-of-bounds reads and writes, among them in `pcre2_match` after a JIT fallback on invalid UTF ([CVE-2026-89156](https://security-tracker.debian.org/tracker/CVE-2026-89156); [oss-security, 04.09.2026](https://openwall.com/lists/oss-security/2026/09/04/7)) | PCRE2 10.48 | 7.4–8.5 |
+| an out-of-bounds write of the JIT with an attacker-controlled pattern ([CVE-2026-103111](https://app.opencve.io/cve/CVE-2026-103111)) | PCRE2 10.49 | 7.4–8.5 |
 | the JIT bugs CVE-2017-6004 and CVE-2019-20838, the integer overflow CVE-2020-14155 and the other fixes of 8.39 to 8.45 (5.6 itself does not use the JIT) | PCRE 8.39–8.45 | 5.6 |
 
 How a release gets into the tree:
