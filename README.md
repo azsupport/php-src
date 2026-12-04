@@ -17,6 +17,7 @@
   - [PHP 8.5](#php-85), [8.4](#php-84), [8.3](#php-83), [8.2](#php-82), [8.1](#php-81), [7.4](#php-74), [5.6](#php-56)
   - [azsupport-ports.sh: the packages, and what goes into PHP](#azsupport-portssh-the-packages-and-what-goes-into-php)
   - [Built-in OPcache and no extension loading](#built-in-opcache-and-no-extension-loading)
+  - [Build provider](#build-provider)
   - [Bundled PECL extensions](#bundled-pecl-extensions)
   - [OpenSSL](#openssl)
   - [Bundled curl](#bundled-curl)
@@ -705,6 +706,17 @@ Without the menu, add them to the build: `sh config.installed.sh
 --enable-opcache-static --disable-extension-loading`. Once such a build is
 installed, the `extension=` and `zend_extension=opcache.so` lines of php.ini are no
 longer needed.
+
+### Build provider
+
+`PHP_BUILD_PROVIDER` in the environment of configure names who built PHP: `php -i`
+shows it in the row `Build Provider` (PHP 8.4 and later also in the `php -v`
+banner). PHP 8.1 and later read the variable themselves; this fork adds it to 5.6
+and 7.4 (`feature-3-build-provider.patch`), and in every branch an `https://`
+address in it is a link in the HTML of `phpinfo()` (`feature-3-build-provider-link.patch`
+from 8.1). Without the variable nothing changes. The packages of
+[azsupport/ports](https://github.com/azsupport/ports) set it to
+`aZsupport.com (https://azsupport.com)`.
 
 ### Bundled PECL extensions
 

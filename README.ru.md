@@ -16,6 +16,7 @@
   - [PHP 8.5](#php-85), [8.4](#php-84), [8.3](#php-83), [8.2](#php-82), [8.1](#php-81), [7.4](#php-74), [5.6](#php-56)
   - [azsupport-ports.sh: пакеты и что войдёт в PHP](#azsupport-portssh-пакеты-и-что-войдёт-в-php)
   - [Встроенный OPcache и запрет загрузки расширений](#встроенный-opcache-и-запрет-загрузки-расширений)
+  - [Кто собрал PHP](#кто-собрал-php)
   - [Встроенные расширения PECL](#встроенные-расширения-pecl)
   - [OpenSSL](#openssl)
   - [Встроенный curl](#встроенный-curl)
@@ -695,6 +696,16 @@ Pillow): bsddialog в терминале 80x25, шрифт Terminus и 16 цве
 Без меню добавьте их к сборке: `sh config.installed.sh --enable-opcache-static
 --disable-extension-loading`. Когда такая сборка установлена, строки `extension=` и
 `zend_extension=opcache.so` в php.ini больше не нужны.
+
+### Кто собрал PHP
+
+`PHP_BUILD_PROVIDER` в окружении configure называет, кто собрал PHP: `php -i`
+показывает его в строке `Build Provider` (PHP 8.4 и новее — и в баннере `php -v`).
+PHP 8.1 и новее читают переменную сами; форк добавляет её в 5.6 и 7.4
+(`feature-3-build-provider.patch`), а во всех ветках адрес `https://` в ней — ссылка в
+HTML `phpinfo()` (`feature-3-build-provider-link.patch` с 8.1). Без переменной ничего не
+меняется. Пакеты [azsupport/ports](https://github.com/azsupport/ports) задают
+`aZsupport.com (https://azsupport.com)`.
 
 ### Встроенные расширения PECL
 
