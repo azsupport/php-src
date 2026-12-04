@@ -862,7 +862,7 @@ The option `--with-openssl-legacy-provider`:
 
 ### Bundled curl
 
-Every branch but `freebsd/8.5` (not yet: [`freebsd/curl.conf`](freebsd/curl.conf)) carries curl in `ext/curl/libcurl` and the libraries it needs in
+Every branch carries curl in `ext/curl/libcurl` and the libraries it needs in
 `ext/curl/deps`: the release files of their FreeBSD ports, with the SHA-256 of their
 distinfo; a new release before its port only when it fixes a vulnerability that
 touches us, or a bug we have. The ports are followed for their build patches and
