@@ -1,0 +1,62 @@
+Description: configure takes PHP_BUILD_PROVIDER from its environment, as PHP 8.1 and later do, and phpinfo() shows it in the row "Build Provider" under "Build Date"; in the HTML of phpinfo() an https:// address in it is a link. Without the variable nothing changes.
+Option: PHP_BUILD_PROVIDER=<text> in the environment of configure
+Origin: azsupport; the variable and the row as in php-src (configure.ac and ext/standard/info.c of PHP 8.1)
+
+diff --git a/configure.ac b/configure.ac
+--- a/configure.ac
++++ b/configure.ac
+@@ -1349,6 +1349,9 @@
+ AC_DEFINE_UNQUOTED(PHP_UNAME,"$PHP_UNAME",[uname -a output])
+ PHP_OS=`uname | xargs`
+ AC_DEFINE_UNQUOTED(PHP_OS,"$PHP_OS",[uname output])
++if test -n "${PHP_BUILD_PROVIDER}"; then
++  AC_DEFINE_UNQUOTED(PHP_BUILD_PROVIDER,"$PHP_BUILD_PROVIDER",[build provider])
++fi
+ 
+ PHP_SUBST_OLD(PHP_INSTALLED_SAPIS)
+ 
+diff --git a/ext/standard/info.c b/ext/standard/info.c
+--- a/ext/standard/info.c
++++ b/ext/standard/info.c
+@@ -757,6 +757,31 @@
+ }
+ /* }}} */
+ 
++#ifdef PHP_BUILD_PROVIDER
++/* The build provider in the HTML of phpinfo(): its https:// address as a link
++ * (azsupport/php-src); as text, and without an address, the row of upstream. */
++static void php_info_print_build_provider(const char *provider)
++{
++	const char *url = strstr(provider, "https://");
++	size_t len;
++
++	if (sapi_module.phpinfo_as_text || url == NULL) {
++		php_info_print_table_row(2, "Build Provider", provider);
++		return;
++	}
++	len = strcspn(url, " \t\"'<>()");
++	php_info_print("<tr><td class=\"e\">Build Provider </td><td class=\"v\">");
++	php_info_print_html_esc(provider, url - provider);
++	php_info_print("<a href=\"");
++	php_info_print_html_esc(url, len);
++	php_info_print("\">");
++	php_info_print_html_esc(url, len);
++	php_info_print("</a>");
++	php_info_print_html_esc(url + len, strlen(url + len));
++	php_info_print(" </td></tr>\n");
++}
++#endif
++
+ /* {{{ php_print_info
+  */
+ PHPAPI ZEND_COLD void php_print_info(int flag)
+@@ -804,6 +829,9 @@
+ 		php_info_print_table_start();
+ 		php_info_print_table_row(2, "System", ZSTR_VAL(php_uname));
+ 		php_info_print_table_row(2, "Build Date", __DATE__ " " __TIME__);
++#ifdef PHP_BUILD_PROVIDER
++		php_info_print_build_provider(PHP_BUILD_PROVIDER);
++#endif
+ #ifdef COMPILER
+ 		php_info_print_table_row(2, "Compiler", COMPILER);
+ #endif
