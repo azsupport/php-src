@@ -757,6 +757,31 @@ static int module_name_cmp(const void *a, const void *b)
 }
 /* }}} */
 
+#ifdef PHP_BUILD_PROVIDER
+/* The build provider in the HTML of phpinfo(): its https:// address as a link
+ * (azsupport/php-src); as text, and without an address, the row of upstream. */
+static void php_info_print_build_provider(const char *provider)
+{
+	const char *url = strstr(provider, "https://");
+	size_t len;
+
+	if (sapi_module.phpinfo_as_text || url == NULL) {
+		php_info_print_table_row(2, "Build Provider", provider);
+		return;
+	}
+	len = strcspn(url, " \t\"'<>()");
+	php_info_print("<tr><td class=\"e\">Build Provider </td><td class=\"v\">");
+	php_info_print_html_esc(provider, url - provider);
+	php_info_print("<a href=\"");
+	php_info_print_html_esc(url, len);
+	php_info_print("\">");
+	php_info_print_html_esc(url, len);
+	php_info_print("</a>");
+	php_info_print_html_esc(url + len, strlen(url + len));
+	php_info_print(" </td></tr>\n");
+}
+#endif
+
 /* {{{ php_print_info
  */
 PHPAPI ZEND_COLD void php_print_info(int flag)
@@ -804,6 +829,9 @@ PHPAPI ZEND_COLD void php_print_info(int flag)
 		php_info_print_table_start();
 		php_info_print_table_row(2, "System", ZSTR_VAL(php_uname));
 		php_info_print_table_row(2, "Build Date", __DATE__ " " __TIME__);
+#ifdef PHP_BUILD_PROVIDER
+		php_info_print_build_provider(PHP_BUILD_PROVIDER);
+#endif
 #ifdef COMPILER
 		php_info_print_table_row(2, "Compiler", COMPILER);
 #endif
