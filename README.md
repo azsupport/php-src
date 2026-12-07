@@ -779,8 +779,8 @@ How to turn them on:
 | [igbinary](https://pecl.php.net/package/igbinary) | `--enable-igbinary`; for its use as the serializer of redis and memcached also `--enable-redis-igbinary` and `--enable-memcached-igbinary` | |
 | [imagick](https://pecl.php.net/package/imagick) | `--with-imagick=/usr/local`; not together with gmagick | `ImageMagick7` or `ImageMagick7-nox11` |
 | [gmagick](https://pecl.php.net/package/gmagick) | `--with-gmagick=/usr/local`; not together with imagick | `GraphicsMagick` |
-| [swoole](https://pecl.php.net/package/swoole) (7.4+) | `--enable-swoole`; not together with OpenSwoole | `brotli` (optional, for brotli compression) |
-| [OpenSwoole](https://pecl.php.net/package/openswoole) (7.4+) | `--enable-openswoole`; not together with swoole | |
+| [swoole](https://pecl.php.net/package/swoole) (7.4 to 8.5) | `--enable-swoole`; not together with OpenSwoole | `brotli` (optional, for brotli compression) |
+| [OpenSwoole](https://pecl.php.net/package/openswoole) (7.4 to 8.5) | `--enable-openswoole`; not together with swoole | |
 | [excimer](https://pecl.php.net/package/excimer) (7.4+) | `--enable-excimer` | |
 | [mcrypt](https://pecl.php.net/package/mcrypt) (7.4+) | `--with-mcrypt=/usr/local` | `libmcrypt` |
 | [ssh2](https://pecl.php.net/package/ssh2) | `--with-ssh2=/usr/local`: `ssh2_connect()`, SCP, `ssh2.sftp://` | `libssh2` |
