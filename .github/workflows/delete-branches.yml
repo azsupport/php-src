@@ -1,0 +1,84 @@
+name: Delete merged branches
+
+# Deletes the work branches of this fork that are merged into master (aZ 12.11.2026, for
+# azsupport/ports: the merged branches are deleted without him; 07.12.2026: here too).
+# Claude's sandbox cannot delete a branch of GitHub (its proxy lets neither
+# `git push --delete` nor the REST API through), so the deletion runs here, on GitHub,
+# with the token of this workflow. The branches of PHP (freebsd/*) and the security
+# backport branches (PHP-*) are never deleted here. A branch is deleted only when every
+# commit of it is in master by its patch (git cherry); force skips that check, for a
+# branch whose commits went into master changed (conflicts solved in a rebase), compared
+# by hand first. The caches of the Actions of a deleted branch go with it.
+# Started by hand: Actions, "Delete merged branches", "Run workflow"; or
+#   gh api -X POST repos/azsupport/php-src/actions/workflows/delete-branches.yml/dispatches -F return_run_details=true \
+#     -f ref=master -f 'inputs[branches]=<branches, separated by spaces>'
+
+on:
+  workflow_dispatch:
+    inputs:
+      branches:
+        description: 'The branches, separated by spaces (never master, freebsd/* or PHP-*)'
+        type: string
+        required: true
+      force:
+        description: 'Delete even when git cherry finds commits not in master (compared by hand first)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  delete:
+    runs-on: [self-hosted, azfork]
+    steps:
+      # master only (its own history, small); not the branches of PHP
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 1
+
+      - name: Delete the branches merged into master
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCHES: ${{ inputs.branches }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          set -u
+          rc=0
+          for b in $BRANCHES; do
+            case "$b" in
+              master|HEAD|freebsd/*|PHP-*|php-*|-*) echo "::error title=$b::never deleted"; rc=1; continue ;;
+            esac
+            if ! git ls-remote --exit-code --heads origin "refs/heads/$b" > /dev/null; then
+              echo "$b: no such branch"
+              continue
+            fi
+            # master and the branch with all their commits, without the blobs git cherry
+            # does not ask for (master is small; a work branch starts from it)
+            git fetch -q --unshallow --filter=blob:none origin "+refs/heads/master:refs/remotes/origin/master" "+refs/heads/$b:refs/remotes/origin/$b" 2> /dev/null ||
+              git fetch -q --filter=blob:none origin "+refs/heads/master:refs/remotes/origin/master" "+refs/heads/$b:refs/remotes/origin/$b"
+            left="$(git cherry origin/master "origin/$b" | grep -c '^+' || true)"
+            if [ "$left" != 0 ] && [ "$FORCE" != true ]; then
+              echo "::error title=$b::$left commit(s) not in master by their patch: kept"
+              git cherry -v origin/master "origin/$b" | grep '^+'
+              rc=1
+              continue
+            fi
+            if git push -q origin --delete "$b"; then
+              echo "$b: deleted (commits not in master by their patch: $left; force: $FORCE)" | tee -a "$GITHUB_STEP_SUMMARY"
+              gh api --paginate "repos/$GITHUB_REPOSITORY/actions/caches?ref=refs/heads/$b&per_page=100" --jq '.actions_caches[] | "\(.id) \(.key)"' |
+              while read -r id key; do
+                if gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/caches/$id" > /dev/null; then
+                  echo "$b: its cache $key deleted" | tee -a "$GITHUB_STEP_SUMMARY"
+                else
+                  echo "::warning title=$b::its cache $key not deleted"
+                fi
+              done
+            else
+              echo "::error title=$b::not deleted"
+              rc=1
+            fi
+          done
+          exit $rc
