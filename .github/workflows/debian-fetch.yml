@@ -12,7 +12,7 @@ name: Debian fetch
 # <suite>_<version>/, with index.md per package, and the report of the run into
 # debian-fetch/<YYMMDD>/<run id>-fetch.md there (tools/runs-report.sh).
 # Started by hand (Actions, "Debian fetch", "Run workflow") or by the API:
-#   gh api -X POST repos/azsupport/php-src/actions/workflows/debian-fetch.yml/dispatches \
+#   gh api -X POST repos/azsupport/php-src/actions/workflows/debian-fetch.yml/dispatches -F return_run_details=true \
 #     -f ref=master -f 'inputs[packages]=vsftpd unzip'
 # With the input distro "ubuntu" (-f 'inputs[distro]=ubuntu'), the same of Ubuntu:
 # the releases of archive.ubuntu.com (supported, development, those in ESM) with

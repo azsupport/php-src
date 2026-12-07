@@ -12,7 +12,7 @@ name: Distro fetch
 # per package, and the report of the run into distro-fetch/<YYMMDD>/<run id>-
 # <source>.md there (tools/runs-report.sh).
 # Started by hand (Actions, "Distro fetch", "Run workflow") or by the API:
-#   gh api -X POST repos/azsupport/php-src/actions/workflows/distro-fetch.yml/dispatches \
+#   gh api -X POST repos/azsupport/php-src/actions/workflows/distro-fetch.yml/dispatches -F return_run_details=true \
 #     -f ref=master -f 'inputs[source]=fedora' -f 'inputs[packages]=vsftpd unzip'
 
 on:

@@ -11,7 +11,7 @@ name: Slackware fetch
 # distro/slackware/<YYMMDD>/<tree>/<path in the tree>, and the report of the run
 # into distro/slackware/<YYMMDD>/<run id>.md there.
 # Started by hand (Actions, "Slackware fetch", "Run workflow") or by the API:
-#   gh api -X POST repos/azsupport/php-src/actions/workflows/slackware-fetch.yml/dispatches \
+#   gh api -X POST repos/azsupport/php-src/actions/workflows/slackware-fetch.yml/dispatches -F return_run_details=true \
 #     -f ref=master -f 'inputs[packages]=php httpd infozip'
 
 on:

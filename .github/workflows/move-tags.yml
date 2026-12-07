@@ -7,7 +7,7 @@ name: Move a release tag
 # (freebsd-*) and of upstream (php-*) are never moved here; a commit that is not in
 # master is refused.
 # Started by hand: Actions, "Move a release tag", "Run workflow"; or
-#   gh api -X POST repos/azsupport/php-src/actions/workflows/move-tags.yml/dispatches \
+#   gh api -X POST repos/azsupport/php-src/actions/workflows/move-tags.yml/dispatches -F return_run_details=true \
 #     -f ref=master -f 'inputs[tag]=azsupport-ports' -f 'inputs[sha]=<full SHA in master>'
 
 on:
