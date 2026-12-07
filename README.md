@@ -56,7 +56,7 @@ small, curated set of FreeBSD ports patches and fixes for current FreeBSD.
 | Versions side by side | PHP 5.6, 7.4, 8.1, 8.2, 8.3, 8.4, 8.5 and 8.6: as the packages of the repository azsupport (the core `phpXY` with one package per module, or `phpXY-static` built on the server) all in `/usr/local`, with the version in their names (`bin/php84`, `sbin/php-fpm84` with its rc.d script `php_fpm84`, `etc/php84`), or each in its own `/usr/local/phpXY`; each with its own Apache module file (`libphp86.so`, ..., `libphp56.so`) |
 | Speed | the packages of [azsupport/ports](https://github.com/azsupport/ports) build PHP with GCC 16, with which the Zend VM keeps its registers in global register variables (clang has none): `Zend/bench.php` and `micro_bench.php` 33–44% faster than with the clang 19 of the base system for 7.4, 36–38% for 8.3 without OPcache (5–15% with its JIT), and through the `libphp.so` of mod_php as much (measured by the benchmark of the builds, kept privately) |
 | Scripts | [`config-check.sh`](tools/config-check.sh) writes the configure options of the PHP a server has; [`azsupport-ports.sh`](tools/azsupport-ports.sh) installs the packages of azsupport, or chooses what goes into PHP with dialogs, as `make config` of the ports, and builds its package |
-| Packages | the repository of pkg [azsupport](#packages-the-repository-azsupport) for FreeBSD 15, built from the FreeBSD ports by [azsupport/ports](https://github.com/azsupport/ports), <!--n:packages-->703 packages<!--/n--> for x86-64-v3 and x86-64-v2: the PHP of this fork as the ports have it (the core `phpXY`, the Apache module `apache24-phpXY` and one package per module), nginx, `curl`, `ffmpeg`, `ImageMagick6`, `ImageMagick7`, OpenSearch and the rest (their libraries are the package `azsupport`) |
+| Packages | the repository of pkg [azsupport](#packages-the-repository-azsupport) for FreeBSD 15, built from the FreeBSD ports by [azsupport/ports](https://github.com/azsupport/ports), <!--n:packages-->779 packages<!--/n--> for x86-64-v3 and x86-64-v2: the PHP of this fork as the ports have it (the core `phpXY`, the Apache module `apache24-phpXY` and one package per module), nginx, `curl`, `ffmpeg`, `ImageMagick6`, `ImageMagick7`, OpenSearch and the rest (their libraries are the package `azsupport`) |
 | Checks | a daily [upstream check](#upstream-check) of the bundled code, the FreeBSD ports and the end of PHP support |
 
 Not affiliated with the PHP Group, Remi Collet or the FreeBSD Project.
@@ -91,10 +91,10 @@ The tarball links lead to the releases `freebsd-<version>-latest`.
 
 **Our patches against Remi Collet's.** Where Remi's branch and ours fix the same thing, neither replaces
 the other until the code is compared: the better one stays, and what is better in the other is added to
-it. Of <!--n:remi_compared-->55 pairs<!--/n--> compared code against code (as of <!--n:remi_day-->04.12.2026<!--/n-->),
+it. Of <!--n:remi_compared-->60 pairs<!--/n--> compared code against code (as of <!--n:remi_day-->07.12.2026<!--/n-->),
 ours is better in <!--n:remi_ours_better-->6<!--/n-->, the two are combined in <!--n:remi_combined-->1<!--/n-->,
 Remi's is better in <!--n:remi_theirs-->1<!--/n-->, <!--n:remi_same-->45<!--/n--> are the same or equal in effect,
-and <!--n:remi_not_needed-->2<!--/n--> do not apply to the branch.
+and <!--n:remi_not_needed-->5<!--/n--> do not apply to the branch.
 
 **The PHP security release of 21.10.2026** (CVE-2026-109618, CVE-2026-109619,
 [announcement](https://www.php.net/archive/2026.php)):
