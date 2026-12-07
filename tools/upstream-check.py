@@ -2478,12 +2478,15 @@ def port_version(git, port):
 
 
 def make_version(read, port, depth=0):
-    """The version of a port: DISTVERSION or PORTVERSION of its Makefile with the variables
-    that it and its Makefile.version set put in (www/node24: NODEJS_PORTVERSION; the JDK
-    numbers of java/openjdk21), the numbers it starts with (21.0.9 of 21.0.9+10-1); a slave
-    port without one: that of its MASTERDIR. None when it is not known there (a version of
-    Mk/: lang/ruby34, py-sqlite3). read(path) is the text of a file of the tree, "" when
-    there is none."""
+    """The version of a port: AZSUPPORT_UPSTREAM_VERSION, DISTVERSION or PORTVERSION of its
+    Makefile with the variables that it and its Makefile.version set put in (www/node24:
+    NODEJS_PORTVERSION; the JDK numbers of java/openjdk21), the numbers it starts with
+    (21.0.9 of 21.0.9+10-1); a slave port without one: that of its MASTERDIR. None when it
+    is not known there (a version of Mk/: lang/ruby34, py-sqlite3). A port of
+    azsupport/ports whose version of upstream is a date has it in
+    AZSUPPORT_UPSTREAM_VERSION (20260926, 2026.11.23) and that date as YYMMDD in
+    PORTVERSION, the version of its package (aZ, 07.12.2026): the one of upstream is
+    compared. read(path) is the text of a file of the tree, "" when there is none."""
     text = read(port + "/Makefile")
     if not text:
         return None
@@ -2491,7 +2494,7 @@ def make_version(read, port, depth=0):
     var = {}
     for m in re.finditer(r"^([A-Z][A-Z0-9_]*)[ \t]*[?:]?=[ \t]*([^#\n]*?)[ \t]*(?:#.*)?$", text, re.M):
         var.setdefault(m.group(1), m.group(2))
-    v = var.get("DISTVERSION") or var.get("PORTVERSION")
+    v = var.get("AZSUPPORT_UPSTREAM_VERSION") or var.get("DISTVERSION") or var.get("PORTVERSION")
     if not v:
         m = re.search(r"^MASTERDIR[ \t]*[?:]?=[ \t]*\$\{\.CURDIR\}/\.\./(\.\./)?([\w.+-]+(?:/[\w.+-]+)?)/?[ \t]*$",
                       text, re.M)
