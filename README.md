@@ -345,9 +345,7 @@ options of the installed PHP by [`azsupport-ports.sh`](#azsupport-portssh-the-pa
   tarball: when the installed PHP has them built in, or you add their options
   (`sh config.installed.sh --enable-redis`), `config.installed.sh` runs `pecl.sh`, which
   fetches them from [azsupport/ports](https://github.com/azsupport/ports) into `ext/` and
-  makes `configure` again with `./buildconf`: that needs autoconf (`pkg install autoconf`;
-  for 5.6 `pkg install autoconf269` of the repository azsupport, until it is published there
-  `autoconf2.69` of FreeBSD: autoconf 2.73 makes a 5.6 configure that does not run),
+  makes `configure` again with `./buildconf`: that needs autoconf (`pkg install autoconf`),
   and the build stops with the reason when one cannot be had ([PECL extensions](#pecl-extensions)).
   Without them a C compiler and `make` are enough, as before.
 - Paste a block as it is: the commands work in both `sh` and `csh` and have no
@@ -774,9 +772,8 @@ this fork changes.
 A build of PHP with PECL extensions inside it takes them from the same ports with
 [`tools/pecl.sh`](tools/pecl.sh). Their configure options (below) make it fetch each
 archive, check its SHA-256 and size, unpack it into `ext/<name>` with the patches of the
-port and run `./buildconf --force`, which needs autoconf (`pkg install autoconf`; PHP 5.6:
-`pkg install autoconf269` of the repository azsupport, until it is published there
-`autoconf2.69` of FreeBSD, which pecl.sh takes for it); after
+port and run `./buildconf --force`, which needs autoconf (`pkg install autoconf`, 2.73; PHP
+5.6 builds with it by [`compat-autoconf-272.patch`](freebsd/patches/5.6/compat-autoconf-272.patch)); after
 `./configure` it checks that each is built in. Nothing is lost silently: an extension that
 the ports have not for that PHP, an archive that is not fetched or has another sum, a
 patch that does not apply, an extension `./configure` did not build in, each stops the
