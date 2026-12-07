@@ -83,7 +83,7 @@
 # beside this script, else that of the release azsupport-ports or of the fork): before
 # ./configure it fetches each from the archive its port names, checks its SHA-256,
 # applies the patches of the port into ext/<name> and runs ./buildconf --force, which
-# needs autoconf (pkg install autoconf; PHP 5.6: autoconf269); after ./configure it checks that each is built
+# needs autoconf (pkg install autoconf); after ./configure it checks that each is built
 # in, and the build stops with the reason when one is not (after make also php -m).
 # Without PECL extensions nothing more is needed than cc and make.
 #

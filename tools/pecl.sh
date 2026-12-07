@@ -12,10 +12,9 @@
 # and the size of that archive) and its files/patch-* (the patches of the extension, for
 # every build of it; files/extra-patch-* are of the port alone). The archive is checked,
 # unpacked into ext/<name> and patched; then ./buildconf --force makes configure again with
-# the extensions, and that needs autoconf (pkg install autoconf; PHP 5.6: autoconf 2.69, the
-# package autoconf269 of the repository azsupport - autoconf2.69 of FreeBSD until it is
-# published there - as autoconf 2.73 makes a configure from its configure.in that does not
-# run). Without PECL options
+# the extensions, and that needs autoconf (pkg install autoconf: that of azsupport/ports or of
+# FreeBSD, 2.73; PHP 5.6 builds with it by compat-autoconf-272.patch of this fork). Without
+# PECL options
 # nothing is fetched or needed: cc and make are enough, as before.
 #
 # Nothing is lost silently: an extension the options ask for that is not in the ports for
@@ -220,28 +219,6 @@ prepare() {
     stale=""
     for n in $names; do knows "$n" || stale="$stale $n"; done
     [ -n "$stale" ] || { say "configure has the PECL extensions already:$( for n in $names; do printf ' %s' "$n"; done)"; return 0; }
-    # PHP 5.6: autoconf 2.69 (the package autoconf269 of the repository azsupport, else autoconf2.69
-    # of FreeBSD: the same programs autoconf2.69, autoheader2.69..., taken by DEFAULT_AUTOCONF of
-    # the autoconf wrapper and PHP_AUTOCONF of build/build2.mk); autoconf 2.73 makes a configure
-    # that stops with a syntax error, 2.71 (makedist.sh on Ubuntu) a good one
-    acenv=""
-    if [ "$(tree_version)" = 5.6 ]; then
-        if command -v autoconf2.69 > /dev/null 2>&1; then
-            acenv="DEFAULT_AUTOCONF=2.69 PHP_AUTOCONF=autoconf2.69 PHP_AUTOHEADER=autoheader2.69"
-            acp="$(pkg which -q "$(command -v autoconf2.69)" 2> /dev/null)"
-            case "$acp" in
-                autoconf2.69-*) say "autoconf 2.69 of $acp of FreeBSD: autoconf269 of the repository azsupport is to take its place once it is published there (pkg install autoconf269)" ;;
-            esac
-        else
-            acv="$(autoconf --version 2> /dev/null | sed -n '1s/.* //p')"
-            case "$acv" in
-                2.69|2.70|2.71) ;;
-                *) if [ -n "$(pkg rquery '%n' autoconf269 2> /dev/null)" ]; then ach="pkg install autoconf269 (the repository azsupport)"
-                   else ach="pkg install autoconf2.69 (FreeBSD: autoconf269 of the repository azsupport is not published yet)"; fi
-                   fail "PECL$stale: PHP 5.6 needs autoconf 2.69 to make configure again (${acv:+autoconf $acv makes one that does not run}): $ach, then run this again" ;;
-            esac
-        fi
-    fi
     command -v autoconf > /dev/null 2>&1 ||
         fail "PECL$stale: ./buildconf has to make configure again with them, which needs autoconf: pkg install autoconf (then run this again)"
     say "./buildconf --force: configure again with$stale (log: $work/buildconf.log)"
@@ -249,14 +226,18 @@ prepare() {
     # it, and the files of an archive keep the time of its release: without one it is made
     rm -f "$work/configure.before"
     [ -f configure ] && mv configure "$work/configure.before"
-    # shellcheck disable=SC2086
-    if ! env $acenv ./buildconf --force > "$work/buildconf.log" 2>&1; then
+    if ! ./buildconf --force > "$work/buildconf.log" 2>&1; then
         [ -f configure ] || [ ! -f "$work/configure.before" ] || mv "$work/configure.before" configure
         tail -n 20 "$work/buildconf.log" >&2; fail "./buildconf --force failed (configure is the one of before)"
     fi
     if [ ! -x configure ]; then
         [ -f "$work/configure.before" ] && mv "$work/configure.before" configure
         fail "./buildconf made no configure (configure is the one of before)"
+    fi
+    # a configure the shell cannot read (5.6 with autoconf 2.72 and later before compat-autoconf-272.patch)
+    if ! sh -n configure 2> "$work/configure-sh-n.log"; then
+        rm -f configure; [ -f "$work/configure.before" ] && mv "$work/configure.before" configure
+        fail "./buildconf made a configure with a syntax error ($(head -n 1 "$work/configure-sh-n.log"); $(autoconf --version | head -n 1)); configure is the one of before"
     fi
     for n in $stale; do knows "$n" || fail "$n: ./buildconf made a configure without the option of ext/$n"; done
     say "ready: configure made again with$stale"
