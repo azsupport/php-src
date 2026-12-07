@@ -34,7 +34,7 @@ after 6.8.23 and against what other distributions patched needs:
              and git log with the patches of the commits that touch the paths
 
 The files go into the branch runs of azsupport/azsupport, under
-distro/es6-kibana6/<YYYY-MM-DD>/<part>/ (UTC), committed and pushed with the token
+distro/es6-kibana6/<YYMMDD>/<part>/ (UTC), committed and pushed with the token
 RUNS_TOKEN as tools/runs-report.sh does; a refused push is made again on the new tip.
 
 Usage: python3 tools/es6-fetch.py --out DIR [--report FILE] [--parts LIST]
@@ -736,7 +736,8 @@ def main():
     ap.add_argument("--push", action="store_true")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
-    day = time.strftime("%Y-%m-%d", time.gmtime())
+    # the folder of the day: YYMMDD (UTC), as every dated name of azsupport since 07.12.2026
+    day = time.strftime("%y%m%d", time.gmtime())
     # "none": no part (an empty input of workflow_dispatch gives the default instead)
     parts = [] if a.parts.strip() == "none" else a.parts.split()
     REPORT.append("### Elasticsearch 6.8 and Kibana 6.8 fetch (%s)" % " ".join(

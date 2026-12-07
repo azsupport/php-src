@@ -6,7 +6,7 @@ name: Gentoo fetch
 # a branch Gentoo no longer has (PHP 7.4, 8.1, ImageMagick 6) is only in that
 # history, and a patch set only on distfiles.gentoo.org or dev.gentoo.org, which the
 # sandbox of Claude Code cannot reach. From a full clone of gentoo/gentoo, into the
-# branch runs of azsupport/azsupport (secret RUNS_TOKEN), distro/gentoo/<YYYY-MM-DD>/
+# branch runs of azsupport/azsupport (secret RUNS_TOKEN), distro/gentoo/<YYMMDD>/
 # <cat>/<pkg>/ (log.txt, recent.md, removed/, removed.tsv, patchsets/,
 # patchsets.txt) and <run id>.md (the report, also the summary of the run); with proj,
 # repositories of proj/ of anongit.gentoo.org (php-patches) into proj/<name>/.

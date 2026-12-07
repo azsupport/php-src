@@ -37,7 +37,7 @@ Layout of the output (--out DIR):
       source.txt  files.txt  <name>.spec  <name>.changes  patches/  other/
 
 With --push the tree goes into the branch runs of azsupport/azsupport, under
-distro/opensuse/<YYYY-MM-DD>/ (UTC), with an index.md per package, committed and
+distro/opensuse/<YYMMDD>/ (UTC), with an index.md per package, committed and
 pushed with the token RUNS_TOKEN as tools/runs-report.sh does (a refused push is
 made again on the new tip).
 
@@ -786,6 +786,13 @@ def index_md(pkgdir, pkg, day):
         f.write("\n".join(lines) + "\n")
 
 
+def day_human(day):
+    """The date of the folder of the day (YYMMDD, 261207) as index.md writes it: 2026-12-07."""
+    if len(day) == 6 and day.isdigit():
+        return "20%s-%s-%s" % (day[:2], day[2:4], day[4:])
+    return day
+
+
 def push(out, day, packages, run):
     """Commit <out> into the branch runs of azsupport/azsupport, RUNS_DIR/<day>/."""
     remote = os.environ.get("RUNS_REMOTE") or (RUNS_URL % os.environ["RUNS_TOKEN"]
@@ -815,7 +822,7 @@ def push(out, day, packages, run):
                     if os.path.exists(os.path.join(dst, d)):
                         shutil.rmtree(os.path.join(dst, d))
                     shutil.copytree(os.path.join(out, pkg, d), os.path.join(dst, d))
-                index_md(dst, pkg, day)
+                index_md(dst, pkg, day_human(day))
             git("add", "-A", target, cwd=repo)
             if not git("status", "--porcelain", cwd=repo).stdout.strip():
                 log("runs: nothing new to commit")
@@ -994,7 +1001,8 @@ def main():
     for e in errors:
         warn(e)
 
-    day = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+    # the folder of the day: YYMMDD (UTC), as every dated name of azsupport since 07.12.2026
+    day = datetime.datetime.now(datetime.timezone.utc).strftime("%y%m%d")
     pushed = None
     if a.push and results:
         pushed = push(a.out, day, asked, os.environ.get("GITHUB_RUN_ID", "local"))

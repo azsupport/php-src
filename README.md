@@ -277,7 +277,7 @@ The build id:
 
 | Where | What it shows |
 |---|---|
-| `php -v` | `PHP 7.4.33 (cli) (built: ...) (fork: 20261021-fbsd-802c2107)`: a new `PHP_FORK_BUILD` macro is appended to the banner by C string-literal concatenation |
+| `php -v` | `PHP 7.4.33 (cli) (built: ...) (fork: 261021-fbsd-802c2107)`: a new `PHP_FORK_BUILD` macro is appended to the banner by C string-literal concatenation |
 | `PHP_VERSION` | stays the plain upstream `7.4.33`, so `phpversion()`, `version_compare()` and `PHP x.y.z` parsers are not disturbed |
 | SAPIs | on 8.2+ the banner is shared by every SAPI (`php -v`, `php-fpm -v`); on 5.6/7.4 it is the CLI banner |
 | `phpinfo()` | shows the plain version, not the build id |
@@ -325,11 +325,11 @@ The exact list for each version, one line per port file with the reason, is in
 | Release | What it is |
 |---|---|
 | `freebsd-<version>-latest` | always the newest tarball of a branch |
-| `freebsd-<version>-<YYYYMMDD>-<commit>` | dated releases, kept |
+| `freebsd-<version>-<YYMMDD>-<commit>` | dated releases, kept (those before 07.12.2026: `<YYYYMMDD>`) |
 
 A tarball unpacks into a directory with the date and the upstream commit, for example
-`php-7.4.33-fbsd-20261021-802c2107/`, and the PHP built from it shows the same in the
-`php -v` banner: `PHP 7.4.33 (cli) (built: ...) (fork: 20261021-fbsd-802c2107)`. The
+`php-7.4.33-fbsd-261021-802c2107/`, and the PHP built from it shows the same in the
+`php -v` banner: `PHP 7.4.33 (cli) (built: ...) (fork: 261021-fbsd-802c2107)`. The
 version itself stays `7.4.33`. Tarballs published before this was added (21.10.2026)
 have no `(fork: ...)` in the banner.
 

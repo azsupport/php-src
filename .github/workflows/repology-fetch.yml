@@ -10,10 +10,10 @@ name: Repology fetch
 # most one request a second, with a User-Agent that names the tool and a contact
 # (the rules of https://repology.org/api); about 500 requests. Repology is closed to
 # the sandbox of Claude Code, GitHub is not: the files go into the branch runs of
-# the private azsupport/azsupport (secret RUNS_TOKEN), distro/repology/<YYYY-MM-DD>/:
+# the private azsupport/azsupport (secret RUNS_TOKEN), distro/repology/<YYMMDD>/:
 # <run id>.tsv (the packages of the projects), <run id>-origins.tsv (origin and
 # project) and <run id>.md (the report, also the summary of the run), and the report
-# of the run into repology-fetch/<YYYY-MM-DD>/<run id>-fetch.md there
+# of the run into repology-fetch/<YYMMDD>/<run id>-fetch.md there
 # (tools/runs-report.sh).
 # Started by hand: Actions, "Repology fetch", "Run workflow", or
 #   gh api -X POST repos/azsupport/php-src/actions/workflows/repology-fetch.yml/dispatches \

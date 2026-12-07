@@ -8,9 +8,9 @@ name: Debian fetch
 # version: debian/patches with series, the other patch files of debian/, debian/rules,
 # the head of debian/changelog, source.txt. Debian's sites are closed to the sandbox
 # of Claude Code, GitHub is not: the files go into the branch runs of the private
-# azsupport/azsupport (secret RUNS_TOKEN), distro/debian/<YYYY-MM-DD>/<package>/
+# azsupport/azsupport (secret RUNS_TOKEN), distro/debian/<YYMMDD>/<package>/
 # <suite>_<version>/, with index.md per package, and the report of the run into
-# debian-fetch/<YYYY-MM-DD>/<run id>-fetch.md there (tools/runs-report.sh).
+# debian-fetch/<YYMMDD>/<run id>-fetch.md there (tools/runs-report.sh).
 # Started by hand (Actions, "Debian fetch", "Run workflow") or by the API:
 #   gh api -X POST repos/azsupport/php-src/actions/workflows/debian-fetch.yml/dispatches \
 #     -f ref=master -f 'inputs[packages]=vsftpd unzip'
@@ -19,7 +19,7 @@ name: Debian fetch
 # -security (security.ubuntu.com), -updates, -proposed and -backports, those of
 # old-releases.ubuntu.com from 14.04 on with -security and -updates, Launchpad for a
 # "name=version" and a package that no suite has any more; into distro/ubuntu/
-# <YYYY-MM-DD>/<package>/<suite>_<version>/, the report into debian-fetch/<YYYY-MM-DD>/
+# <YYMMDD>/<package>/<suite>_<version>/, the report into debian-fetch/<YYMMDD>/
 # <run id>-ubuntu.md.
 
 run-name: ${{ inputs.distro == 'ubuntu' && 'Ubuntu fetch' || 'Debian fetch' }}

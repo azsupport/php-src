@@ -11,8 +11,8 @@ name: Elasticsearch 6.8 and Kibana 6.8 fetch
 # "probe" starts Elasticsearch 6.8.23 of the tarball on the JDK 17 and 21 of the runner
 # and sends search requests with query texts a visitor of a site could type. Those hosts are closed to the
 # sandbox of Claude Code, GitHub is not: the files go into the branch runs of the
-# private azsupport/azsupport (secret RUNS_TOKEN), distro/es6-kibana6/<YYYY-MM-DD>/,
-# and the report of the run into es6-fetch/<YYYY-MM-DD>/<run id>-fetch.md there
+# private azsupport/azsupport (secret RUNS_TOKEN), distro/es6-kibana6/<YYMMDD>/,
+# and the report of the run into es6-fetch/<YYMMDD>/<run id>-fetch.md there
 # (tools/runs-report.sh).
 # Started by hand (Actions, "Elasticsearch 6.8 and Kibana 6.8 fetch", "Run workflow")
 # or by the API:

@@ -7,9 +7,9 @@ name: Distro fetch
 # streams of RHEL 8), AlmaLinux and Rocky Linux (the current RHEL sources with the
 # backports of Red Hat), OpenELA. Their sites are closed to the sandbox of Claude
 # Code, GitHub is not: the files go into the branch runs of the private
-# azsupport/azsupport (secret RUNS_TOKEN), distro/<source>/<YYYY-MM-DD>/<package>/
+# azsupport/azsupport (secret RUNS_TOKEN), distro/<source>/<YYMMDD>/<package>/
 # <branch>/ (source.txt, the spec, changelog, commits.txt, files/), with index.md
-# per package, and the report of the run into distro-fetch/<YYYY-MM-DD>/<run id>-
+# per package, and the report of the run into distro-fetch/<YYMMDD>/<run id>-
 # <source>.md there (tools/runs-report.sh).
 # Started by hand (Actions, "Distro fetch", "Run workflow") or by the API:
 #   gh api -X POST repos/azsupport/php-src/actions/workflows/distro-fetch.yml/dispatches \

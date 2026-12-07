@@ -30,7 +30,7 @@ Layout of the output (--out DIR):
   DIR/<package>/<branch>/   source.txt  <name>.spec  changelog  commits.txt  files/
 
 With --push the tree goes into the branch runs of azsupport/azsupport, under
-distro/<source>/<YYYY-MM-DD>/ (UTC), with an index.md per package, committed and
+distro/<source>/<YYMMDD>/ (UTC), with an index.md per package, committed and
 pushed with the token RUNS_TOKEN as tools/runs-report.sh does; several runs may
 push at the same time, so a refused push is made again on the new tip.
 
@@ -522,10 +522,12 @@ def main():
     for e in errors:
         warn(e)
 
-    day = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+    # the folder of the day: YYMMDD (UTC), as every dated name of azsupport since 07.12.2026
+    day = datetime.datetime.now(datetime.timezone.utc).strftime("%y%m%d")
+    today = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
     for pkg, rows in results.items():
         if os.path.isdir(os.path.join(a.out, pkg)):
-            index_md(os.path.join(a.out, pkg), a.source, pkg, day, rows)
+            index_md(os.path.join(a.out, pkg), a.source, pkg, today, rows)
     pushed = None
     if a.push and any(os.path.isdir(os.path.join(a.out, p)) for p in results):
         pushed = push(a.out, a.source, day, asked, os.environ.get("GITHUB_RUN_ID", "local"))

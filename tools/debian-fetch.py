@@ -38,7 +38,7 @@ suites is fetched once; git keeps the same files once):
       source.txt  changelog  files.txt  rules  patches/  other/  upstream.diff
 
 With --push the tree goes into the branch runs of azsupport/azsupport, under
-distro/debian/<YYYY-MM-DD>/ (UTC), with an index.md per package (its suites and
+distro/debian/<YYMMDD>/ (UTC), with an index.md per package (its suites and
 versions of that day), committed and pushed with the token RUNS_TOKEN as
 tools/runs-report.sh does; several runs may push at the same time, so a refused
 push is made again on the new tip (the files of a version do not change).
@@ -54,7 +54,7 @@ support are in ESM, which is not public: source.txt says so, and gives the date
 of the newest entry of the changelog (where the public history stops). A file
 missing from its pool, a "name=version" and a package that no suite has any
 more come from Launchpad (instead of snapshot.debian.org). The tree goes to
-distro/ubuntu/<YYYY-MM-DD>/ of the branch runs.
+distro/ubuntu/<YYMMDD>/ of the branch runs.
 
 Usage: python3 tools/debian-fetch.py --out DIR [--report FILE] [--suites LIST]
                                      [--distro debian|ubuntu] [--push] PACKAGE[=VERSION]...
@@ -880,6 +880,13 @@ def index_md_ubuntu(pkgdir, src, day):
         f.write("\n".join(lines) + "\n")
 
 
+def day_human(day):
+    """The date of the folder of the day (YYMMDD, 261207) as index.md writes it: 2026-12-07."""
+    if len(day) == 6 and day.isdigit():
+        return "20%s-%s-%s" % (day[:2], day[2:4], day[4:])
+    return day
+
+
 def push(out, day, packages, run):
     """Commit <out> into the branch runs of azsupport/azsupport, RUNS_DIR/<day>/."""
     remote = os.environ.get("RUNS_REMOTE") or (RUNS_URL % os.environ["RUNS_TOKEN"]
@@ -909,7 +916,7 @@ def push(out, day, packages, run):
                     if os.path.exists(os.path.join(dst, d)):
                         shutil.rmtree(os.path.join(dst, d))
                     shutil.copytree(os.path.join(out, src, d), os.path.join(dst, d))
-                index_md(dst, src, day)
+                index_md(dst, src, day_human(day))
             git("add", "-A", target, cwd=repo)
             if not git("status", "--porcelain", cwd=repo).stdout.strip():
                 log("runs: nothing new to commit")
@@ -1108,7 +1115,8 @@ def main():
     for e in errors:
         warn(e)
 
-    day = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+    # the folder of the day: YYMMDD (UTC), as every dated name of azsupport since 07.12.2026
+    day = datetime.datetime.now(datetime.timezone.utc).strftime("%y%m%d")
     pushed = None
     if a.push and results:
         pushed = push(a.out, day, [n if not v else "%s=%s" % (n, v) for n, v in asked],

@@ -16,7 +16,7 @@
 #          backports, bundled PECL extensions, curl and PCRE, and the build
 #          options of this fork (freebsd/patches/<target>/feature-*.patch)
 #        + one commit adding the build id to the php -v banner (PHP_VERSION is
-#          left untouched; php -v shows "... (fork: 20261021-fbsd-802c2107)")
+#          left untouched; php -v shows "... (fork: 261021-fbsd-802c2107)")
 #        + one commit prepending FreeBSD notes to README.md;
 #   4. push the branch and mirror the upstream ref under its original name;
 #   5. build a release tarball (tools/makedist.sh) and publish it as a GitHub
@@ -89,7 +89,10 @@ export GIT_AUTHOR_EMAIL="${GIT_AUTHOR_EMAIL:-github@azsupport.com}"
 export GIT_COMMITTER_NAME="${GIT_COMMITTER_NAME:-$GIT_AUTHOR_NAME}"
 export GIT_COMMITTER_EMAIL="${GIT_COMMITTER_EMAIL:-$GIT_AUTHOR_EMAIL}"
 
-today="$(date -u +%Y%m%d)"
+# The date in the names of the releases, their tags and tarballs and in the build id:
+# YYMMDD (UTC), as every dated name of azsupport since 07.12.2026; the releases made
+# before have YYYYMMDD and keep it (freebsd-8.4-20261205-6c4c8ecd)
+today="$(date -u +%y%m%d)"
 today_human="$(date -u +%d.%m.%Y)"
 
 # Interim backports applied to the target being processed (one path per line).
@@ -823,7 +826,8 @@ publish_release() {
     sh "$main_dir/tools/makedist.sh" "refs/heads/$branch" "$dist_dir" "$name"
     sha="$(cut -c1-64 "$dist_dir/$name.tar.xz.sha256")"
     # A second build of the same upstream commit on the same day (changed patch set
-    # or --force) replaces that day's dated release.
+    # or --force) replaces that day's dated release (that of the same tag: one of
+    # 07.12.2026 with the long date, made before the short one, stays beside it).
     if gh api "repos/$gh_repo/releases/tags/$tag" >/dev/null 2>&1; then
         log "$target: replacing release $tag"
         gh release delete "$tag" --repo "$gh_repo" --yes --cleanup-tag

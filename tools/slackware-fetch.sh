@@ -15,7 +15,7 @@
 #       "*" matches any characters ("php*": php, php80 ...)
 #   sh tools/slackware-fetch.sh push <out dir>
 #       commit what a fetch wrote into the branch runs of azsupport/azsupport,
-#       distro/slackware/<YYYY-MM-DD>/ (needs RUNS_TOKEN)
+#       distro/slackware/<YYMMDD>/ (needs RUNS_TOKEN)
 # Environment:
 #   TREES       fetch: the trees, separated by spaces (default
 #               "slackware64-current slackware64-15.0 slackware64-14.2")
@@ -75,7 +75,8 @@ if [ "$cmd" = push ]; then
         remote="https://x-access-token:${RUNS_TOKEN}@github.com/azsupport/azsupport.git"
     fi
     hide() { sed 's#x-access-token:[^@]*@#x-access-token:***@#g'; }
-    day="$(date -u +%Y-%m-%d)"
+    # the folder of the day: YYMMDD (UTC), as every dated name of azsupport since 07.12.2026
+    day="$(date -u +%y%m%d)"
     run="${GITHUB_RUN_ID:-0}"
     base="distro/slackware/$day"
     r="$w/runs"
@@ -95,7 +96,7 @@ if [ "$cmd" = push ]; then
         cp -R "$src/$t/." "$r/$base/$t/"
     done
     {
-        echo "# slackware-fetch — $day"
+        echo "# slackware-fetch — $(date -u +%Y-%m-%d)"
         echo
         echo "- run: ${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-azsupport/php-src}/actions/runs/$run (attempt ${GITHUB_RUN_ATTEMPT:-1})"
         echo "- commit: ${GITHUB_SHA:-?} $(git log -1 --format=%s 2>/dev/null)"
