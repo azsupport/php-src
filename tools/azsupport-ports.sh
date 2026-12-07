@@ -107,7 +107,7 @@
 # DIALOG=/path/to/one to choose.
 
 set -u
-BRANCHES="5.6 7.4 8.1 8.2 8.3 8.4"
+BRANCHES="5.6 7.4 8.1 8.2 8.3 8.4 8.5"
 out="${OUT:-./config.menu.sh}"
 installed="${INSTALLED:-./config.installed.sh}"
 db="${AZSUPPORT_PORTS_DB:-/var/db/azsupport-ports}"
@@ -176,7 +176,7 @@ menu_data() {
 *	I	core	010	DTRACE	0	--enable-dtrace	-	Build with DTrace probes	the ports turn it on in 7.4 and later; not needed on a web server
 *	I	core	011	IPV6	1	-	--disable-ipv6	IPv6 protocol support	on by default in PHP (the ports turn it off)
 5.6	I	core	012	ZSIGNALS	1	--enable-zend-signals	--disable-zend-signals	Zend signal handling	a timeout (max_execution_time) waits until the memory manager is done instead of breaking into it; on by default from PHP 7.1, off in 5.6 and in the ports
-*	I	core	014	OPCACHE_STATIC	1	--enable-opcache-static	-	OPcache built into PHP	option of the fork, as PHP 8.5 does it: no opcache.so, no zend_extension line (zend_extension=opcache.so is skipped); off: opcache.so
+5.6-8.4	I	core	014	OPCACHE_STATIC	1	--enable-opcache-static	-	OPcache built into PHP	option of the fork, as PHP 8.5 does it: no opcache.so, no zend_extension line (zend_extension=opcache.so is skipped); off: opcache.so
 *	I	core	015	NODL	1	--disable-extension-loading	-	Load no extensions at run time	option of the fork: extension=, zend_extension= and dl() refused with a warning, a line for a built-in extension skipped; everything is built in
 5.6	I	core	016	PCRE	0	--with-pcre-regex=/usr/local	-	Use system pcre instead of bundled one	the bundled PCRE 8.45 is the last release: not needed (package pcre)
 *	I	ext	001	BCMATH	0	--enable-bcmath	-	bc style precision math functions	-
@@ -192,65 +192,65 @@ menu_data() {
 *	I	ext	013	FILTER	0	--enable-filter	-	input filter support	-
 *	I	ext	014	FTP	0	--enable-ftp	-	FTP support	-
 5.6	I	ext	015	GD	0	--with-gd=/usr/local --with-png-dir=/usr/local --with-freetype-dir=/usr/local	-	GD library support	package libgd, its formats
-*	I	ext	016	GETTEXT	0	--with-gettext=/usr/local	-	gettext library support	package gettext-runtime
-*	I	ext	017	GMAGICK	0	--with-gmagick=/usr/local	-	GraphicsMagick image library (Gmagick, PECL)	package GraphicsMagick; not with imagick
-*	I	ext	018	GMP	0	--with-gmp=/usr/local	-	GNU MP support	package gmp
-5.6	I	ext	019	HASH	1	--enable-hash	-	HASH Message Digest Framework	built in from PHP 7.4; mhash: next screen
-*	I	ext	020	ICONV	0	--with-iconv=/usr/local	-	iconv support	GNU libiconv (package libiconv): //TRANSLIT as on Linux
-*	I	ext	021	IGBINARY	1	--enable-igbinary	-	Binary serializer (igbinary, PECL)	-
-*	I	ext	022	IMAGICK	0	--with-imagick=/usr/local	-	ImageMagick image library (Imagick, PECL)	package ImageMagick7
-5.6-8.3	I	ext	023	IMAP	0	--with-imap=/usr/local	-	IMAP support	package cclient (built with SSL)
-5.6	I	ext	024	INTERBASE	0	--with-interbase=/usr/local	-	Interbase 6 database support (Firebird)	Firebird client package (firebirdNN-client)
-5.6	I	ext	025	INTL	0	--enable-intl --with-icu-dir=/usr/local	-	Internationalization(ICU)	package icu; PHP 5.6 with ICU 7x is untested
-5.6-7.4	I	ext	026	JSON	1	--enable-json	-	JavaScript Object Serialization support	built in from PHP 8.0
-*	I	ext	027	LDAP	0	--with-ldap=/usr/local	-	OpenLDAP support	package openldap26-client
-5.6	I	ext	028	LIBXML	0	--enable-libxml --with-libxml-dir=/usr/local	-	libxml2 support (needed by the XML extensions)	package libxml2
-5.6	I	ext	029	MBSTRING	0	--enable-mbstring	-	multibyte string support	oniguruma built in
-5.6	I	ext	030	MCRYPT	0	--with-mcrypt=/usr/local	-	Encryption support	package libmcrypt
-*	I	ext	031	MEMCACHE	0	--enable-memcache	-	memcache client, the old one (PECL)	-
-*	I	ext	032	MEMCACHED	1	--enable-memcached --with-libmemcached-dir=/usr/local	-	memcached client on libmemcached (PECL)	package libmemcached
-5.6	I	ext	033	MSSQL	0	--with-mssql=/usr/local	-	MS-SQL database support	package freetds
-5.6	I	ext	034	MYSQL	0	--with-mysql	-	MySQL database support	on mysqlnd: no MySQL client needed
-5.6	I	ext	035	MYSQLI	0	--with-mysqli	-	MySQLi database support	on mysqlnd: no MySQL client needed
-*	I	ext	036	ODBC	0	--with-unixODBC=/usr/local	-	ODBC support	package unixODBC
-5.6	I	ext	037	OPENSSL	0	--with-openssl=/usr	-	SSL/TLS support via OpenSSL	OpenSSL of the base system
-*	I	ext	039	PCNTL	0	--enable-pcntl	-	pcntl support (CLI only)	CLI only: daemons and queue workers
-*	I	ext	040	PDO	0	--enable-pdo	-	PHP Data Objects Interface (PDO)	drivers (MySQL, PostgreSQL, SQLite, ...): next screen
-*	I	pdo	041	PDO_DBLIB	0	--with-pdo-dblib=/usr/local	-	PDO DBLIB-DB driver	package freetds
-*	I	pdo	042	PDO_FIREBIRD	0	--with-pdo-firebird=/usr/local	-	PDO Firebird driver	Firebird client package (firebirdNN-client)
-5.6	I	pdo	043	PDO_MYSQL	0	--with-pdo-mysql	-	PDO MySQL driver	on mysqlnd: no MySQL client needed
-*	I	pdo	044	PDO_ODBC	0	--with-pdo-odbc=unixODBC,/usr/local	-	PDO ODBC driver	package unixODBC
-5.6	I	pdo	045	PDO_PGSQL	0	--with-pdo-pgsql=/usr/local	-	PDO PostgreSQL driver	PostgreSQL client package (postgresqlNN-client)
-5.6	I	pdo	046	PDO_SQLITE	0	--with-pdo-sqlite	-	PDO sqlite driver	SQLite built in
-5.6	I	ext	047	PGSQL	0	--with-pgsql=/usr/local	-	PostgreSQL database support	PostgreSQL client package (postgresqlNN-client)
-*	I	ext	048	PHAR	0	--enable-phar	-	phar support	needed by composer
-*	I	ext	049	POSIX	0	--enable-posix	-	POSIX-like functions	posix_*: CLI scripts, composer
-5.6-8.3	I	ext	050	PSPELL	0	--with-pspell=/usr/local	-	pspell support	package aspell
-*	I	ext	051	READLINE	0	-	-	readline support (CLI only)	only for php -a; library: next screen
-5.6	I	ext	052	RECODE	0	--with-recode=/usr/local	-	recode support	package recode
-*	I	ext	053	REDIS	1	--enable-redis	-	Redis client (phpredis, PECL)	serializers, compression, sessions: next screen
-*	I	ext	054	SESSION	1	--enable-session	-	session support	needed by almost every site
-*	I	ext	055	SHMOP	0	--enable-shmop	-	shmop support	-
-*	I	ext	056	SIMPLEXML	0	--enable-simplexml	-	simplexml support	-
-*	I	ext	057	SNMP	0	--with-snmp=/usr/local	-	SNMP support	package net-snmp
-*	I	ext	058	SOAP	0	--enable-soap	-	SOAP support	-
-*	I	ext	059	SOCKETS	0	--enable-sockets	-	sockets support	-
-5.6	I	ext	061	SQLITE3	0	--with-sqlite3	-	sqlite3 support	SQLite built in
-*	I	ext	062	SSH2	0	--with-ssh2=/usr/local	-	SSH2, SCP and SFTP functions (ssh2, PECL)	package libssh2
-5.6	I	ext	064	SYBASE_CT	0	--with-sybase-ct=/usr/local	-	Sybase database support	package freetds
-*	I	ext	065	SYSVMSG	0	--enable-sysvmsg	-	System V message support	-
-*	I	ext	066	SYSVSEM	0	--enable-sysvsem	-	System V semaphore support	-
-*	I	ext	067	SYSVSHM	0	--enable-sysvshm	-	System V shared memory support	-
-*	I	ext	068	TIDY	0	--with-tidy=/usr/local	-	TIDY support	package tidy-html5
-*	I	ext	069	TOKENIZER	0	--enable-tokenizer	-	tokenizer support	needed by composer packages, Laravel, Symfony
-5.6	I	ext	070	WDDX	0	--enable-wddx	-	WDDX support (implies XML)	removed from PHP in 7.4
-*	I	ext	071	XML	0	--enable-xml	-	XML support	-
-*	I	ext	072	XMLREADER	0	--enable-xmlreader	-	XMLReader support	-
-5.6-7.4	I	ext	073	XMLRPC	0	--with-xmlrpc	-	XMLRPC-EPI support	removed from PHP in 8.0
-*	I	ext	074	XMLWRITER	0	--enable-xmlwriter	-	XMLWriter support	-
-5.6	I	ext	075	XSL	0	--with-xsl=/usr/local	-	XSL support (Implies DOM)	package libxslt
-5.6	I	ext	076	ZIP	0	--enable-zip	-	ZIP support	libzip built in
-5.6	I	ext	077	ZLIB	0	--with-zlib=/usr	-	ZLIB support	zlib of the base system
+*	I	ext	017	GETTEXT	0	--with-gettext=/usr/local	-	gettext library support	package gettext-runtime
+*	I	ext	018	GMAGICK	0	--with-gmagick=/usr/local	-	GraphicsMagick image library (Gmagick, PECL)	package GraphicsMagick; not with imagick
+*	I	ext	019	GMP	0	--with-gmp=/usr/local	-	GNU MP support	package gmp
+5.6	I	ext	020	HASH	1	--enable-hash	-	HASH Message Digest Framework	built in from PHP 7.4; mhash: next screen
+*	I	ext	021	ICONV	0	--with-iconv=/usr/local	-	iconv support	GNU libiconv (package libiconv): //TRANSLIT as on Linux
+*	I	ext	022	IGBINARY	1	--enable-igbinary	-	Binary serializer (igbinary, PECL)	-
+*	I	ext	023	IMAGICK	0	--with-imagick=/usr/local	-	ImageMagick image library (Imagick, PECL)	package ImageMagick7
+5.6-8.3	I	ext	024	IMAP	0	--with-imap=/usr/local	-	IMAP support	package cclient (built with SSL)
+5.6	I	ext	025	INTERBASE	0	--with-interbase=/usr/local	-	Interbase 6 database support (Firebird)	Firebird client package (firebirdNN-client)
+5.6	I	ext	026	INTL	0	--enable-intl --with-icu-dir=/usr/local	-	Internationalization(ICU)	package icu; PHP 5.6 with ICU 7x is untested
+5.6-7.4	I	ext	027	JSON	1	--enable-json	-	JavaScript Object Serialization support	built in from PHP 8.0
+*	I	ext	028	LDAP	0	--with-ldap=/usr/local	-	OpenLDAP support	package openldap26-client
+5.6	I	ext	029	LIBXML	0	--enable-libxml --with-libxml-dir=/usr/local	-	libxml2 support (needed by the XML extensions)	package libxml2
+5.6	I	ext	030	MBSTRING	0	--enable-mbstring	-	multibyte string support	oniguruma built in
+5.6	I	ext	031	MCRYPT	0	--with-mcrypt=/usr/local	-	Encryption support	package libmcrypt
+*	I	ext	032	MEMCACHE	0	--enable-memcache	-	memcache client, the old one (PECL)	-
+*	I	ext	033	MEMCACHED	1	--enable-memcached --with-libmemcached-dir=/usr/local	-	memcached client on libmemcached (PECL)	package libmemcached
+5.6	I	ext	034	MSSQL	0	--with-mssql=/usr/local	-	MS-SQL database support	package freetds
+5.6	I	ext	035	MYSQL	0	--with-mysql	-	MySQL database support	on mysqlnd: no MySQL client needed
+5.6	I	ext	036	MYSQLI	0	--with-mysqli	-	MySQLi database support	on mysqlnd: no MySQL client needed
+*	I	ext	037	ODBC	0	--with-unixODBC=/usr/local	-	ODBC support	package unixODBC
+5.6	I	ext	038	OPENSSL	0	--with-openssl=/usr	-	SSL/TLS support via OpenSSL	OpenSSL of the base system
+*	I	ext	040	PCNTL	0	--enable-pcntl	-	pcntl support (CLI only)	CLI only: daemons and queue workers
+*	I	ext	041	PDO	0	--enable-pdo	-	PHP Data Objects Interface (PDO)	drivers (MySQL, PostgreSQL, SQLite, ...): next screen
+*	I	pdo	042	PDO_DBLIB	0	--with-pdo-dblib=/usr/local	-	PDO DBLIB-DB driver	package freetds
+*	I	pdo	043	PDO_FIREBIRD	0	--with-pdo-firebird=/usr/local	-	PDO Firebird driver	Firebird client package (firebirdNN-client)
+5.6	I	pdo	044	PDO_MYSQL	0	--with-pdo-mysql	-	PDO MySQL driver	on mysqlnd: no MySQL client needed
+*	I	pdo	045	PDO_ODBC	0	--with-pdo-odbc=unixODBC,/usr/local	-	PDO ODBC driver	package unixODBC
+5.6	I	pdo	046	PDO_PGSQL	0	--with-pdo-pgsql=/usr/local	-	PDO PostgreSQL driver	PostgreSQL client package (postgresqlNN-client)
+5.6	I	pdo	047	PDO_SQLITE	0	--with-pdo-sqlite	-	PDO sqlite driver	SQLite built in
+5.6	I	ext	048	PGSQL	0	--with-pgsql=/usr/local	-	PostgreSQL database support	PostgreSQL client package (postgresqlNN-client)
+*	I	ext	049	PHAR	0	--enable-phar	-	phar support	needed by composer
+*	I	ext	050	POSIX	0	--enable-posix	-	POSIX-like functions	posix_*: CLI scripts, composer
+5.6-8.3	I	ext	051	PSPELL	0	--with-pspell=/usr/local	-	pspell support	package aspell
+*	I	ext	052	READLINE	0	-	-	readline support (CLI only)	only for php -a; library: next screen
+5.6	I	ext	053	RECODE	0	--with-recode=/usr/local	-	recode support	package recode
+*	I	ext	054	REDIS	1	--enable-redis	-	Redis client (phpredis, PECL)	serializers, compression, sessions: next screen
+*	I	ext	055	SESSION	1	--enable-session	-	session support	needed by almost every site
+*	I	ext	056	SHMOP	0	--enable-shmop	-	shmop support	-
+*	I	ext	057	SIMPLEXML	0	--enable-simplexml	-	simplexml support	-
+*	I	ext	058	SNMP	0	--with-snmp=/usr/local	-	SNMP support	package net-snmp
+*	I	ext	059	SOAP	0	--enable-soap	-	SOAP support	-
+*	I	ext	060	SOCKETS	0	--enable-sockets	-	sockets support	-
+5.6	I	ext	062	SQLITE3	0	--with-sqlite3	-	sqlite3 support	SQLite built in
+*	I	ext	063	SSH2	0	--with-ssh2=/usr/local	-	SSH2, SCP and SFTP functions (ssh2, PECL)	package libssh2
+5.6	I	ext	065	SYBASE_CT	0	--with-sybase-ct=/usr/local	-	Sybase database support	package freetds
+*	I	ext	066	SYSVMSG	0	--enable-sysvmsg	-	System V message support	-
+*	I	ext	067	SYSVSEM	0	--enable-sysvsem	-	System V semaphore support	-
+*	I	ext	068	SYSVSHM	0	--enable-sysvshm	-	System V shared memory support	-
+*	I	ext	069	TIDY	0	--with-tidy=/usr/local	-	TIDY support	package tidy-html5
+*	I	ext	070	TOKENIZER	0	--enable-tokenizer	-	tokenizer support	needed by composer packages, Laravel, Symfony
+5.6	I	ext	071	WDDX	0	--enable-wddx	-	WDDX support (implies XML)	removed from PHP in 7.4
+*	I	ext	072	XML	0	--enable-xml	-	XML support	-
+*	I	ext	073	XMLREADER	0	--enable-xmlreader	-	XMLReader support	-
+5.6-7.4	I	ext	074	XMLRPC	0	--with-xmlrpc	-	XMLRPC-EPI support	removed from PHP in 8.0
+*	I	ext	075	XMLWRITER	0	--enable-xmlwriter	-	XMLWriter support	-
+5.6	I	ext	076	XSL	0	--with-xsl=/usr/local	-	XSL support (Implies DOM)	package libxslt
+5.6	I	ext	077	ZIP	0	--enable-zip	-	ZIP support	libzip built in
+5.6	I	ext	078	ZLIB	0	--with-zlib=/usr	-	ZLIB support	zlib of the base system
 *	I	curl	000	CURL.BUNDLED	1	--with-curl=bundled	-	curl bundled in the fork, built into PHP	static, with the OpenSSL of the build (3.0 or later: FreeBSD 14 and later) and its own c-ares, nghttp2, brotli, zstd, libidn2, libpsl: nothing from pkg
 *	I	curl	001	CURL.SYSTEM	0	--with-curl=/usr/local	-	libcurl of ftp/curl, as the ports	package curl; for FreeBSD 13 with OpenSSL 1.1.1 in base
 *	I	openssl	000	OPENSSL.LEGACY	1	--with-openssl-legacy-provider	-	Load the OpenSSL legacy provider	RC4, Blowfish, DES, CAST5, MD4 with OpenSSL 3 (sites that encrypt with RC4)
@@ -283,7 +283,7 @@ menu_data() {
 5.6	R	MEMCACHED.IGBINARY	IGBINARY	ext/memcached/config.m4:250 PHP_ADD_EXTENSION_DEP, ext/memcached/php_memcached.c:4177 ZEND_MOD_REQUIRED
 5.6-7.4	R	MEMCACHED.JSON	JSON	php_json_encode of the json extension
 5.6	R	MEMCACHED.SESSION	SESSION	ext/memcached/config.m4:236 PHP_ADD_EXTENSION_DEP, ext/memcached/php_memcached.c:4174 ZEND_MOD_REQUIRED
-*	R	NODL	OPCACHE_STATIC	opcache.so could not be loaded
+5.6-8.4	R	NODL	OPCACHE_STATIC	opcache.so could not be loaded
 5.6	R	PDO_DBLIB	PDO	ext/pdo_dblib/config.m4:11 AC_MSG_ERROR, ext/pdo_dblib/config.m4:85 PHP_ADD_EXTENSION_DEP, ext/pdo_dblib/pdo_dblib.c:44 ZEND_MOD_REQUIRED
 5.6	R	PDO_FIREBIRD	PDO	ext/pdo_firebird/config.m4:64 PHP_ADD_EXTENSION_DEP, ext/pdo_firebird/config.m4:8 AC_MSG_ERROR, ext/pdo_firebird/pdo_firebird.c:39 ZEND_MOD_REQUIRED
 5.6	R	PDO_MYSQL	PDO	ext/pdo_mysql/config.m4:150 PHP_ADD_EXTENSION_DEP, ext/pdo_mysql/config.m4:18 AC_MSG_ERROR, ext/pdo_mysql/pdo_mysql.c:228 ZEND_MOD_REQUIRED
@@ -330,7 +330,7 @@ menu_data() {
 *	E	XMLWRITER
 *	O	--datadir
 5.6	O	--disable-ODBCRouter
-*	O	--disable-adabas
+5.6-8.4	O	--disable-adabas
 *	O	--disable-apxs2
 *	O	--disable-bcmath
 5.6	O	--disable-birdstep
@@ -347,15 +347,15 @@ menu_data() {
 *	O	--disable-db4
 *	O	--disable-dba
 *	O	--disable-dbm
-*	O	--disable-dbmaker
+5.6-8.4	O	--disable-dbmaker
 *	O	--disable-debug
 *	O	--disable-dom
 *	O	--disable-embed
 5.6	O	--disable-embedded-mysqli
-*	O	--disable-empress
-*	O	--disable-empress-bcs
+5.6-8.4	O	--disable-empress
+5.6-8.4	O	--disable-empress-bcs
 *	O	--disable-enchant
-*	O	--disable-esoob
+5.6-8.4	O	--disable-esoob
 *	O	--disable-exif
 *	O	--disable-extension-loading
 *	O	--disable-fileinfo
@@ -426,7 +426,7 @@ menu_data() {
 *	O	--disable-mysqlnd-compression-support
 *	O	--disable-ndbm
 5.6-8.3	O	--disable-oci8
-*	O	--disable-odbcver
+5.6-8.4	O	--disable-odbcver
 5.6	O	--disable-onig
 *	O	--disable-opcache-jit
 *	O	--disable-opcache-static
@@ -459,14 +459,14 @@ menu_data() {
 *	O	--disable-redis-lzf
 *	O	--disable-redis-session
 5.6	O	--disable-regex
-*	O	--disable-sapdb
+5.6-8.4	O	--disable-sapdb
 *	O	--disable-session
 *	O	--disable-shmop
 *	O	--disable-simplexml
 *	O	--disable-snmp
 *	O	--disable-soap
 *	O	--disable-sockets
-*	O	--disable-solid
+5.6-8.4	O	--disable-solid
 *	O	--disable-sqlite3
 *	O	--disable-ssh2
 5.6	O	--disable-sybase-ct
@@ -493,7 +493,7 @@ menu_data() {
 *	O	--disable-zlib-dir
 *	O	--disable-zts
 5.6	O	--enable-ODBCRouter
-*	O	--enable-adabas
+5.6-8.4	O	--enable-adabas
 *	O	--enable-apxs2
 *	O	--enable-bcmath
 5.6	O	--enable-birdstep
@@ -510,16 +510,16 @@ menu_data() {
 *	O	--enable-db4
 *	O	--enable-dba
 *	O	--enable-dbm
-*	O	--enable-dbmaker
+5.6-8.4	O	--enable-dbmaker
 *	O	--enable-debug
 *	O	--enable-dom
 *	O	--enable-dtrace
 *	O	--enable-embed
 5.6	O	--enable-embedded-mysqli
-*	O	--enable-empress
-*	O	--enable-empress-bcs
+5.6-8.4	O	--enable-empress
+5.6-8.4	O	--enable-empress-bcs
 *	O	--enable-enchant
-*	O	--enable-esoob
+5.6-8.4	O	--enable-esoob
 *	O	--enable-exif
 *	O	--enable-extension-loading
 *	O	--enable-fileinfo
@@ -590,7 +590,7 @@ menu_data() {
 *	O	--enable-mysqlnd-compression-support
 *	O	--enable-ndbm
 5.6-8.3	O	--enable-oci8
-*	O	--enable-odbcver
+5.6-8.4	O	--enable-odbcver
 5.6	O	--enable-onig
 *	O	--enable-opcache-jit
 *	O	--enable-opcache-static
@@ -623,14 +623,14 @@ menu_data() {
 *	O	--enable-redis-lzf
 *	O	--enable-redis-session
 5.6	O	--enable-regex
-*	O	--enable-sapdb
+5.6-8.4	O	--enable-sapdb
 *	O	--enable-session
 *	O	--enable-shmop
 *	O	--enable-simplexml
 *	O	--enable-snmp
 *	O	--enable-soap
 *	O	--enable-sockets
-*	O	--enable-solid
+5.6-8.4	O	--enable-solid
 *	O	--enable-sqlite3
 *	O	--enable-ssh2
 5.6	O	--enable-sybase-ct
@@ -665,7 +665,7 @@ menu_data() {
 *	O	--program-suffix
 *	O	--sysconfdir
 5.6	O	--with-ODBCRouter
-*	O	--with-adabas
+5.6-8.4	O	--with-adabas
 *	O	--with-apxs2
 *	O	--with-bcmath
 5.6	O	--with-birdstep
@@ -682,14 +682,14 @@ menu_data() {
 *	O	--with-db4
 *	O	--with-dba
 *	O	--with-dbm
-*	O	--with-dbmaker
+5.6-8.4	O	--with-dbmaker
 *	O	--with-dom
 *	O	--with-embed
 5.6	O	--with-embedded-mysqli
-*	O	--with-empress
-*	O	--with-empress-bcs
+5.6-8.4	O	--with-empress
+5.6-8.4	O	--with-empress-bcs
 *	O	--with-enchant
-*	O	--with-esoob
+5.6-8.4	O	--with-esoob
 *	O	--with-exif
 *	O	--with-external-pcre
 *	O	--with-fileinfo
@@ -757,10 +757,10 @@ menu_data() {
 *	O	--with-mysqlnd-compression-support
 *	O	--with-ndbm
 5.6-8.3	O	--with-oci8
-*	O	--with-odbcver
+5.6-8.4	O	--with-odbcver
 5.6	O	--with-onig
-*	O	--with-opcache
-*	O	--with-opcache-static
+5.6-8.4	O	--with-opcache
+5.6-8.4	O	--with-opcache-static
 *	O	--with-openssl
 *	O	--with-openssl-argon2
 *	O	--with-openssl-legacy-provider
@@ -791,14 +791,14 @@ menu_data() {
 *	O	--with-redis-lzf
 *	O	--with-redis-session
 5.6	O	--with-regex
-*	O	--with-sapdb
+5.6-8.4	O	--with-sapdb
 *	O	--with-session
 *	O	--with-shmop
 *	O	--with-simplexml
 *	O	--with-snmp
 *	O	--with-soap
 *	O	--with-sockets
-*	O	--with-solid
+5.6-8.4	O	--with-solid
 *	O	--with-sqlite3
 *	O	--with-ssh2
 5.6	O	--with-sybase-ct
@@ -822,7 +822,7 @@ menu_data() {
 *	O	--with-zip
 *	O	--with-zlib
 5.6	O	--without-ODBCRouter
-*	O	--without-adabas
+5.6-8.4	O	--without-adabas
 *	O	--without-apxs2
 *	O	--without-bcmath
 5.6	O	--without-birdstep
@@ -839,14 +839,14 @@ menu_data() {
 *	O	--without-db4
 *	O	--without-dba
 *	O	--without-dbm
-*	O	--without-dbmaker
+5.6-8.4	O	--without-dbmaker
 *	O	--without-dom
 *	O	--without-embed
 5.6	O	--without-embedded-mysqli
-*	O	--without-empress
-*	O	--without-empress-bcs
+5.6-8.4	O	--without-empress
+5.6-8.4	O	--without-empress-bcs
 *	O	--without-enchant
-*	O	--without-esoob
+5.6-8.4	O	--without-esoob
 *	O	--without-exif
 *	O	--without-fileinfo
 *	O	--without-filter
@@ -915,10 +915,10 @@ menu_data() {
 *	O	--without-mysqlnd-compression-support
 *	O	--without-ndbm
 5.6-8.3	O	--without-oci8
-*	O	--without-odbcver
+5.6-8.4	O	--without-odbcver
 5.6	O	--without-onig
-*	O	--without-opcache
-*	O	--without-opcache-static
+5.6-8.4	O	--without-opcache
+5.6-8.4	O	--without-opcache-static
 *	O	--without-openssl
 *	O	--without-openssl-dir
 *	O	--without-openssl-legacy-provider
@@ -948,14 +948,14 @@ menu_data() {
 *	O	--without-redis-lzf
 *	O	--without-redis-session
 5.6	O	--without-regex
-*	O	--without-sapdb
+5.6-8.4	O	--without-sapdb
 *	O	--without-session
 *	O	--without-shmop
 *	O	--without-simplexml
 *	O	--without-snmp
 *	O	--without-soap
 *	O	--without-sockets
-*	O	--without-solid
+5.6-8.4	O	--without-solid
 *	O	--without-sqlite3
 *	O	--without-ssh2
 5.6	O	--without-sybase-ct
@@ -979,7 +979,7 @@ menu_data() {
 *	O	--without-zip
 *	O	--without-zlib
 *	O	--without-zlib-dir
-*	N	OPCACHE_STATIC
+5.6-8.4	N	OPCACHE_STATIC
 *	N	NODL
 5.6	N	ZSIGNALS
 *	V	PREFIX	/usr/local	-	Install directory	--prefix=%V --program-suffix=%S --sysconfdir=%V/etc/php%S --libdir=%V/lib/php%S --includedir=%V/include/php%S --datadir=%V/share/php%S --mandir=%V/share/man	as the ports, the version at the end of the names: bin/php%S, sbin/php-fpm%S, etc/php%S (php.ini with --with-layout=GNU, php-fpm.conf), lib/php%S, include/php%S, share/php%S
@@ -993,23 +993,23 @@ menu_data() {
 7.4+	I	ext	009	EXCIMER	0	--enable-excimer	-	Excimer sampling profiler (PECL)	-
 7.4+	I	ext	011	FFI	0	--with-ffi	-	Foreign Function Interface support	package libffi
 7.4+	I	ext	015	GD	0	--enable-gd --with-external-gd	-	GD library support	package libgd, its formats
-7.4+	I	ext	025	INTL	0	--enable-intl	-	Internationalization(ICU)	package icu
-7.4+	I	ext	028	LIBXML	0	--with-libxml	-	libxml2 support (needed by the XML extensions)	package libxml2
-7.4+	I	ext	029	MBSTRING	0	--enable-mbstring	-	multibyte string support	mb_ereg_* need the package oniguruma: next screen
-7.4+	I	ext	030	MCRYPT	0	--with-mcrypt=/usr/local	-	Encryption support	PECL mcrypt bundled in the fork; package libmcrypt
-7.4+	I	ext	035	MYSQLI	0	--with-mysqli=mysqlnd	-	MySQLi database support	on mysqlnd: no MySQL client needed
-7.4+	I	ext	037	OPENSSL	0	--with-openssl	-	OpenSSL support	OpenSSL of the base system
-7.4+	I	ext	038	OPENSWOOLE	0	--enable-openswoole	-	OpenSwoole: coroutines, asynchronous servers (PECL)	heavy: only for applications on OpenSwoole; not with swoole
-7.4+	I	pdo	043	PDO_MYSQL	0	--with-pdo-mysql=mysqlnd	-	PDO MySQL driver	on mysqlnd: no MySQL client needed
-7.4+	I	pdo	045	PDO_PGSQL	0	--with-pdo-pgsql	-	PDO PostgreSQL driver	PostgreSQL client package (postgresqlNN-client)
-7.4+	I	pdo	046	PDO_SQLITE	0	--with-pdo-sqlite	-	PDO sqlite driver	package sqlite3
-7.4+	I	ext	047	PGSQL	0	--with-pgsql	-	PostgreSQL database support	PostgreSQL client package (postgresqlNN-client)
-7.4+	I	ext	060	SODIUM	0	--with-sodium	-	Sodium encryption support	package libsodium
-7.4+	I	ext	061	SQLITE3	0	--with-sqlite3	-	sqlite3 support	package sqlite3
-7.4+	I	ext	063	SWOOLE	0	--enable-swoole	-	Swoole: coroutines, asynchronous servers (PECL)	heavy: only for applications on Swoole; not with openswoole
-7.4+	I	ext	075	XSL	0	--with-xsl	-	XSL support (Implies DOM)	package libxslt
-7.4+	I	ext	076	ZIP	0	--with-zip	-	ZIP support	package libzip
-7.4+	I	ext	077	ZLIB	0	--with-zlib	-	ZLIB support	zlib of the base system
+7.4+	I	ext	026	INTL	0	--enable-intl	-	Internationalization(ICU)	package icu
+7.4+	I	ext	029	LIBXML	0	--with-libxml	-	libxml2 support (needed by the XML extensions)	package libxml2
+7.4+	I	ext	030	MBSTRING	0	--enable-mbstring	-	multibyte string support	mb_ereg_* need the package oniguruma: next screen
+7.4+	I	ext	031	MCRYPT	0	--with-mcrypt=/usr/local	-	Encryption support	PECL mcrypt bundled in the fork; package libmcrypt
+7.4+	I	ext	036	MYSQLI	0	--with-mysqli=mysqlnd	-	MySQLi database support	on mysqlnd: no MySQL client needed
+7.4+	I	ext	038	OPENSSL	0	--with-openssl	-	OpenSSL support	OpenSSL of the base system
+7.4+	I	ext	039	OPENSWOOLE	0	--enable-openswoole	-	OpenSwoole: coroutines, asynchronous servers (PECL)	heavy: only for applications on OpenSwoole; not with swoole
+7.4+	I	pdo	044	PDO_MYSQL	0	--with-pdo-mysql=mysqlnd	-	PDO MySQL driver	on mysqlnd: no MySQL client needed
+7.4+	I	pdo	046	PDO_PGSQL	0	--with-pdo-pgsql	-	PDO PostgreSQL driver	PostgreSQL client package (postgresqlNN-client)
+7.4+	I	pdo	047	PDO_SQLITE	0	--with-pdo-sqlite	-	PDO sqlite driver	package sqlite3
+7.4+	I	ext	048	PGSQL	0	--with-pgsql	-	PostgreSQL database support	PostgreSQL client package (postgresqlNN-client)
+7.4+	I	ext	061	SODIUM	0	--with-sodium	-	Sodium encryption support	package libsodium
+7.4+	I	ext	062	SQLITE3	0	--with-sqlite3	-	sqlite3 support	package sqlite3
+7.4+	I	ext	064	SWOOLE	0	--enable-swoole	-	Swoole: coroutines, asynchronous servers (PECL)	heavy: only for applications on Swoole; not with openswoole
+7.4+	I	ext	076	XSL	0	--with-xsl	-	XSL support (Implies DOM)	package libxslt
+7.4+	I	ext	077	ZIP	0	--with-zip	-	ZIP support	package libzip
+7.4+	I	ext	078	ZLIB	0	--with-zlib	-	ZLIB support	zlib of the base system
 7.4+	I	mbstring	000	MBSTRING.REGEX	1	-	--disable-mbregex	Enable multibyte regex support	mb_ereg_*; needs the package oniguruma
 7.4+	I	dba	007	DBA.LMDB	0	--with-lmdb=/usr/local	-	LMDB database support	package lmdb
 7.4	I	redis	001	REDIS.JSON	1	-	--disable-redis-json	JSON serializer	needs the json extension
@@ -1248,7 +1248,7 @@ menu_data() {
 8.1+	R	SWOOLE.SQLITE	PDO	PDO driver
 8.1	R	XMLREADER	LIBXML	ext/xmlreader/config.m4:10 AC_MSG_ERROR, ext/xmlreader/php_xmlreader.c:305 ZEND_MOD_REQUIRED
 8.1-8.3	R	XSL	LIBXML	ext/xsl/config.m4:31 PHP_ADD_EXTENSION_DEP, ext/xsl/config.m4:9 AC_MSG_ERROR, ext/xsl/php_xsl.c:31 ZEND_MOD_REQUIRED
-8.1+	X	ZTS	OPCACHE_STATIC	before PHP 8.5 the JIT reaches thread data only from opcache.so
+8.1-8.4	X	ZTS	OPCACHE_STATIC	before PHP 8.5 the JIT reaches thread data only from opcache.so
 8.1+	O	--disable-avif
 8.1+	O	--disable-external-libcrypt
 8.1+	O	--disable-fpm-apparmor
@@ -1259,7 +1259,7 @@ menu_data() {
 8.1+	O	--disable-swoole-oracle
 8.1+	O	--disable-swoole-pgsql
 8.1+	O	--disable-swoole-sqlite
-8.1+	O	--disable-swoole-stdext
+8.1-8.4	O	--disable-swoole-stdext
 8.1+	O	--disable-swoole-thread
 8.1+	O	--enable-avif
 8.1+	O	--enable-external-libcrypt
@@ -1271,7 +1271,7 @@ menu_data() {
 8.1+	O	--enable-swoole-oracle
 8.1+	O	--enable-swoole-pgsql
 8.1+	O	--enable-swoole-sqlite
-8.1+	O	--enable-swoole-stdext
+8.1-8.4	O	--enable-swoole-stdext
 8.1+	O	--enable-swoole-thread
 8.1+	O	--with-avif
 8.1+	O	--with-external-libcrypt
@@ -1284,7 +1284,7 @@ menu_data() {
 8.1+	O	--with-swoole-oracle
 8.1+	O	--with-swoole-pgsql
 8.1+	O	--with-swoole-sqlite
-8.1+	O	--with-swoole-stdext
+8.1-8.4	O	--with-swoole-stdext
 8.1+	O	--with-swoole-thread
 8.1+	O	--with-zts
 8.1+	O	--without-avif
@@ -1298,7 +1298,7 @@ menu_data() {
 8.1+	O	--without-swoole-oracle
 8.1+	O	--without-swoole-pgsql
 8.1+	O	--without-swoole-sqlite
-8.1+	O	--without-swoole-stdext
+8.1-8.4	O	--without-swoole-stdext
 8.1+	O	--without-swoole-thread
 8.1+	O	--without-zts
 8.2+	I	swoole	006	SWOOLE.FIREBIRD	0	--with-swoole-firebird	-	Coroutine Firebird (PDO)	Firebird client package
@@ -1335,40 +1335,54 @@ menu_data() {
 8.3+	O	--enable-capstone
 8.3+	O	--with-capstone
 8.3+	O	--without-capstone
-8.4	S	002	argon2	radio	ARGON2	-	Argon2: which implementation
-8.4	S	005	ftp	check	FTP	-	FTP options
-8.4	I	ext	000	ARGON2	0	-	-	Argon2 in password_hash()	libargon2 or OpenSSL 3.2: next screen
-8.4	I	argon2	000	ARGON2.LIBARGON2	1	--with-password-argon2	-	libargon2 (security/libargon2)	package libargon2; works with ZTS
-8.4	I	argon2	001	ARGON2.OPENSSL	0	--with-openssl-argon2	-	OpenSSL 3.2 and later (FreeBSD 15 base)	no libargon2; not with ZTS; adds openssl_password_hash(); as the ports on FreeBSD 15
-8.4	I	ftp	000	FTP.SSL	0	--with-ftp-ssl	-	FTP over SSL without the openssl extension	with OPENSSL on, ftp_ssl_connect is there anyway (ext/ftp/config.m4)
-8.4	R	ARGON2.OPENSSL	OPENSSL	it is part of the openssl extension
+8.4+	S	002	argon2	radio	ARGON2	-	Argon2: which implementation
+8.4+	S	005	ftp	check	FTP	-	FTP options
+8.4+	I	ext	000	ARGON2	0	-	-	Argon2 in password_hash()	libargon2 or OpenSSL 3.2: next screen
+8.4+	I	argon2	000	ARGON2.LIBARGON2	1	--with-password-argon2	-	libargon2 (security/libargon2)	package libargon2; works with ZTS
+8.4+	I	argon2	001	ARGON2.OPENSSL	0	--with-openssl-argon2	-	OpenSSL 3.2 and later (FreeBSD 15 base)	no libargon2; not with ZTS; adds openssl_password_hash(); as the ports on FreeBSD 15
+8.4+	I	ftp	000	FTP.SSL	0	--with-ftp-ssl	-	FTP over SSL without the openssl extension	with OPENSSL on, ftp_ssl_connect is there anyway (ext/ftp/config.m4)
+8.4+	R	ARGON2.OPENSSL	OPENSSL	it is part of the openssl extension
 8.4	R	DOM	LIBXML	ext/dom/config.m4:261 PHP_ADD_EXTENSION_DEP
-8.4	R	PDO_DBLIB	PDO	ext/pdo_dblib/config.m4:44 PHP_ADD_EXTENSION_DEP, ext/pdo_dblib/pdo_dblib.c:38 ZEND_MOD_REQUIRED
-8.4	R	PDO_FIREBIRD	PDO	ext/pdo_firebird/config.m4:48 PHP_ADD_EXTENSION_DEP, ext/pdo_firebird/pdo_firebird.c:34 ZEND_MOD_REQUIRED
+8.4+	R	PDO_DBLIB	PDO	ext/pdo_dblib/config.m4:44 PHP_ADD_EXTENSION_DEP, ext/pdo_dblib/pdo_dblib.c:38 ZEND_MOD_REQUIRED
+8.4+	R	PDO_FIREBIRD	PDO	ext/pdo_firebird/config.m4:48 PHP_ADD_EXTENSION_DEP, ext/pdo_firebird/pdo_firebird.c:34 ZEND_MOD_REQUIRED
 8.4	R	PDO_MYSQL	PDO	ext/pdo_mysql/config.m4:86 PHP_ADD_EXTENSION_DEP, ext/pdo_mysql/pdo_mysql.c:243 ZEND_MOD_REQUIRED
-8.4	R	PDO_ODBC	PDO	ext/pdo_odbc/config.m4:132 PHP_ADD_EXTENSION_DEP, ext/pdo_odbc/pdo_odbc.c:34 ZEND_MOD_REQUIRED
-8.4	R	PDO_PGSQL	PDO	ext/pdo_pgsql/config.m4:39 PHP_ADD_EXTENSION_DEP, ext/pdo_pgsql/pdo_pgsql.c:35 ZEND_MOD_REQUIRED
-8.4	R	PDO_SQLITE	PDO	ext/pdo_sqlite/config.m4:40 PHP_ADD_EXTENSION_DEP, ext/pdo_sqlite/pdo_sqlite.c:36 ZEND_MOD_REQUIRED
-8.4	R	SIMPLEXML	LIBXML	ext/simplexml/config.m4:12 PHP_ADD_EXTENSION_DEP
+8.4+	R	PDO_ODBC	PDO	ext/pdo_odbc/config.m4:132 PHP_ADD_EXTENSION_DEP, ext/pdo_odbc/pdo_odbc.c:34 ZEND_MOD_REQUIRED
+8.4+	R	PDO_PGSQL	PDO	ext/pdo_pgsql/config.m4:39 PHP_ADD_EXTENSION_DEP, ext/pdo_pgsql/pdo_pgsql.c:35 ZEND_MOD_REQUIRED
+8.4+	R	PDO_SQLITE	PDO	ext/pdo_sqlite/config.m4:40 PHP_ADD_EXTENSION_DEP, ext/pdo_sqlite/pdo_sqlite.c:36 ZEND_MOD_REQUIRED
+8.4+	R	SIMPLEXML	LIBXML	ext/simplexml/config.m4:12 PHP_ADD_EXTENSION_DEP
 8.4	R	SOAP	LIBXML	ext/soap/config.m4:25 PHP_ADD_EXTENSION_DEP, ext/soap/soap.c:315 ZEND_MOD_REQUIRED
-8.4	R	XML	LIBXML	ext/xml/config.m4:26 PHP_ADD_EXTENSION_DEP
+8.4+	R	XML	LIBXML	ext/xml/config.m4:26 PHP_ADD_EXTENSION_DEP
 8.4	R	XMLREADER	LIBXML	ext/xmlreader/config.m4:13 PHP_ADD_EXTENSION_DEP, ext/xmlreader/php_xmlreader.c:352 ZEND_MOD_REQUIRED
 8.4	R	XMLWRITER	LIBXML	ext/xmlwriter/config.m4:12 PHP_ADD_EXTENSION_DEP, ext/xmlwriter/php_xmlwriter.c:194 ZEND_MOD_REQUIRED
-8.4	R	XSL	LIBXML	ext/xsl/config.m4:24 PHP_ADD_EXTENSION_DEP, ext/xsl/php_xsl.c:30 ZEND_MOD_REQUIRED
-8.4	X	ZTS	ARGON2.OPENSSL	ext/openssl/config0.m4: "Not supported in ZTS mode for now"
-8.4	D	ARGON2.OPENSSL	ossl32
-8.4	D	ARGON2.LIBARGON2	!ossl32
-8.4	O	--disable-ftp-ssl
-8.4	O	--disable-mysqlnd-ssl
-8.4	O	--disable-openssl-argon2
-8.4	O	--enable-ftp-ssl
-8.4	O	--enable-mysqlnd-ssl
-8.4	O	--enable-openssl-argon2
-8.4	O	--with-ftp-ssl
-8.4	O	--with-mysqlnd-ssl
-8.4	O	--without-ftp-ssl
-8.4	O	--without-mysqlnd-ssl
-8.4	O	--without-openssl-argon2
+8.4+	R	XSL	LIBXML	ext/xsl/config.m4:24 PHP_ADD_EXTENSION_DEP, ext/xsl/php_xsl.c:30 ZEND_MOD_REQUIRED
+8.4+	X	ZTS	ARGON2.OPENSSL	ext/openssl/config0.m4: "Not supported in ZTS mode for now"
+8.4+	D	ARGON2.OPENSSL	ossl32
+8.4+	D	ARGON2.LIBARGON2	!ossl32
+8.4+	O	--disable-ftp-ssl
+8.4+	O	--disable-mysqlnd-ssl
+8.4+	O	--disable-openssl-argon2
+8.4+	O	--enable-ftp-ssl
+8.4+	O	--enable-mysqlnd-ssl
+8.4+	O	--enable-openssl-argon2
+8.4+	O	--with-ftp-ssl
+8.4+	O	--with-mysqlnd-ssl
+8.4+	O	--without-ftp-ssl
+8.4+	O	--without-mysqlnd-ssl
+8.4+	O	--without-openssl-argon2
+8.5	I	ext	016	GEARMAN	0	--with-gearman=/usr/local	-	Gearman client and worker (gearman, PECL)	libgearman of the package gearmand or gearmand-openssl of azsupport/ports
+8.5	R	DOM	LIBXML	ext/dom/config.m4:63 PHP_ADD_EXTENSION_DEP
+8.5	R	PDO_MYSQL	PDO	ext/pdo_mysql/config.m4:86 PHP_ADD_EXTENSION_DEP, ext/pdo_mysql/pdo_mysql.c:246 ZEND_MOD_REQUIRED
+8.5	R	SOAP	LIBXML	ext/soap/config.m4:25 PHP_ADD_EXTENSION_DEP, ext/soap/soap.c:322 ZEND_MOD_REQUIRED
+8.5	R	XMLREADER	LIBXML	ext/xmlreader/config.m4:13 PHP_ADD_EXTENSION_DEP, ext/xmlreader/php_xmlreader.c:367 ZEND_MOD_REQUIRED
+8.5	R	XMLWRITER	LIBXML	ext/xmlwriter/config.m4:12 PHP_ADD_EXTENSION_DEP, ext/xmlwriter/php_xmlwriter.c:182 ZEND_MOD_REQUIRED
+8.5	O	--disable-external-uriparser
+8.5	O	--disable-gearman
+8.5	O	--enable-external-uriparser
+8.5	O	--enable-gearman
+8.5	O	--with-external-uriparser
+8.5	O	--with-gearman
+8.5	O	--without-external-uriparser
+8.5	O	--without-gearman
 EOF
 }
 # --- end of data ---
@@ -2559,8 +2573,11 @@ compose() {
     val_options top > "$tmp/vtop"
     { grep -- '^--build=' "$tmp/opts"; cat "$tmp/vtop"; grep -v -- '^--build=' "$tmp/opts"; } > "$tmp/opts.b"
     mv "$tmp/opts.b" "$tmp/opts"
-    # our base, also when the installed build lacked it
-    for o in --disable-all --enable-opcache; do grep -qx -- "$o" "$tmp/opts" || echo "$o" >> "$tmp/opts"; done
+    # our base, also when the installed build lacked it (8.5 builds OPcache in always:
+    # no --enable-opcache)
+    ob_=--enable-opcache
+    case "$branch" in 5.6|7.4|8.[0-4]) ;; *) ob_="" ;; esac
+    for o in --disable-all $ob_; do grep -qx -- "$o" "$tmp/opts" || echo "$o" >> "$tmp/opts"; done
     case "$branch" in
         7.4|8.1|8.2) grep -q -- '^--with\(out\)\{0,1\}-valgrind' "$tmp/opts" || echo --without-valgrind >> "$tmp/opts" ;;
     esac
