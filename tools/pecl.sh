@@ -12,9 +12,10 @@
 # and the size of that archive) and its files/patch-* (the patches of the extension, for
 # every build of it; files/extra-patch-* are of the port alone). The archive is checked,
 # unpacked into ext/<name> and patched; then ./buildconf --force makes configure again with
-# the extensions, and that needs autoconf (pkg install autoconf; PHP 5.6: autoconf 2.69,
-# pkg install autoconf2.69, as autoconf 2.73 makes a configure from its configure.in that
-# does not run). Without PECL options
+# the extensions, and that needs autoconf (pkg install autoconf; PHP 5.6: autoconf 2.69, the
+# package autoconf269 of the repository azsupport - autoconf2.69 of FreeBSD until it is
+# published there - as autoconf 2.73 makes a configure from its configure.in that does not
+# run). Without PECL options
 # nothing is fetched or needed: cc and make are enough, as before.
 #
 # Nothing is lost silently: an extension the options ask for that is not in the ports for
@@ -219,18 +220,25 @@ prepare() {
     stale=""
     for n in $names; do knows "$n" || stale="$stale $n"; done
     [ -n "$stale" ] || { say "configure has the PECL extensions already:$( for n in $names; do printf ' %s' "$n"; done)"; return 0; }
-    # PHP 5.6: autoconf 2.69 (FreeBSD: the package autoconf2.69, taken by DEFAULT_AUTOCONF of the
-    # autoconf wrapper and PHP_AUTOCONF of build/build2.mk); autoconf 2.73 makes a configure that
-    # stops with a syntax error, 2.71 (makedist.sh on Ubuntu) a good one
+    # PHP 5.6: autoconf 2.69 (the package autoconf269 of the repository azsupport, else autoconf2.69
+    # of FreeBSD: the same programs autoconf2.69, autoheader2.69..., taken by DEFAULT_AUTOCONF of
+    # the autoconf wrapper and PHP_AUTOCONF of build/build2.mk); autoconf 2.73 makes a configure
+    # that stops with a syntax error, 2.71 (makedist.sh on Ubuntu) a good one
     acenv=""
     if [ "$(tree_version)" = 5.6 ]; then
         if command -v autoconf2.69 > /dev/null 2>&1; then
             acenv="DEFAULT_AUTOCONF=2.69 PHP_AUTOCONF=autoconf2.69 PHP_AUTOHEADER=autoheader2.69"
+            acp="$(pkg which -q "$(command -v autoconf2.69)" 2> /dev/null)"
+            case "$acp" in
+                autoconf2.69-*) say "autoconf 2.69 of $acp of FreeBSD: autoconf269 of the repository azsupport is to take its place once it is published there (pkg install autoconf269)" ;;
+            esac
         else
             acv="$(autoconf --version 2> /dev/null | sed -n '1s/.* //p')"
             case "$acv" in
                 2.69|2.70|2.71) ;;
-                *) fail "PECL$stale: PHP 5.6 needs autoconf 2.69 to make configure again (${acv:+autoconf $acv makes one that does not run; }pkg install autoconf2.69, then run this again)" ;;
+                *) if [ -n "$(pkg rquery '%n' autoconf269 2> /dev/null)" ]; then ach="pkg install autoconf269 (the repository azsupport)"
+                   else ach="pkg install autoconf2.69 (FreeBSD: autoconf269 of the repository azsupport is not published yet)"; fi
+                   fail "PECL$stale: PHP 5.6 needs autoconf 2.69 to make configure again (${acv:+autoconf $acv makes one that does not run}): $ach, then run this again" ;;
             esac
         fi
     fi
