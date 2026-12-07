@@ -12,7 +12,9 @@
 # and the size of that archive) and its files/patch-* (the patches of the extension, for
 # every build of it; files/extra-patch-* are of the port alone). The archive is checked,
 # unpacked into ext/<name> and patched; then ./buildconf --force makes configure again with
-# the extensions, and that needs autoconf (pkg install autoconf). Without PECL options
+# the extensions, and that needs autoconf (pkg install autoconf; PHP 5.6: autoconf 2.69,
+# pkg install autoconf2.69, as autoconf 2.73 makes a configure from its configure.in that
+# does not run). Without PECL options
 # nothing is fetched or needed: cc and make are enough, as before.
 #
 # Nothing is lost silently: an extension the options ask for that is not in the ports for
@@ -217,6 +219,21 @@ prepare() {
     stale=""
     for n in $names; do knows "$n" || stale="$stale $n"; done
     [ -n "$stale" ] || { say "configure has the PECL extensions already:$( for n in $names; do printf ' %s' "$n"; done)"; return 0; }
+    # PHP 5.6: autoconf 2.69 (FreeBSD: the package autoconf2.69, taken by DEFAULT_AUTOCONF of the
+    # autoconf wrapper and PHP_AUTOCONF of build/build2.mk); autoconf 2.73 makes a configure that
+    # stops with a syntax error, 2.71 (makedist.sh on Ubuntu) a good one
+    acenv=""
+    if [ "$(tree_version)" = 5.6 ]; then
+        if command -v autoconf2.69 > /dev/null 2>&1; then
+            acenv="DEFAULT_AUTOCONF=2.69 PHP_AUTOCONF=autoconf2.69 PHP_AUTOHEADER=autoheader2.69"
+        else
+            acv="$(autoconf --version 2> /dev/null | sed -n '1s/.* //p')"
+            case "$acv" in
+                2.69|2.70|2.71) ;;
+                *) fail "PECL$stale: PHP 5.6 needs autoconf 2.69 to make configure again (${acv:+autoconf $acv makes one that does not run; }pkg install autoconf2.69, then run this again)" ;;
+            esac
+        fi
+    fi
     command -v autoconf > /dev/null 2>&1 ||
         fail "PECL$stale: ./buildconf has to make configure again with them, which needs autoconf: pkg install autoconf (then run this again)"
     say "./buildconf --force: configure again with$stale (log: $work/buildconf.log)"
@@ -224,7 +241,8 @@ prepare() {
     # it, and the files of an archive keep the time of its release: without one it is made
     rm -f "$work/configure.before"
     [ -f configure ] && mv configure "$work/configure.before"
-    if ! ./buildconf --force > "$work/buildconf.log" 2>&1; then
+    # shellcheck disable=SC2086
+    if ! env $acenv ./buildconf --force > "$work/buildconf.log" 2>&1; then
         [ -f configure ] || [ ! -f "$work/configure.before" ] || mv "$work/configure.before" configure
         tail -n 20 "$work/buildconf.log" >&2; fail "./buildconf --force failed (configure is the one of before)"
     fi

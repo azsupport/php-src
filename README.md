@@ -345,7 +345,8 @@ options of the installed PHP by [`azsupport-ports.sh`](#azsupport-portssh-the-pa
   tarball: when the installed PHP has them built in, or you add their options
   (`sh config.installed.sh --enable-redis`), `config.installed.sh` runs `pecl.sh`, which
   fetches them from [azsupport/ports](https://github.com/azsupport/ports) into `ext/` and
-  makes `configure` again with `./buildconf`: that needs autoconf (`pkg install autoconf`),
+  makes `configure` again with `./buildconf`: that needs autoconf (`pkg install autoconf`;
+  for 5.6 `pkg install autoconf2.69`: autoconf 2.73 makes a 5.6 configure that does not run),
   and the build stops with the reason when one cannot be had ([PECL extensions](#pecl-extensions)).
   Without them a C compiler and `make` are enough, as before.
 - Paste a block as it is: the commands work in both `sh` and `csh` and have no
@@ -772,7 +773,8 @@ this fork changes.
 A build of PHP with PECL extensions inside it takes them from the same ports with
 [`tools/pecl.sh`](tools/pecl.sh). Their configure options (below) make it fetch each
 archive, check its SHA-256 and size, unpack it into `ext/<name>` with the patches of the
-port and run `./buildconf --force`, which needs autoconf (`pkg install autoconf`); after
+port and run `./buildconf --force`, which needs autoconf (`pkg install autoconf`; PHP 5.6:
+`pkg install autoconf2.69`, which pecl.sh takes for it); after
 `./configure` it checks that each is built in. Nothing is lost silently: an extension that
 the ports have not for that PHP, an archive that is not fetched or has another sum, a
 patch that does not apply, an extension `./configure` did not build in, each stops the
