@@ -6,7 +6,7 @@ name: pkgsrc fetch
 # patch, any https URL; only some members of an archive if asked). The pkgsrc tree,
 # its quarterly branches and pkgsrc-wip are read from their GitHub mirrors.
 # tools/pkgsrc-fetch.sh fetches them and commits them into the branch runs of
-# azsupport/azsupport (secret RUNS_TOKEN), distro/pkgsrc/<YYYY-MM-DD>/:
+# azsupport/azsupport (secret RUNS_TOKEN), distro/pkgsrc/<YYMMDD>/:
 # pkg-vulnerabilities, files/<host>/<path> and <run id>.md (the report, also the
 # summary of the run).
 # Started by hand: Actions, "pkgsrc fetch", "Run workflow", or

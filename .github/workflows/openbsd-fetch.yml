@@ -6,7 +6,7 @@ name: OpenBSD fetch
 # openbsd/ports does not carry (the HEAD only). tools/openbsd-fetch.sh reads them
 # over anoncvs on Ubuntu (a mirror whose host key matches a fingerprint published
 # on https://www.openbsd.org/anoncvs.html) and commits them into the branch runs of
-# azsupport/azsupport (secret RUNS_TOKEN), distro/openbsd/<YYYY-MM-DD>/:
+# azsupport/azsupport (secret RUNS_TOKEN), distro/openbsd/<YYMMDD>/:
 # <branch>/<port dir>/ (the files of the directory on the branch, rlog.txt with
 # its revisions on the branch, branch.diff against the release) and <run id>.md
 # (the report, also the summary of the run).

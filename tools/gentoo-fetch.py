@@ -14,7 +14,7 @@ tree), from a full clone of gentoo/gentoo (the GitHub mirror of the tree):
   log.txt        its whole history: one block per commit (hash, date, author,
                  subject) with the files it added, changed and deleted
   recent.md      its commits after --since
-  removed/<date>_<commit>/<file>
+  removed/<YYMMDD>_<commit>/<file>
                  every file a commit deleted (ebuilds of a version, patches of
                  files/), as it was before that commit
   removed.tsv    the same as a list: date, commit, file, subject
@@ -25,7 +25,7 @@ tree), from a full clone of gentoo/gentoo (the GitHub mirror of the tree):
   patchsets.txt  each such DIST file: where it was taken from, or why it is missing
 
 and report.md for all of them (the summary of the run). With --push the tree goes
-into the branch runs of azsupport/azsupport, distro/gentoo/<YYYY-MM-DD>/ (UTC),
+into the branch runs of azsupport/azsupport, distro/gentoo/<YYMMDD>/ (UTC),
 with the report as <run id>.md there, committed and pushed with the token
 RUNS_TOKEN as tools/runs-report.sh does (a refused push is made again on the new
 tip).
@@ -301,7 +301,8 @@ def main():
         log("no directories")
         return 2
     since = a.since or (datetime.date.today() - datetime.timedelta(days=7)).isoformat()
-    day = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+    # the folder of the day: YYMMDD (UTC), as every dated name of azsupport since 07.12.2026
+    day = datetime.datetime.now(datetime.timezone.utc).strftime("%y%m%d")
     run = os.environ.get("GITHUB_RUN_ID", "0")
     os.makedirs(a.out, exist_ok=True)
 
@@ -375,7 +376,7 @@ def main():
                     size = int(header[2])
                     blob = out[pos:pos + size]
                     pos += size + 1
-                    rel = "removed/%s_%s/%s" % (date, sha[:10], safe_rel(p[len(d) + 1:]))
+                    rel = "removed/%s_%s/%s" % (date[2:].replace("-", ""), sha[:10], safe_rel(p[len(d) + 1:]))
                     write(os.path.join(base, rel), blob)
                     tsv.append("%s\t%s\t%s\t%s" % (date, sha, p[len(d) + 1:], subject))
                 else:

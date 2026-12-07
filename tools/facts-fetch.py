@@ -13,13 +13,13 @@ tools/ubuntu-cve-fetch.py pushes them); nothing is decided here: the importers o
       their tip commits only, with the date of each tag: the tagger date of an annotated tag,
       the commit date of a lightweight one) or a download listing ending in "/" (the names in
       it with their dates). --products keeps the products to those of FILE.
-      Out: distro/eol/<YYYY-MM-DD>/<run>.json ({"eol": ..., "upstream": ...}) and <run>.md.
+      Out: distro/eol/<YYMMDD>/<run>.json ({"eol": ..., "upstream": ...}) and <run>.md.
 
   freebsd-pkg [--abis "FreeBSD:15:amd64"] [--branches "latest quarterly"] [--origins FILE]
       The official package catalogs of FreeBSD (https://pkg.freebsd.org/<abi>/<branch>/
       packagesite.pkg): a line per package (name, origin, version, flatsize, the number of its
       run dependencies, their names, flavor); --origins keeps the packages of those origins.
-      Out: distro/freebsd-pkg/<YYYY-MM-DD>/<run>/<abi>-<branch>.tsv and state.txt (the sha256
+      Out: distro/freebsd-pkg/<YYMMDD>/<run>/<abi>-<branch>.tsv and state.txt (the sha256
       and the date of each catalog: the reference point).
 
   cve-dates [--cves FILE] [--ports FILE]
@@ -31,7 +31,7 @@ tools/ubuntu-cve-fetch.py pushes them); nothing is decided here: the importers o
       those naming a CVE of --cves when given); with --ports (lines "<origin> <YYYY-MM-DD>
       [<YYYY-MM-DD>]"), the commits of freebsd/freebsd-ports that changed <origin>/Makefile since
       the first day (up to the second), with their version lines (the GitHub API, GITHUB_TOKEN).
-      Out: distro/cve-dates/<YYYY-MM-DD>/<run>/ (debian-dsa.tsv, debian-dla.tsv,
+      Out: distro/cve-dates/<YYMMDD>/<run>/ (debian-dsa.tsv, debian-dla.tsv,
       debian-tracker.tsv, debian-changelog.tsv, ubuntu-usn.tsv, freebsd-commits.tsv, state.txt).
 
 Common: --out DIR (the files before the push), --report FILE (the summary of the run, for
@@ -596,7 +596,8 @@ def main():
     ap.add_argument("--push", action="store_true")
     a = ap.parse_args()
     run = os.environ.get("GITHUB_RUN_ID", "local")
-    day = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+    # the folder of the day: YYMMDD (UTC), as every dated name of azsupport since 07.12.2026
+    day = datetime.datetime.now(datetime.timezone.utc).strftime("%y%m%d")
     fn = {"eol": do_eol, "freebsd-pkg": do_freebsd_pkg, "cve-dates": do_cve_dates}[a.kind]
     rep, files, target, ok = fn(a, a.out, run, day)
     pushed = push(files, target, run) if a.push else False

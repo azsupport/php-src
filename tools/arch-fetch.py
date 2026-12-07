@@ -26,7 +26,7 @@ ARCH_GITLAB (a format with %s for the path) clones from elsewhere, for a test.
 Claude Code cannot reach), named after the URL.
 
 With --push the tree goes into the branch runs of azsupport/azsupport, under
-distro/arch/<YYYY-MM-DD>/ (UTC), committed and pushed with the token RUNS_TOKEN as
+distro/arch/<YYMMDD>/ (UTC), committed and pushed with the token RUNS_TOKEN as
 tools/runs-report.sh does; a refused push is made again on the new tip.
 
 Usage: python3 tools/arch-fetch.py --out DIR [--report FILE] [--push]
@@ -458,7 +458,8 @@ def main():
     for e in errors:
         warn(e)
 
-    day = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+    # the folder of the day: YYMMDD (UTC), as every dated name of azsupport since 07.12.2026
+    day = datetime.datetime.now(datetime.timezone.utc).strftime("%y%m%d")
     pushed = None
     if a.push and (results or got_urls):
         pushed = push(a.out, day, asked + ["%d urls" % len(got_urls)] if got_urls else asked,

@@ -13,7 +13,7 @@
 #       patches, and its log; no regex: the index only
 #   sh tools/remi-fetch.sh push <out dir>
 #       commit what a fetch wrote into the branch runs of azsupport/azsupport,
-#       distro/remi/<YYYY-MM-DD>/ (needs RUNS_TOKEN)
+#       distro/remi/<YYMMDD>/ (needs RUNS_TOKEN)
 # Environment:
 #   REMI_URL    the cgit server (default https://git.remirepo.net/cgit)
 #   RUNS_TOKEN  push: a token with Contents read and write on azsupport/azsupport
@@ -58,7 +58,8 @@ if [ "$cmd" = push ]; then
         remote="https://x-access-token:${RUNS_TOKEN}@github.com/azsupport/azsupport.git"
     fi
     hide() { sed 's#x-access-token:[^@]*@#x-access-token:***@#g'; }
-    day="$(date -u +%Y-%m-%d)"
+    # the folder of the day: YYMMDD (UTC), as every dated name of azsupport since 07.12.2026
+    day="$(date -u +%y%m%d)"
     run="${GITHUB_RUN_ID:-0}"
     r="$w/runs"
     if ! git clone -q --depth 1 --filter=blob:none --sparse --branch runs --single-branch "$remote" "$r" 2>"$w/err"; then
@@ -81,7 +82,7 @@ if [ "$cmd" = push ]; then
         done < "$src/taken.txt"
     fi
     {
-        echo "# remi-fetch — $day"
+        echo "# remi-fetch — $(date -u +%Y-%m-%d)"
         echo
         echo "- run: ${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-azsupport/php-src}/actions/runs/$run (attempt ${GITHUB_RUN_ATTEMPT:-1})"
         echo "- commit: ${GITHUB_SHA:-?} $(git log -1 --format=%s 2>/dev/null)"

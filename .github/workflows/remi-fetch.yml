@@ -7,7 +7,7 @@ name: Remi fetch
 # tools/remi-fetch.sh reads the cgit index and clones the repositories whose path
 # matches one of the regular expressions; that server is closed to the sandbox of
 # Claude Code, GitHub is not: the files go into the branch runs of the private
-# azsupport/azsupport (secret RUNS_TOKEN), distro/remi/<YYYY-MM-DD>/: index.txt,
+# azsupport/azsupport (secret RUNS_TOKEN), distro/remi/<YYMMDD>/: index.txt,
 # <repository>/<branch>/ (the specs, the patches, log.txt) and <run id>.md (the
 # report, also the summary of the run).
 # Started by hand: Actions, "Remi fetch", "Run workflow", or
