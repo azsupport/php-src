@@ -56,7 +56,7 @@
 | Несколько версий рядом | PHP 5.6, 7.4, 8.1, 8.2, 8.3, 8.4, 8.5 и 8.6: пакетами репозитория azsupport (ядро `phpXY` и по пакету на модуль или `phpXY-static`, собранный на сервере) все в `/usr/local`, с версией в именах (`bin/php84`, `sbin/php-fpm84` со своим rc.d-скриптом `php_fpm84`, `etc/php84`), или каждая в своём `/usr/local/phpXY`; у каждой свой файл модуля Apache (`libphp86.so`, …, `libphp56.so`) |
 | Скорость | пакеты [azsupport/ports](https://github.com/azsupport/ports) собирают PHP на GCC 16: с ним Zend VM держит свои регистры в глобальных регистровых переменных (у clang их нет): `Zend/bench.php` и `micro_bench.php` на 33–44% быстрее, чем с clang 19 базовой системы, у 7.4 и на 36–38% у 8.3 без OPcache (5–15% с его JIT), и через `libphp.so` mod_php — столько же (по замерам бенчмарка сборок, он хранится приватно) |
 | Скрипты | [`config-check.sh`](tools/config-check.sh) записывает опции configure того PHP, что стоит на сервере; [`azsupport-ports.sh`](tools/azsupport-ports.sh) ставит пакеты azsupport или выбирает, что войдёт в PHP, диалогами — как `make config` портов, — и собирает его пакет |
-| Пакеты | репозиторий pkg [azsupport](#пакеты-репозиторий-azsupport) для FreeBSD 15, собранный из портов FreeBSD в [azsupport/ports](https://github.com/azsupport/ports), <!--n:packages-->703 пакета<!--/n--> для x86-64-v3 и x86-64-v2: PHP этого форка так, как он в портах (ядро `phpXY`, модуль Apache `apache24-phpXY` и по пакету на модуль), nginx, `curl`, `ffmpeg`, `ImageMagick6`, `ImageMagick7`, OpenSearch и остальное (их библиотеки — пакет `azsupport`) |
+| Пакеты | репозиторий pkg [azsupport](#пакеты-репозиторий-azsupport) для FreeBSD 15, собранный из портов FreeBSD в [azsupport/ports](https://github.com/azsupport/ports), <!--n:packages-->779 пакетов<!--/n--> для x86-64-v3 и x86-64-v2: PHP этого форка так, как он в портах (ядро `phpXY`, модуль Apache `apache24-phpXY` и по пакету на модуль), nginx, `curl`, `ffmpeg`, `ImageMagick6`, `ImageMagick7`, OpenSearch и остальное (их библиотеки — пакет `azsupport`) |
 | Проверки | ежедневная [проверка апстрима](#проверка-апстрима): встроенный код, порты FreeBSD и конец поддержки PHP |
 
 Не связано с PHP Group, Remi Collet и проектом FreeBSD.
@@ -90,10 +90,10 @@ PHP, собранный на сервере из тарбола релиза: [�
 Ссылки на тарболы ведут на релизы `freebsd-<версия>-latest`.
 
 **Наши патчи против патчей Remi Collet.** Где ветка Remi и наша закрывают одно и то же, ни одна не заменяет
-другую, пока не сравнён код: остаётся лучшая, а что лучше в другой — добавляется к ней. Из <!--n:remi_compared-->55 пар<!--/n-->,
-сверенных код против кода (на <!--n:remi_day-->04.12.2026<!--/n-->), наш лучше — в <!--n:remi_ours_better-->6<!--/n-->,
+другую, пока не сравнён код: остаётся лучшая, а что лучше в другой — добавляется к ней. Из <!--n:remi_compared-->60 пар<!--/n-->,
+сверенных код против кода (на <!--n:remi_day-->07.12.2026<!--/n-->), наш лучше — в <!--n:remi_ours_better-->6<!--/n-->,
 объединены — в <!--n:remi_combined-->1<!--/n-->, лучше у Remi — в <!--n:remi_theirs-->1<!--/n-->, одинаковы или
-равноценны — <!--n:remi_same-->45<!--/n-->, к ветке неприменимы — <!--n:remi_not_needed-->2<!--/n-->.
+равноценны — <!--n:remi_same-->45<!--/n-->, к ветке неприменимы — <!--n:remi_not_needed-->5<!--/n-->.
 
 **Релиз безопасности PHP от 21.10.2026** (CVE-2026-109618, CVE-2026-109619,
 [анонс](https://www.php.net/archive/2026.php)):
