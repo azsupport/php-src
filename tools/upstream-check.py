@@ -66,7 +66,7 @@ sources of his RPMs); "arch" lines, the commits of the packaging repository of a
 Arch Linux package (gitlab.archlinux.org), the AUR by "github" lines (its GitHub
 mirror, a branch per package); "pull" lines, a pull request of an upstream on GitHub
 whose commits a port of ours carries as patches (the open pull requests of nginx in
-www/nginx-devel): its head another commit than the one taken, or the pull request
+www/nginx): its head another commit than the one taken, or the pull request
 merged or closed; "suse" lines, the entries of the .changes of a
 package of the Open Build Service (openSUSE, and the maintenance projects of SUSE
 Linux Enterprise that backport to old versions); "debian" lines, the advisories of
@@ -1360,7 +1360,7 @@ def check_github():
 def check_pulls():
     """The rows "pull <owner>/<repo> <number> <commit> <ours>" of upstream.conf: a pull
     request of an upstream on GitHub whose commits <ours> carries as patches before the
-    upstream has them (the open pull requests of nginx in www/nginx-devel), <commit> its
+    upstream has them (the open pull requests of nginx in www/nginx), <commit> its
     head when they were taken. A finding when the head is another commit (commits
     added, a rebase), and when the pull request is merged or closed."""
     findings, checked, all_read = [], set(), True
