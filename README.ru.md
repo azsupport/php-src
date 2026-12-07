@@ -345,7 +345,8 @@ PHP скриптом [`azsupport-ports.sh`](#azsupport-portssh-пакеты-и-�
   (`sh config.installed.sh --enable-redis`), `config.installed.sh` запускает `pecl.sh`, который
   качает их из [azsupport/ports](https://github.com/azsupport/ports) в `ext/` и делает
   `configure` заново через `./buildconf`: для этого нужен autoconf (`pkg install autoconf`;
-  для 5.6 — `pkg install autoconf2.69`: autoconf 2.73 делает configure 5.6, который не работает),
+  для 5.6 — `pkg install autoconf269` из репозитория azsupport, пока его там нет — `autoconf2.69`
+  FreeBSD: autoconf 2.73 делает configure 5.6, который не работает),
   и сборка останавливается с причиной, если какое-то взять не удалось ([Расширения PECL](#расширения-pecl)).
   Без них, как и раньше, хватает компилятора C и `make`.
 - Вставляйте блок как есть: команды работают и в `sh`, и в `csh`, а комментариев в них
@@ -762,7 +763,8 @@ PHP — отдельный порт в [azsupport/ports](https://github.com/azsu
 [`tools/pecl.sh`](tools/pecl.sh). По их опциям configure (ниже) он качает каждый архив,
 сверяет SHA-256 и размер, распаковывает в `ext/<имя>` с заплатками порта и запускает
 `./buildconf --force` — для этого нужен autoconf (`pkg install autoconf`; PHP 5.6 —
-`pkg install autoconf2.69`, его pecl.sh и берёт); после
+`pkg install autoconf269` из репозитория azsupport, пока его там нет — `autoconf2.69` FreeBSD,
+его pecl.sh и берёт); после
 `./configure` проверяет, что каждое встроено. Молча ничего не теряется: расширение, которого
 в портах нет для этого PHP, архив, который не скачался или с другой суммой, заплатка, которая
 не легла, расширение, которое `./configure` не включил, — каждое останавливает сборку с
