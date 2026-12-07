@@ -17,7 +17,7 @@
   - [azsupport-ports.sh: пакеты и что войдёт в PHP](#azsupport-portssh-пакеты-и-что-войдёт-в-php)
   - [Встроенный OPcache и запрет загрузки расширений](#встроенный-opcache-и-запрет-загрузки-расширений)
   - [Кто собрал PHP](#кто-собрал-php)
-  - [Встроенные расширения PECL](#встроенные-расширения-pecl)
+  - [Расширения PECL](#расширения-pecl)
   - [OpenSSL](#openssl)
   - [Встроенный curl](#встроенный-curl)
   - [Встроенная PCRE](#встроенная-pcre)
@@ -51,8 +51,8 @@
 | Зачем | Что это даёт |
 |---|---|
 | Исправления безопасности | для каждой версии PHP, которая ещё работает на сервере, — в тот же день и без ожидания портов: официальные релизы php-src для 8.2–8.6, бэкпорты Remi Collet для 5.6, 7.4 и 8.1, у которых закончилась поддержка, и наши переносы для 5.6 |
-| Тарболы релизов | каждое обновление, с уже сгенерированными `configure` и парсерами bison/re2c: на сервере нужны только компилятор C и `make` — как с тарболами с php.net |
-| Один PHP, в который встроено всё | расширения, [встроенные расширения PECL](#встроенные-расширения-pecl), [curl](#встроенный-curl) с его библиотеками, [PCRE](#встроенная-pcre), а при желании и [OPcache](#встроенный-opcache-и-запрет-загрузки-расширений), без загрузки расширений во время работы |
+| Тарболы релизов | каждое обновление, с уже сгенерированными `configure` и парсерами bison/re2c: на сервере нужны только компилятор C и `make` — как с тарболами с php.net (с [расширениями PECL](#расширения-pecl) внутри PHP — ещё autoconf) |
+| Один PHP, в который встроено всё | расширения, [расширения PECL](#расширения-pecl) (из azsupport/ports), [curl](#встроенный-curl) с его библиотеками, [PCRE](#встроенная-pcre), а при желании и [OPcache](#встроенный-opcache-и-запрет-загрузки-расширений), без загрузки расширений во время работы |
 | Несколько версий рядом | PHP 5.6, 7.4, 8.1, 8.2, 8.3, 8.4, 8.5 и 8.6: пакетами репозитория azsupport (ядро `phpXY` и по пакету на модуль или `phpXY-static`, собранный на сервере) все в `/usr/local`, с версией в именах (`bin/php84`, `sbin/php-fpm84` со своим rc.d-скриптом `php_fpm84`, `etc/php84`), или каждая в своём `/usr/local/phpXY`; у каждой свой файл модуля Apache (`libphp86.so`, …, `libphp56.so`) |
 | Скорость | пакеты [azsupport/ports](https://github.com/azsupport/ports) собирают PHP на GCC 16: с ним Zend VM держит свои регистры в глобальных регистровых переменных (у clang их нет): `Zend/bench.php` и `micro_bench.php` на 33–44% быстрее, чем с clang 19 базовой системы, у 7.4 и на 36–38% у 8.3 без OPcache (5–15% с его JIT), и через `libphp.so` mod_php — столько же (по замерам бенчмарка сборок, он хранится приватно) |
 | Скрипты | [`config-check.sh`](tools/config-check.sh) записывает опции configure того PHP, что стоит на сервере; [`azsupport-ports.sh`](tools/azsupport-ports.sh) ставит пакеты azsupport или выбирает, что войдёт в PHP, диалогами — как `make config` портов, — и собирает его пакет |
@@ -239,7 +239,7 @@ Ondřej Surý, Ubuntu, Fedora и Red Hat, openSUSE и SUSE, Gentoo, pkgsrc, Alpi
 | 5.6 | `backport-mysqlnd-free-result.patch` | bug #69899: `$stmt->close()` после `free_result()` на закрытом соединении ронял процесс |
 | 5.6 | `backport-fileinfo-libmagic.patch` | встроенный libmagic 5.17: CVE-2019-18218 и шесть исправлений file 5.30 и 5.31 для подделанных файлов |
 | 5.6 | `backport-disabled-class-properties.patch` | bug #77494: чтение свойства класса из `disable_classes` роняло процесс |
-| 5.6 | [`freebsd/pecl/ssh2-0.13.patch`](freebsd/pecl/ssh2-0.13.patch) | `ssh2.sftp://$sftp/...` с ресурсом в адресе (PHP 5.6.28 и новее) |
+| 5.6 | [`files/patch-ssh2-0.13`](https://github.com/azsupport/ports/blob/main/security/php56-ssh2/files/patch-ssh2-0.13) порта `security/php56-ssh2` azsupport/ports | `ssh2.sftp://$sftp/...` с ресурсом в адресе (PHP 5.6.28 и новее) |
 | 8.2 | `backport-separate-live-range.patch` | CVE-2024-11235: обращение к освобождённой памяти при `??=` на свойстве результата вызова (апстрим исправил только 8.3.19 и 8.4.5; в 7.4 и 8.1 Remi — с 19.11.2026) |
 | 8.1, 8.2 | `backport-fpm-scoreboard-readers.patch` | GH-13437: страница статуса php-fpm под нагрузкой, «scoreboard: failed to lock (already locked)» |
 | 8.1 | `backport-gd-font-uninitialized.patch` | GH-13082: функции gd со шрифтом `imageloadfont()` брали неинициализированное значение |
@@ -266,12 +266,11 @@ CVE-2026-109618 ветка завершает процесс на пределе
 | 1 | **Apply curated FreeBSD ports patches** | те патчи `lang/phpXY` из [коллекции портов FreeBSD](https://github.com/freebsd/freebsd-ports), которые здесь важны ([ниже](#патчи-портов-freebsd-что-применено-и-что-нет)), — файлами с описанием и строкой происхождения в [`freebsd/patches/`](freebsd/patches). Тот же коммит удаляет каталог `.github/` апстрима, чтобы собственный CI php-src не запускался в этом форке (в тарболах релизов его и так нет) |
 | 2 | **Apply build compatibility patches** | во всех ветках — имя файла модуля Apache (`libphpXY.so`), в 5.6 и 7.4 ещё и изменения, с которыми старая ветка собирается и работает на современной FreeBSD: [Патчи совместимости сборки](#патчи-совместимости-сборки) |
 | 3 | **Backport security fixes** | только пока такие есть (сейчас 5.6, 7.4, 8.1 и 8.2): [Временные бэкпорты](#временные-бэкпорты) |
-| 4 | **Bundle PECL extensions** | redis, memcached, memcache, igbinary, imagick, gmagick, swoole, OpenSwoole, excimer, mcrypt и ssh2 в `ext/`; собираются, только если включены: [Встроенные расширения PECL](#встроенные-расширения-pecl) |
-| 5 | **Bundle curl** | curl в `ext/curl/libcurl` и его библиотеки в `ext/curl/deps`, встраиваются в PHP с `--with-curl=bundled`: [Встроенный curl](#встроенный-curl) |
-| 6 | **Bundle PCRE** | новейшая PCRE2 (5.6: PCRE 8.45) вместо той, что встроена в апстриме: [Встроенная PCRE](#встроенная-pcre) |
-| 7 | **Add the build options of this fork** | встроенный OPcache и запрет загрузки расширений, выключены, пока не заданы в configure: [Встроенный OPcache и запрет загрузки расширений](#встроенный-opcache-и-запрет-загрузки-расширений) |
-| 8 | **Show the build id in the `php -v` banner** | дата сборки и коммит апстрима в `php -v` (ниже) |
-| 9 | **README: describe the freebsd/X.Y branch** | блок заметок поверх исходного README с точным коммитом апстрима (строка `Upstream-Commit:`) и списками применённых и не применённых патчей портов; в заметках релиза — те же списки |
+| 4 | **Bundle curl** | curl в `ext/curl/libcurl` и его библиотеки в `ext/curl/deps`, встраиваются в PHP с `--with-curl=bundled`: [Встроенный curl](#встроенный-curl) |
+| 5 | **Bundle PCRE** | новейшая PCRE2 (5.6: PCRE 8.45) вместо той, что встроена в апстриме: [Встроенная PCRE](#встроенная-pcre) |
+| 6 | **Add the build options of this fork** | встроенный OPcache и запрет загрузки расширений, выключены, пока не заданы в configure: [Встроенный OPcache и запрет загрузки расширений](#встроенный-opcache-и-запрет-загрузки-расширений) |
+| 7 | **Show the build id in the `php -v` banner** | дата сборки и коммит апстрима в `php -v` (ниже) |
+| 8 | **README: describe the freebsd/X.Y branch** | блок заметок поверх исходного README с точным коммитом апстрима (строка `Upstream-Commit:`) и списками применённых и не применённых патчей портов; в заметках релиза — те же списки |
 
 Id сборки:
 
@@ -341,6 +340,13 @@ Id сборки:
 `phpXY` и по пакету на модуль), или `phpXY-static`, собранный с опциями установленного
 PHP скриптом [`azsupport-ports.sh`](#azsupport-portssh-пакеты-и-что-войдёт-в-php).
 
+- Расширений PECL (redis, memcached, igbinary, imagick, swoole, …) в тарболе нет: если
+  они встроены в установленный PHP или вы добавляете их опции
+  (`sh config.installed.sh --enable-redis`), `config.installed.sh` запускает `pecl.sh`, который
+  качает их из [azsupport/ports](https://github.com/azsupport/ports) в `ext/` и делает
+  `configure` заново через `./buildconf`: для этого нужен autoconf (`pkg install autoconf`),
+  и сборка останавливается с причиной, если какое-то взять не удалось ([Расширения PECL](#расширения-pecl)).
+  Без них, как и раньше, хватает компилятора C и `make`.
 - Вставляйте блок как есть: команды работают и в `sh`, и в `csh`, а комментариев в них
   нет нарочно — интерактивный csh не считает `#` комментарием.
 - Если PHP стоит в другом месте (например, `/usr/local/php5640`), поменяйте префикс в
@@ -372,6 +378,7 @@ sha256 -c `cut -d' ' -f1 php-8.6-fbsd-latest.tar.xz.sha256` php-8.6-fbsd-latest.
 tar xf php-8.6-fbsd-latest.tar.xz
 cd /root/`tar tf php-8.6-fbsd-latest.tar.xz | head -1`
 fetch https://raw.githubusercontent.com/azsupport/php-src/master/tools/config-check.sh
+fetch https://raw.githubusercontent.com/azsupport/php-src/master/tools/pecl.sh
 sh config-check.sh /usr/local/php86
 sh config.installed.sh
 make -j`sysctl -n hw.ncpu`
@@ -389,6 +396,7 @@ sha256 -c `cut -d' ' -f1 php-8.5-fbsd-latest.tar.xz.sha256` php-8.5-fbsd-latest.
 tar xf php-8.5-fbsd-latest.tar.xz
 cd /root/`tar tf php-8.5-fbsd-latest.tar.xz | head -1`
 fetch https://raw.githubusercontent.com/azsupport/php-src/master/tools/config-check.sh
+fetch https://raw.githubusercontent.com/azsupport/php-src/master/tools/pecl.sh
 sh config-check.sh /usr/local/php85
 sh config.installed.sh
 make -j`sysctl -n hw.ncpu`
@@ -406,6 +414,7 @@ sha256 -c `cut -d' ' -f1 php-8.4-fbsd-latest.tar.xz.sha256` php-8.4-fbsd-latest.
 tar xf php-8.4-fbsd-latest.tar.xz
 cd /root/`tar tf php-8.4-fbsd-latest.tar.xz | head -1`
 fetch https://raw.githubusercontent.com/azsupport/php-src/master/tools/config-check.sh
+fetch https://raw.githubusercontent.com/azsupport/php-src/master/tools/pecl.sh
 sh config-check.sh /usr/local/php84
 sh config.installed.sh
 make -j`sysctl -n hw.ncpu`
@@ -423,6 +432,7 @@ sha256 -c `cut -d' ' -f1 php-8.3-fbsd-latest.tar.xz.sha256` php-8.3-fbsd-latest.
 tar xf php-8.3-fbsd-latest.tar.xz
 cd /root/`tar tf php-8.3-fbsd-latest.tar.xz | head -1`
 fetch https://raw.githubusercontent.com/azsupport/php-src/master/tools/config-check.sh
+fetch https://raw.githubusercontent.com/azsupport/php-src/master/tools/pecl.sh
 sh config-check.sh /usr/local/php83
 sh config.installed.sh
 make -j`sysctl -n hw.ncpu`
@@ -440,6 +450,7 @@ sha256 -c `cut -d' ' -f1 php-8.2-fbsd-latest.tar.xz.sha256` php-8.2-fbsd-latest.
 tar xf php-8.2-fbsd-latest.tar.xz
 cd /root/`tar tf php-8.2-fbsd-latest.tar.xz | head -1`
 fetch https://raw.githubusercontent.com/azsupport/php-src/master/tools/config-check.sh
+fetch https://raw.githubusercontent.com/azsupport/php-src/master/tools/pecl.sh
 sh config-check.sh /usr/local/php82
 sh config.installed.sh
 make -j`sysctl -n hw.ncpu`
@@ -457,6 +468,7 @@ sha256 -c `cut -d' ' -f1 php-8.1-fbsd-latest.tar.xz.sha256` php-8.1-fbsd-latest.
 tar xf php-8.1-fbsd-latest.tar.xz
 cd /root/`tar tf php-8.1-fbsd-latest.tar.xz | head -1`
 fetch https://raw.githubusercontent.com/azsupport/php-src/master/tools/config-check.sh
+fetch https://raw.githubusercontent.com/azsupport/php-src/master/tools/pecl.sh
 sh config-check.sh /usr/local/php81
 sh config.installed.sh
 make -j`sysctl -n hw.ncpu`
@@ -474,6 +486,7 @@ sha256 -c `cut -d' ' -f1 php-7.4-fbsd-latest.tar.xz.sha256` php-7.4-fbsd-latest.
 tar xf php-7.4-fbsd-latest.tar.xz
 cd /root/`tar tf php-7.4-fbsd-latest.tar.xz | head -1`
 fetch https://raw.githubusercontent.com/azsupport/php-src/master/tools/config-check.sh
+fetch https://raw.githubusercontent.com/azsupport/php-src/master/tools/pecl.sh
 sh config-check.sh /usr/local/php74
 sh config.installed.sh
 make -j`sysctl -n hw.ncpu`
@@ -491,6 +504,7 @@ sha256 -c `cut -d' ' -f1 php-5.6-fbsd-latest.tar.xz.sha256` php-5.6-fbsd-latest.
 tar xf php-5.6-fbsd-latest.tar.xz
 cd /root/`tar tf php-5.6-fbsd-latest.tar.xz | head -1`
 fetch https://raw.githubusercontent.com/azsupport/php-src/master/tools/config-check.sh
+fetch https://raw.githubusercontent.com/azsupport/php-src/master/tools/pecl.sh
 sh config-check.sh /usr/local/php56
 sh config.installed.sh
 make -j`sysctl -n hw.ncpu`
@@ -520,7 +534,7 @@ make install
 | Кавычки PHP 5.6 | 5.6 записывает опции с пробелами в сломанных кавычках (`'CFLAGS=-O3 '-pipe' ...''`): скрипт читает их так, как прочитал бы shell, — одной опцией |
 | Бинарник не запускается | опции берутся из `php-config --configure-options`, а он печатает их совсем без кавычек, так что `CFLAGS=-O3 -pipe ...` распадается на отдельные слова: скрипт возвращает слова после `ИМЯ=значение` в его значение |
 | PHP из пакетов | `lang/phpXY`, `phpXY-*`, модуль Apache (`mod_phpXY` FreeBSD, `apache24-phpXY` azsupport): `sh config-check.sh --pkg` (или `--pkg php74`, если пакетами стоит несколько версий PHP) пишет `config.installed.sh` для сборки в раскладке пакетов `azsupport-ports.sh` (`/usr/local`, `bin/php74`, `etc/php74`): по опции на каждый установленный пакет расширения плюс опции порта `phpXY`, `CFLAGS` и `CPUTYPE` из `/etc/make.conf`. Он перечисляет то, что не переносит (пакеты PECL, утилиты), и печатает строку `pkg set -A 0`, которая сохранит библиотеки, когда пакеты потом удалят |
-| Пакеты встроенных расширений PECL | сохраняют то, с чем были собраны, — как показывает `php --ri` PHP из пакетов: lz4 и zstd для redis (в `databases/php-redis` включены по умолчанию), SASL, сериализатор JSON и `MemcachedServer` для memcached (умолчания порта `databases/pecl-memcached`), igbinary, хуки swoole |
+| Пакеты расширений PECL | сохраняют то, с чем были собраны, — как показывает `php --ri` PHP из пакетов: lz4 и zstd для redis (в `databases/php-redis` включены по умолчанию), SASL, сериализатор JSON и `MemcachedServer` для memcached (умолчания порта `databases/pecl-memcached`), igbinary, хуки swoole |
 | Стоит модуль Apache (`mod_phpXY`, `apache24-phpXY`) | одна сборка делает только один модуль SAPI (`./configure`: «You can build only one SAPI module»), а порты собирают модуль Apache (`www/mod_phpXY`) и embed-библиотеку (опция `EMBED` у `phpXY`, `libphp7.so` в `/usr/local/lib`) отдельно: скрипт оставляет модуль Apache, опускает `--enable-embed` и говорит, линкуется ли с embed-библиотекой какой-нибудь пакет (`pkg shlib -R libphp7.so`) |
 
 Окружение одинаково для каждой сборки PHP, что бы ни было у старой:
@@ -590,7 +604,7 @@ Options, сначала идёт меню его версии.
 | Экран | Пункты |
 |---|---|
 | Опции сборки | опции `lang/phpXY` и `www/mod_phpXY`: SAPI, ZTS, отладка, IPv6, JIT OPcache, системная PCRE |
-| Расширения | расширения `phpXY-extensions` плюс встроенные расширения PECL |
+| Расширения | расширения `phpXY-extensions` плюс расширения PECL azsupport/ports (выбранные качает `tools/pecl.sh`; тогда нужен autoconf) |
 | Опции отдельных расширений | какой libcurl, legacy-провайдер OpenSSL, драйверы PDO, обработчики DBA, сессии, сериализаторы и сжатие redis и memcached, Argon2 из libargon2 или из OpenSSL 3.2 в 8.4, … (у GD их нет: во всех версиях он берёт libgd пакета libgd с её форматами, с azsupport — её статическую; текст FreeType всегда) |
 
 Расширение со своим экраном (curl, PDO, redis, …) отмечено в списке стрелкой
@@ -733,11 +747,27 @@ HTML `phpinfo()` (`feature-3-build-provider-link.patch` с 8.1). Без пере
 меняется. Пакеты [azsupport/ports](https://github.com/azsupport/ports) задают
 `aZsupport.com (https://azsupport.com)`.
 
-### Встроенные расширения PECL
+### Расширения PECL
 
-Ветки и тарболы несут эти расширения PECL в `ext/`, поэтому они встраиваются в PHP так
-же, как штатные, и не требуют ни `phpize`, ни строки `extension=`. Ничего не меняется,
-пока не задана их опция:
+В тарболах нет расширений PECL в `ext/` (с 07.12.2026): каждое расширение PECL каждой версии
+PHP — отдельный порт в [azsupport/ports](https://github.com/azsupport/ports),
+`<категория>/phpXY-<имя>` (`databases/php84-redis`, `graphics/php84-imagick7`, …), из
+архива своего выпуска на GitHub. Его `Makefile.pecl` называет версию и архив
+(`GH_ACCOUNT`, `GH_PROJECT`, `GH_TAGNAME`), `distinfo` — SHA-256 и размер архива,
+`files/patch-*` — заплатки. Новый выпуск одного меняет только его порт: пересобираются его
+пакеты, а не PHP и не остальные модули, и тарболы форка не меняются.
+
+Сборка PHP со встроенными расширениями PECL берёт их из тех же портов через
+[`tools/pecl.sh`](tools/pecl.sh). По их опциям configure (ниже) он качает каждый архив,
+сверяет SHA-256 и размер, распаковывает в `ext/<имя>` с заплатками порта и запускает
+`./buildconf --force` — для этого нужен autoconf (`pkg install autoconf`); после
+`./configure` проверяет, что каждое встроено. Молча ничего не теряется: расширение, которого
+в портах нет для этого PHP, архив, который не скачался или с другой суммой, заплатка, которая
+не легла, расширение, которое `./configure` не включил, — каждое останавливает сборку с
+причиной. `config.installed.sh` из `config-check.sh` и сборки `azsupport-ports.sh` запускают
+его сами (`pecl.sh` рядом со скриптом); вручную: `sh pecl.sh prepare <опции>`,
+`./configure <опции>`, `sh pecl.sh check <опции>`. Без опций PECL ничего не меняется:
+хватает `cc` и `make`. `sh pecl.sh list` показывает, что есть в портах для PHP дерева.
 
 | Расширение | PHP 8.6 | PHP 8.5 | PHP 8.2, 8.3, 8.4 | PHP 8.1 | PHP 7.4 | PHP 5.6 |
 |---|---|---|---|---|---|---|
@@ -747,16 +777,16 @@ HTML `phpinfo()` (`feature-3-build-provider-link.patch` с 8.1). Без пере
 | igbinary | 3.2.16 | 3.2.16 | 3.2.16 | 3.2.16 | 3.2.16 | 2.0.8 |
 | imagick | 3.8.1 | 3.8.1 | 3.8.1 | 3.8.1 | 3.8.1 | 3.8.1 |
 | gmagick | 2.0.6RC1 | 2.0.6RC1 | 2.0.6RC1 | 2.0.6RC1 | 2.0.6RC1 | 1.1.7RC3 |
-| swoole | — | 6.3.0 | 6.3.0 | 6.1.14 | 4.8.13 | — |
+| swoole | — | 6.3.1 | 6.3.1 | 6.1.14 | 4.8.13 | — |
 | OpenSwoole | — | 4.12.1 | 4.12.1 | 4.12.1 | 4.12.1 | — |
 | excimer | 1.2.8 | 1.2.8 | 1.2.8 | 1.2.8 | 1.2.8 | — |
 | mcrypt | 1.0.9 | 1.0.9 | 1.0.9 | 1.0.9 | 1.0.9 | в самом PHP 5.6 |
 | ssh2 | 1.6.0 | 1.6.0 | 1.6.0 | 1.6.0 | 1.4.1 | 0.13 |
 | gearman | 2.2.1 | 2.2.1 | 2.2.1 | 2.2.1 | 2.2.1 | 1.1.2 |
 
-В PHP 8.5 — все расширения 8.4. Ни один выпуск gmagick и OpenSwoole 4.12 не поддерживает 8.5, поэтому они перенесены здесь: gmagick — с [`freebsd/pecl/gmagick-2.0.6RC1-8.5.patch`](freebsd/pecl/gmagick-2.0.6RC1-8.5.patch) (PHP 8.5 убрал `zend_exception_get_default()`, которую вызывают все выпуски gmagick и его git master, последняя правка 10.10.2021), OpenSwoole 4.12.1 — с [`freebsd/pecl/openswoole-4.12.1-8.5.patch`](freebsd/pecl/openswoole-4.12.1-8.5.patch) (перенос 8.3 и 8.4 плюс функции завершения OpenSwoole: запись функции завершения в 8.5 не содержит `zend_fcall_info`); igbinary 3.2.16 — с исправлением порта FreeBSD ([`freebsd/pecl/igbinary-3.2.16-8.5.patch`](freebsd/pecl/igbinary-3.2.16-8.5.patch): PHP 8.5 убрал `ext/standard/php_smart_string.h`; в апстриме исправление только в 3.2.17RC1).
+В PHP 8.5 — все расширения 8.4. Ни один выпуск gmagick и OpenSwoole 4.12 не поддерживает 8.5, поэтому они перенесены здесь: gmagick — с [`patch-gmagick-2.0.6RC1-8.5`](https://github.com/azsupport/ports/blob/main/graphics/php85-gmagick/files/patch-gmagick-2.0.6RC1-8.5) (PHP 8.5 убрал `zend_exception_get_default()`, которую вызывают все выпуски gmagick и его git master, последняя правка 10.10.2021), OpenSwoole 4.12.1 — с [`patch-openswoole-4.12.1-8.5`](https://github.com/azsupport/ports/blob/main/devel/php85-openswoole/files/patch-openswoole-4.12.1-8.5) (перенос 8.3 и 8.4 плюс функции завершения OpenSwoole: запись функции завершения в 8.5 не содержит `zend_fcall_info`); igbinary 3.2.16 — с исправлением порта FreeBSD ([`patch-igbinary-3.2.16-8.5`](https://github.com/azsupport/ports/blob/main/converters/php85-igbinary/files/patch-igbinary-3.2.16-8.5): PHP 8.5 убрал `ext/standard/php_smart_string.h`; в апстриме исправление только в 3.2.17RC1).
 
-В PHP 8.6 — расширения 8.5, кроме swoole и OpenSwoole: swoole 6.3.0, как и его git master, останавливается с «require PHP version 8.5 or earlier», а OpenSwoole 4.12.1 здесь на 8.6 пока не перенесён. Как выпущены, с 8.6 собираются только memcache 8.6, excimer 1.2.8 и ssh2 1.6.0; остальные берут `freebsd/pecl/<имя>-<версия>-8.6.patch`, только для 8.6: исправления под 8.6 из их git-репозиториев, пока ни в одном выпуске (redis [`redis-6.3.0-8.6.patch`](freebsd/pecl/redis-6.3.0-8.6.patch): session.save_path как `zend_string` и определения псевдонимов, которые 8.6 убрал; memcached [`memcached-3.4.0-8.6.patch`](freebsd/pecl/memcached-3.4.0-8.6.patch); imagick [`imagick-3.8.1-8.6.patch`](freebsd/pecl/imagick-3.8.1-8.6.patch); igbinary [`igbinary-3.2.16-8.6.patch`](freebsd/pecl/igbinary-3.2.16-8.6.patch); mcrypt [`mcrypt-1.0.9-8.6.patch`](freebsd/pecl/mcrypt-1.0.9-8.6.patch): операция seek фильтров потоков 8.6; gearman [`gearman-2.2.1-8.6.patch`](freebsd/pecl/gearman-2.2.1-8.6.patch)), и наш для gmagick ([`gmagick-2.0.6RC1-8.6.patch`](freebsd/pecl/gmagick-2.0.6RC1-8.6.patch): заплатка 8.5 плюс `offsetof()` вместо `XtOffsetOf()`, который 8.6 убрал).
+В PHP 8.6 — расширения 8.5, кроме swoole и OpenSwoole: swoole 6.3.1, как и его git master, останавливается с «require PHP version 8.5 or earlier», а OpenSwoole 4.12.1 здесь на 8.6 пока не перенесён. Как выпущены, с 8.6 собираются только memcache 8.6, excimer 1.2.8 и ssh2 1.6.0; остальные берут заплатку только для 8.6 в своём порту `<категория>/php86-<имя>`: исправления под 8.6 из их git-репозиториев, пока ни в одном выпуске (redis: session.save_path как `zend_string` и определения псевдонимов, которые 8.6 убрал; memcached; imagick; igbinary; mcrypt: операция seek фильтров потоков 8.6; gearman), и наша для gmagick (заплатка 8.5 плюс `offsetof()` вместо `XtOffsetOf()`, который 8.6 убрал).
 
 Как их включить:
 
@@ -782,10 +812,10 @@ HTML `phpinfo()` (`feature-3-build-provider-link.patch` с 8.1). Без пере
 | gmagick 2.0.6RC1, и 1.1.7RC3 для 5.6 | у gmagick стабильного релиза нет вовсе: 2.0.6RC1 (бета, 2021) плюс два более поздних коммита его git master с исправлениями для PHP 8.1 |
 | OpenSwoole везде 4.12.1 | линия 4.x, на которой работают серверы (ниже) |
 
-Исходники берутся из git-репозиториев апстрима на коммите тега релиза (у gmagick, где
-тегов нет, — на коммите релиза), закреплённом в [`freebsd/pecl.conf`](freebsd/pecl.conf);
-исправления, с которыми они собираются внутри php-src с clang 19, — в
-[`freebsd/pecl/`](freebsd/pecl). Расширениям нужен `--enable-session` (обработчики
+Архивы — архивы GitHub тегов выпусков git-репозиториев апстрима (у gmagick, где тегов
+нет, у gearman 1.1.2 и memcache 3.0.8 — коммит выпуска), тот же код, что форк встраивал в
+`ext/` до 07.12.2026; исправления, с которыми они собираются clang 19 и внутри php-src, и
+модулем, — `files/patch-*` их портов. Расширениям нужен `--enable-session` (обработчики
 сессий); в 5.6 и 7.4 redis нужен ещё `--enable-json`, а в 5.6 — `--enable-hash`.
 
 Две пары можно собрать только по одному из пары, и configure останавливается, если
@@ -809,7 +839,7 @@ OpenSwoole 22 и новее изменили API (пространство им�
 | 8.4 | `zend_str_tolower()` вместо `php_strtolower()` (её нет в 8.4) |
 | 8.4 | `exit()` в корутине или сервере по-прежнему бросает `Swoole\ExitException` (в 8.4 exit стал функцией) |
 | 8.4 | встроенная библиотека PHP явно объявляет свои nullable-параметры (уведомления об устаревании в PHP 8.4) |
-| 8.5 | функции завершения OpenSwoole регистрируются с `zend_fcall_info_cache`, который заполняет `zend_is_callable_ex()`, как это делает `register_shutdown_function()` (запись функции завершения в 8.5 не содержит `zend_fcall_info`): [`openswoole-4.12.1-8.5.patch`](freebsd/pecl/openswoole-4.12.1-8.5.patch) |
+| 8.5 | функции завершения OpenSwoole регистрируются с `zend_fcall_info_cache`, который заполняет `zend_is_callable_ex()`, как это делает `register_shutdown_function()` (запись функции завершения в 8.5 не содержит `zend_fcall_info`): [`patch-openswoole-4.12.1-8.5`](https://github.com/azsupport/ports/blob/main/devel/php85-openswoole/files/patch-openswoole-4.12.1-8.5) |
 
 Что ещё меняют патчи:
 
@@ -832,11 +862,11 @@ igbinary как сериализатор (`--enable-memcached-igbinary`, `--enab
 
 | Способ | Что делать |
 |---|---|
-| Вручную | допишите опции после `sh config.installed.sh`, например `sh config.installed.sh --enable-redis --enable-memcache`, и уберите из `php.ini` строки `extension=redis.so` старых отдельных модулей |
-| Скрипт | `config-check.sh` сам не добавляет их в `config.installed.sh`: для отдельных модулей установленного PHP, которые есть в дереве, он в конце печатает готовую к копированию полную команду — `sh config.installed.sh` с их опциями. Опции несут то, с чем модули были собраны (`php --ri`: сериализатор igbinary, lzf/zstd/lz4, SASL, curl у swoole, c-ares, pgsql), плюс `--enable-json`, `--enable-hash` или `--enable-session`, если в установленной сборке нет того, что им нужно; отчёт перечисляет строки `extension=` (файл и строку), которые надо убрать после `make install` |
+| Вручную | допишите опции после `sh config.installed.sh`, например `sh config.installed.sh --enable-redis --enable-memcache` (он запустит `pecl.sh`: нужен autoconf), и уберите из `php.ini` строки `extension=redis.so` старых отдельных модулей |
+| Скрипт | `config-check.sh` сам не добавляет их в `config.installed.sh`: для отдельных модулей установленного PHP, которые есть в портах для его версии, он в конце печатает готовую к копированию полную команду — `sh config.installed.sh` с их опциями. Опции несут то, с чем модули были собраны (`php --ri`: сериализатор igbinary, lzf/zstd/lz4, SASL, curl у swoole, c-ares, pgsql), плюс `--enable-json`, `--enable-hash` или `--enable-session`, если в установленной сборке нет того, что им нужно; отчёт перечисляет строки `extension=` (файл и строку), которые надо убрать после `make install` |
 | Пакеты | `config-check.sh --pkg` превращает установленные пакеты портов расширений PECL в опции, как и прочие пакеты расширений |
 
-Новые релизы этих расширений находит ежедневная [проверка апстрима](#проверка-апстрима).
+Новые релизы этих расширений находит ежедневная [проверка апстрима](#проверка-апстрима) — по `Makefile.pecl` их портов.
 
 ### OpenSSL
 
@@ -1160,7 +1190,7 @@ push.
 
 | Что ищет | Чего |
 |---|---|
-| Новые релизы | встроенных расширений PECL (теги репозиториев и PECL, сверяя с версиями PHP, которые поддерживает каждый релиз), curl, библиотек curl, PCRE2, библиотек `azsupport`, FFmpeg, ImageMagick 6 и 7 (теги репозиториев или каталог релизов) |
+| Новые релизы | расширений PECL (`Makefile.pecl` их портов в azsupport/ports; теги репозиториев и PECL, сверяя с версиями PHP, которые поддерживает каждый релиз), curl, библиотек curl, PCRE2, библиотек `azsupport`, FFmpeg, ImageMagick 6 и 7 (теги репозиториев или каталог релизов) |
 | Коммиты портов FreeBSD, которые меняют патчи или сборку | их портов, `lang/php8x` и портов из файлов azsupport, FFmpeg и ImageMagick в azsupport/ports (после их коммита портов) |
 | Порт, в котором теперь есть версия строки `take` | библиотек и программ azsupport: строку можно убрать |
 | Файлы релизов в distinfo порта, которых нет в бандле | портов curl и его библиотек (не пока бандл впереди порта) |

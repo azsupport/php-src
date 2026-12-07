@@ -71,11 +71,19 @@
 # A build against OpenSSL 3 gets --with-openssl-legacy-provider when the installed
 # PHP can do RC4, and always for PHP 5.6 and 7.4, so that RC4, Blowfish, DES and the
 # like keep working; the report says so.
-# Shared PECL modules that the source tree bundles (redis, memcached, memcache,
-# imagick, gmagick, igbinary, swoole, openswoole, excimer, mcrypt, ssh2) are not added to
-# the script: the report ends with the command that builds them in, with the
-# features they were built with (php --ri), and lists the extension= lines to
-# remove after make install.
+# Shared PECL modules of the installed PHP (redis, memcached, memcache, imagick,
+# gmagick, igbinary, swoole, openswoole, excimer, mcrypt, ssh2) are not added to the
+# script: the report ends with the command that builds them in, with the features
+# they were built with (php --ri), and lists the extension= lines to remove after
+# make install.
+# The PECL extensions are not in the release tarballs: they are ports of their own in
+# azsupport/ports. The script runs tools/pecl.sh (written next to it: copied from
+# beside this script, else fetched from the fork) when its options or its arguments
+# turn on a PECL extension: before ./configure it fetches each from the archive its
+# port names, checks its SHA-256, applies the patches of the port into ext/<name> and
+# runs ./buildconf --force (autoconf needed then: pkg install autoconf); after
+# ./configure it checks that each is built in, and stops with the reason when one is
+# not. Without PECL options nothing more is needed than cc and make.
 # The static libraries PHP is built against are those of the static tree of the
 # package azsupport, /usr/local/azsupport/static (static/bin/pkg-config, the list of
 # versions at the root: /usr/local/azsupport/share/doc/azsupport/VERSIONS); the
@@ -89,6 +97,33 @@
 
 set -u
 out="${OUT:-./config.installed.sh}"
+
+pecl_lines() {   # the lines of a configure script around ./configure for the PECL extensions (pecl.sh)
+    case "$1" in
+    pre)
+        echo "# The PECL extensions are not in the tarball: with their options (here or as arguments)"
+        echo "# pecl.sh, next to this script, fetches them from azsupport/ports into ext/ and runs"
+        echo "# ./buildconf (autoconf needed then), and checks after ./configure that they are built in."
+        printf '%s\n' "if printf '%s\\n' \"\$@\" | cat \"\$0\" - | grep -q -E \"$pecl_re\"; then sh \"\$(dirname \"\$0\")/pecl.sh\" prepare \"\$0\" \"\$@\" || exit 1; fi" ;;
+    post)
+        echo '[ $? = 0 ] || exit 1'
+        printf '%s\n' "if printf '%s\\n' \"\$@\" | cat \"\$0\" - | grep -q -E \"$pecl_re\"; then sh \"\$(dirname \"\$0\")/pecl.sh\" check \"\$0\" \"\$@\" || exit 1; fi" ;;
+    esac
+}
+# the options of the PECL extensions, as the lines of a configure script or arguments
+pecl_re="^'?--(enable-(redis|memcached|memcache|igbinary|swoole|openswoole|excimer)|with-(imagick|gmagick|mcrypt|ssh2|gearman))(=|'| |\\\$)"
+# pecl.sh next to the script <dir>: that beside this script, else that of the fork
+pecl_helper() {
+    [ -f "$1/pecl.sh" ] && return 0
+    _d="$(cd "$(dirname "$0")" 2>/dev/null && pwd)"
+    if [ -f "$_d/pecl.sh" ]; then cp "$_d/pecl.sh" "$1/pecl.sh" && return 0; fi
+    _u="https://raw.githubusercontent.com/azsupport/php-src/master/tools/pecl.sh"
+    if command -v fetch > /dev/null 2>&1; then fetch -q -o "$1/pecl.sh" "$_u" 2> /dev/null && return 0
+    else curl -fsSL -o "$1/pecl.sh" "$_u" 2> /dev/null && return 0; fi
+    rm -f "$1/pecl.sh"
+    echo "config-check: no pecl.sh next to $1 (not beside this script, $_u not fetched): a script with PECL options stops until it is there" >&2
+    return 1
+}
 mk_conf="${MAKE_CONF:-/etc/make.conf}"
 
 # The static libraries PHP is built against: those of /usr/local/azsupport/static, the
@@ -373,7 +408,26 @@ zsig_opts() {
 # the shared modules of a hand build, and for the phpXY-pecl-* packages (--pkg).
 # $1: the PHP binary that loads the installed module, $2: the module. Prints the
 # options; what is not carried over goes to $tmp/pecl_note.
-knows() { grep -q -e "\[$2\]" -e "($2," "ext/$1/config.m4" 2>/dev/null; }
+# knows <extension> <option>: the config.m4 of the extension in this tree has the option. A
+# PECL extension is not in the tarball: in a PHP source tree pecl.sh fetches it into ext/
+# first (once; from azsupport/ports, as the script will); when it cannot, the option is
+# carried over unchecked, and the report says so
+knows() {
+    if [ ! -f "ext/$1/config.m4" ] && [ ! -f "ext/$1/config9.m4" ] && [ -f main/php_version.h ] &&
+        [ ! -f "$tmp/pecl_fetch_$1" ]; then
+        if pecl_helper "$(pwd)" > "$tmp/pecl_fetch_$1" 2>&1; then
+            PECL_WORK="$tmp/pecl" sh ./pecl.sh fetch "$1" >> "$tmp/pecl_fetch_$1" 2>&1 ||
+                echo "$1: not fetched from azsupport/ports ($(tail -n 1 "$tmp/pecl_fetch_$1")): the options of its features are carried over unchecked" >> "$tmp/pecl_note"
+        else
+            echo "$1: no pecl.sh to fetch it with: the options of its features are carried over unchecked" >> "$tmp/pecl_note"
+        fi
+    fi
+    if [ -f "ext/$1/config.m4" ] || [ -f "ext/$1/config9.m4" ]; then
+        cat "ext/$1"/config*.m4 2>/dev/null | grep -q -e "\[$2\]" -e "($2,"
+    else
+        return 0
+    fi
+}
 ri_row() { sed -n "s/^$2 => //p" "$tmp/ri_$1" | head -n 1; }
 pecl_feature_opts() {
     : > "$tmp/ri_$2"
@@ -733,6 +787,7 @@ pecl-openswoole | pecl-excimer | pecl-gmagick | pecl-mcrypt | pecl-ssh2)
         echo "# Written by config-check.sh --pkg on $(date '+%d.%m.%Y %H:%M'): a hand build that replaces"
         echo "# the packages $want $pkgver${modphp:+, $modphp} and $n_ext extension packages; flags: $cflags (-march of $mk_conf)."
         echo "# Run from inside the new PHP source tree: sh $out"
+        pecl_lines pre
         echo
         printf "CFLAGS='%s' \\\\\n" "$cflags"
         printf "CXXFLAGS='%s' \\\\\n" "$cxxflags"
@@ -741,8 +796,10 @@ pecl-openswoole | pecl-excimer | pecl-gmagick | pecl-mcrypt | pecl-ssh2)
         echo "'./configure' \\"
         sed "s/'/'\\\\''/g; s/^/'/; s/\$/' \\\\/" "$tmp/opts"
         echo '"$@"'
+        pecl_lines post
     } > "$out" || { echo "config-check: cannot write $out" >&2; exit 2; }
     chmod +x "$out" 2>/dev/null || true
+    pecl_helper "$out_dir" || true
 
     # Report.
     printf 'packages:   %s %s%s, %s extension packages\n' "$want" "$pkgver" "${modphp:+, $modphp}" "$n_ext"
@@ -1098,19 +1155,22 @@ out="$out_dir/$out_name"
     [ -n "$zsig_note" ] && echo "# zend signals: $zsig_note."
     [ -n "$deps_note" ] && echo "# libraries: $deps_note."
     echo "# Run from inside the new PHP source tree: sh $out"
+    pecl_lines pre
     echo
     sed 's/$/ \\/' "$tmp/env"
     echo "'./configure' \\"
     sed "s/'/'\\\\''/g; s/^/'/; s/\$/' \\\\/" "$tmp/installed_order"
     echo '"$@"'
+    pecl_lines post
 } > "$out" || { echo "config-check: cannot write $out" >&2; exit 2; }
 chmod +x "$out" 2>/dev/null || true
+pecl_helper "$out_dir" || true
 
-# Shared PECL modules of the installed PHP that this source tree bundles in ext/:
-# they are not built in on their own; the report ends with the command that builds
-# them in (the script plus their options), ready to copy. The features a module was
-# built with ("php --ri": serializers, compression, swoole's hooks) are carried over
-# where the bundled version has an option for them (its config.m4).
+# Shared PECL modules of the installed PHP that azsupport/ports has for this version
+# (pecl_has): they are not built in on their own; the report ends with the command that
+# builds them in (the script plus their options; pecl.sh fetches them into ext/), ready to
+# copy. The features a module was built with ("php --ri": serializers, compression,
+# swoole's hooks) are carried over where the version of the ports has an option for them.
 # A binary that does not run has no "php -m" and no "php --ini": its php.ini files
 # are looked for (ini_candidates) and its shared modules are those their extension=
 # lines load.
@@ -1181,6 +1241,16 @@ fi
 : > "$tmp/pecl_opts"
 : > "$tmp/pecl_names"
 : > "$tmp/ini_lines"
+# pecl_has <name>: azsupport/ports has a port of the PECL extension for this version of
+# PHP (sh pecl.sh list X.Y): 5.6 has no swoole, openswoole and excimer (its mcrypt is that
+# of PHP itself), 8.6 no swoole and openswoole
+pecl_has() {
+    case "${ver:-}" in
+        5.6*) case "$1" in swoole | openswoole | excimer) return 1 ;; esac ;;
+        8.6*) case "$1" in swoole | openswoole) return 1 ;; esac ;;
+    esac
+    return 0
+}
 for m in igbinary redis memcached memcache imagick gmagick swoole openswoole excimer mcrypt ssh2; do
     grep -qx "$m" "$tmp/modules" || continue
     grep -q -e "--enable-$m\$" -e "--enable-$m=" -e "--with-$m" "$tmp/installed" && continue
@@ -1189,8 +1259,8 @@ for m in igbinary redis memcached memcache imagick gmagick swoole openswoole exc
             echo "run config-check.sh from inside the new PHP source tree to get the options for $m and the other shared PECL modules" >> "$tmp/pecl_note"
         continue
     fi
-    if [ ! -f "ext/$m/config.m4" ] && [ ! -f "ext/$m/config9.m4" ]; then
-        echo "$m is not bundled for PHP ${ver:-?}: keep its extension= line" >> "$tmp/pecl_note"
+    if ! pecl_has "$m"; then
+        echo "$m: azsupport/ports has no port of it for PHP ${ver:-?} (sh pecl.sh list): keep its extension= line" >> "$tmp/pecl_note"
         continue
     fi
     o="$(pecl_feature_opts "$php" "$m")"
@@ -1242,7 +1312,8 @@ if [ -s "$tmp/pecl_hint" ] || [ -s "$tmp/pecl_note" ]; then
     echo
     echo "shared PECL modules (extension=... in php.ini):"
     if [ -s "$tmp/pecl_hint" ]; then
-        echo "  bundled in this tree, built in only with their options (the command is at the end):"
+        echo "  of azsupport/ports, built in with their options (the command is at the end; pecl.sh fetches"
+        echo "  them into ext/ and runs ./buildconf, which needs autoconf: pkg install autoconf):"
         sed 's/^/  /' "$tmp/pecl_hint"
     fi
     if [ -s "$tmp/ini_lines" ]; then
@@ -1270,7 +1341,8 @@ else
 fi
 echo "written: $out"
 if [ -n "$pecl_line" ]; then
-    echo "next, from inside the new source tree, with the shared PECL modules built in:"
+    echo "next, from inside the new source tree, with the shared PECL modules built in (pecl.sh"
+    echo "fetches them from azsupport/ports; autoconf needed: pkg install autoconf):"
     echo
     echo "sh $out $pecl_line"
     echo

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """upstream-check.py - what the upstreams of this fork published since we looked.
 
-Releases. For every extension in freebsd/pecl.conf: the release tags of its
-repository and its PECL releases; for curl (freebsd/curl.conf) the tags of
+Releases. For every PECL extension of azsupport/ports (the Makefile.pecl of its main port
+for each version of PHP, <category>/phpXY-<name>; --ports: until 07.12.2026 the fork bundled
+them into ext/ by freebsd/pecl.conf): the release tags of its repository and its PECL releases; for curl (freebsd/curl.conf) the tags of
 github.com/curl/curl; for the libraries of the bundled curl
 (freebsd/curl-deps.conf) the tags of their repositories; for PCRE2
 (freebsd/pcre.conf) the tags of github.com/PCRE2Project/pcre2 (PCRE 8.45 of 5.6
@@ -91,7 +92,7 @@ of the checks (a closed source leaves the issues of the others alone).
 
 What a PHP waits for (aZ, 07.12.2026: PHP 8.6 is published without the ionCube Loader,
 swoole and OpenSwoole, and each comes when upstream has a release for 8.6). "support" rows, an extension of
-freebsd/pecl.conf and a PHP that does not bundle it: an issue when the newest final
+the PECL ports and a PHP that has no port of it: an issue when the newest final
 release of the extension, of any line, is for that PHP: its package.xml or composer.json
 gives a range with an upper bound that reaches it, or, with no upper bound, the CI of
 its repository at the tag tests that PHP (.github/workflows). "archive" rows, an archive
@@ -112,7 +113,7 @@ PHP-X.Y-security-backports branch to switch to.
 
 Every finding is one issue with the labels "upstream" and "release", "ports" or "eol",
 marked in its body, so the next runs update that issue instead of opening
-another one. An open issue whose finding is gone (pecl.conf has the version,
+another one. An open issue whose finding is gone (the PECL port has the version,
 the reviewed revision moved on) is closed; a closed one stays closed, so
 closing an issue is how to say "not wanted". Nothing is applied.
 
@@ -135,6 +136,7 @@ Usage: python3 tools/upstream-check.py [--dry-run] [--repo OWNER/NAME]
 import argparse
 import datetime
 import email.utils
+import glob
 import hashlib
 import io
 import json
@@ -216,6 +218,34 @@ def conf(name):
         lines += re.split(r"[\n;]", os.environ["UPSTREAM_EXTRA_ROWS"])
     rows = (line.split("#", 1)[0].split() for line in lines)
     return [r for r in rows if r]
+
+
+def pecl_ports():
+    """The PECL extensions of azsupport/ports (PORTS_DIR): the main port of an extension for a
+    version of PHP, <category>/phpXY-<name> with Makefile.pecl (its first lines name=value:
+    AZSUPPORT_PECL_NAME, DISTVERSION, GH_ACCOUNT, GH_PROJECT, GH_TAGNAME), as rows
+    (X.Y, name, version, url, tag or commit, origin). None there (a checkout of the ports
+    before the PECL ports): no rows, and the checks leave their issues as they are."""
+    rows = []
+    for mk in sorted(glob.glob(os.path.join(PORTS_DIR, "*", "php[0-9][0-9]-*", "Makefile.pecl"))):
+        vals = {}
+        with open(mk) as f:
+            for line in f:
+                m = re.match(r"^([A-Z_]+)=\s*(\S+)\s*$", line)
+                if m and m.group(1) not in vals:
+                    vals[m.group(1)] = m.group(2)
+        d = os.path.dirname(mk)
+        origin = os.path.relpath(d, PORTS_DIR)
+        m = re.match(r"^php(\d)(\d)-", os.path.basename(d))
+        need = ("AZSUPPORT_PECL_NAME", "DISTVERSION", "GH_ACCOUNT", "GH_PROJECT", "GH_TAGNAME")
+        if not m or not all(k in vals for k in need):
+            warn("%s: no %s in its Makefile.pecl" % (origin, ", ".join(k for k in need if k not in vals)))
+            continue
+        rows.append(("%s.%s" % (m.group(1), m.group(2)), vals["AZSUPPORT_PECL_NAME"], vals["DISTVERSION"],
+                     "https://github.com/%s/%s" % (vals["GH_ACCOUNT"], vals["GH_PROJECT"]), vals["GH_TAGNAME"], origin))
+    if not rows:
+        warn("no PECL port (*/phpXY-*/Makefile.pecl) in %s: the PECL extensions are not checked" % PORTS_DIR)
+    return rows
 
 
 def security_ids(text):
@@ -644,7 +674,8 @@ class Upstream:
         return self.ranges[v]
 
     def tag_commit(self, v):
-        """(tag, commit) of release v; the commit is what pecl.conf wants."""
+        """(tag, commit) of release v; GH_TAGNAME of the Makefile.pecl of the port takes the tag, the
+        commit where the release has no tag."""
         tag = self.tags.get(v)
         if not tag:
             return None, None
@@ -722,7 +753,7 @@ def newest_fitting(up, target, cur, pin):
 
 def check_releases(workdir, pins):
     rows = {}
-    for target, name, version, url, _commit in conf("pecl.conf"):
+    for target, name, version, url, _tag, _origin in pecl_ports():
         rows.setdefault(name, []).append((target, version, url))
     if os.path.exists(os.path.join(ROOT, "freebsd", "curl.conf")):
         for target, version, _url, _sha in conf("curl.conf"):
@@ -858,15 +889,18 @@ def release_finding(up, v, hits, pin):
         }
     lines += [
         "",
-        "To take it: in `freebsd/pecl.conf` set version `%s` and commit `%s` for %s, carry over "
-        "`freebsd/pecl/%s-<old version>.patch` if there is one, then run the build test. "
-        "Not wanted (a series we stay on, a PHP we leave behind): close this issue, "
-        "the check does not reopen it." % (v, commit or "<the tag's commit>", targets, up.name),
+        "To take it: in the PECL ports of azsupport/ports for %s (`<category>/phpXY-%s/Makefile.pecl`) "
+        "set DISTVERSION `%s` and GH_TAGNAME (the tag, or the commit `%s` where the release has no tag), "
+        "make distinfo again (`make makesum`, or the workflow distinfo.yml there), carry over the patches of "
+        "`files/` if they are still needed, then build them; only these ports build again (the builds of PHP "
+        "with %s inside it take the same by `tools/pecl.sh`). Not wanted (a series we stay on, a PHP we leave "
+        "behind): close this issue, the check does not reopen it." % (
+            targets, up.name, v, commit or "<the tag's commit>", up.name),
     ]
     return {
         "key": "release:%s:%s" % (up.name, v),
         "kind": "release",
-        "title": "%s %s is out (bundled: %s for %s)" % (up.name, v, ", ".join(current), targets),
+        "title": "%s %s is out (ours: %s for %s)" % (up.name, v, ", ".join(current), targets),
         "body": "\n".join(lines),
     }
 
@@ -991,8 +1025,10 @@ GIT_LOCAL_ENV = dict(GIT_ENV, GIT_NO_LAZY_FETCH="1")
 
 def ours(what):
     """What of ours a row of upstream.conf is for (its last column): a port of
-    azsupport/ports, a library of azsupport ("azsupport/azsupport:<library>") or a branch of this fork
-    ("freebsd/<version>")."""
+    azsupport/ports, a library of azsupport ("azsupport/azsupport:<library>"), the PECL ports ("pecl")
+    or a branch of this fork ("freebsd/<version>")."""
+    if what == "pecl":
+        return "the PECL ports of azsupport/ports (`<category>/phpXY-<name>`)"
     if what.startswith("freebsd/"):
         return "`%s` of this fork" % what
     if what.startswith("azsupport/azsupport:"):
@@ -2688,12 +2724,12 @@ def ci_tests(up, v, php):
 
 
 def check_support(workdir):
-    """support rows: "support <extension> <php> <ours>", an extension of freebsd/pecl.conf
-    that PHP <php> does not bundle because none of its releases was for it: an issue when
+    """support rows: "support <extension> <php> <ours>", a PECL extension of azsupport/ports
+    that has no port for PHP <php> because none of its releases was for it: an issue when
     the newest final release of any line is (module docstring)."""
     findings, checked = [], set()
     urls, bundled, versions = {}, set(), {}
-    for target, name, version, url, _commit in conf("pecl.conf"):
+    for target, name, version, url, _tag, _origin in pecl_ports():
         urls.setdefault(name, url)
         bundled.add((target, name))
         versions.setdefault(name, set()).add(version)
@@ -2706,10 +2742,10 @@ def check_support(workdir):
             continue
         name, php, ours = row[1], row[2], row[3]
         if name not in urls:
-            warn("support %s %s: no %s in freebsd/pecl.conf" % (name, php, name))
+            warn("support %s %s: no PECL port of %s in azsupport/ports" % (name, php, name))
             continue
         if (php, name) in bundled:
-            warn("support %s %s: freebsd/pecl.conf bundles it for %s: the row can go" % (name, php, php))
+            warn("support %s %s: azsupport/ports has a port of it for %s: the row can go" % (name, php, php))
             continue
         up = Upstream(name, urls[name], workdir)
         if not up.sources:
@@ -2737,8 +2773,8 @@ def check_support(workdir):
         lines = [
             "**%s %s** is for PHP %s (%s): %s." % (name, v, php, link, why),
             "",
-            "`freebsd/pecl.conf` bundles %s %s for the other versions of PHP, none for %s: it waits for an "
-            "upstream release for %s, not ported here before upstream (aZ, 07.12.2026)." % (
+            "azsupport/ports has %s %s for the other versions of PHP (its PECL ports), none for %s: it waits for "
+            "an upstream release for %s, not ported here before upstream (aZ, 07.12.2026)." % (
                 name, ", ".join(current) or "?", php, php),
         ]
         if pin and not (v == pin or v.startswith(pin + ".")):
@@ -2746,10 +2782,10 @@ def check_support(workdir):
                           "pin, aZ's decision." % (pin, name)]
         lines += [
             "",
-            "To take it: in `freebsd/pecl.conf` a row `%s %s %s <url> <commit>` (and `freebsd/pecl/` if it needs "
-            "a fix), the build test, the port `phpXY-%s` of azsupport/ports; then the row `support %s %s` of "
+            "To take it: the port `<category>/php%s-%s` of azsupport/ports (Makefile.pecl with DISTVERSION `%s`, "
+            "distinfo, files/ if it needs a fix), its build; then the row `support %s %s` of "
             "`freebsd/upstream.conf` goes. Not wanted: close this issue, the check does not reopen it." % (
-                php, name, v, name, name, php),
+                php.replace(".", ""), name, v, name, php),
         ]
         findings.append({"key": "support:%s:%s" % (name, php), "kind": "release",
                          "title": "%s %s is for PHP %s (bundled %s, not for %s)" % (
@@ -2925,8 +2961,8 @@ class Issues:
             if not any(key.startswith(prefix) for prefix in checked):
                 continue  # its source could not be checked this time: leave it
             if self.api("POST", "issues/%d/comments" % issue["number"],
-                        {"body": "The check finds nothing for this any more: freebsd/pecl.conf or the "
-                                 "reviewed revision has moved on, or a newer release has its own issue."}) and \
+                        {"body": "The check finds nothing for this any more: the PECL ports, a conf file or "
+                                 "the reviewed revision has moved on, or a newer release has its own issue."}) and \
                     self.api("PATCH", "issues/%d" % issue["number"], {"state": "closed", "state_reason": "completed"}):
                 print("closed #%d: %s" % (issue["number"], issue["title"]))
         return self.failed
@@ -2934,7 +2970,7 @@ class Issues:
 
 def main():
     global PORTS_DIR
-    ap = argparse.ArgumentParser(description="Releases of the bundled PECL extensions and FreeBSD ports changes.")
+    ap = argparse.ArgumentParser(description="Releases of the PECL extensions of azsupport/ports and FreeBSD ports changes.")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", ""))
     ap.add_argument("--workdir")

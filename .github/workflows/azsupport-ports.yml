@@ -5,9 +5,10 @@ name: azsupport-ports.sh release
 # lines AZSUPPORT_PORTS_REV (the revision: the number of commits that changed it, under
 # its earlier names too: git log --follow), AZSUPPORT_PORTS_COMMIT (the last of them) and
 # AZSUPPORT_PORTS_TIME (its time, in seconds since 1970) filled in, so that the top line of
-# every screen of the menu and "sh azsupport-ports.sh --version" show which version it is. tools/config-check.sh of the
-# commit of the run goes with it (azsupport-ports.sh fetches it from there). Runs when one
-# of the two changes on master; started by hand: Actions, "azsupport-ports.sh release",
+# every screen of the menu and "sh azsupport-ports.sh --version" show which version it is. tools/config-check.sh and
+# tools/pecl.sh (the PECL extensions of azsupport/ports for a build of PHP with them inside)
+# of the commit of the run go with it (azsupport-ports.sh fetches them from there). Runs when
+# one of the three changes on master; started by hand: Actions, "azsupport-ports.sh release",
 # "Run workflow".
 
 on:
@@ -16,6 +17,7 @@ on:
     paths:
       - 'tools/azsupport-ports.sh'
       - 'tools/config-check.sh'
+      - 'tools/pecl.sh'
   workflow_dispatch:
 
 permissions:
@@ -51,9 +53,11 @@ jobs:
             grep -qx "AZSUPPORT_PORTS_TIME=\"$time\"" out/azsupport-ports.sh || { echo "the version lines of $f were not filled in"; exit 1; }
           sh -n out/azsupport-ports.sh
           cp tools/config-check.sh out/config-check.sh
-          (cd out && sha256sum azsupport-ports.sh config-check.sh > SHA256SUMS)
+          cp tools/pecl.sh out/pecl.sh
+          sh -n out/pecl.sh
+          (cd out && sha256sum azsupport-ports.sh config-check.sh pecl.sh > SHA256SUMS)
           cd out && sh ./azsupport-ports.sh --version && cd ..
-          notes="azsupport-ports.sh $rev (commit $commit of $date): the copy with its version of tools/azsupport-ports.sh of https://github.com/azsupport/php-src (the packages of the repository azsupport, and PHP built as a package with the options chosen in dialogs), with tools/config-check.sh of commit ${GITHUB_SHA:0:9}. On a server: fetch https://github.com/$GITHUB_REPOSITORY/releases/download/azsupport-ports/azsupport-ports.sh, then sh azsupport-ports.sh. The commit: https://github.com/$GITHUB_REPOSITORY/commit/$full"
+          notes="azsupport-ports.sh $rev (commit $commit of $date): the copy with its version of tools/azsupport-ports.sh of https://github.com/azsupport/php-src (the packages of the repository azsupport, and PHP built as a package with the options chosen in dialogs), with tools/config-check.sh and tools/pecl.sh of commit ${GITHUB_SHA:0:9}. On a server: fetch https://github.com/$GITHUB_REPOSITORY/releases/download/azsupport-ports/azsupport-ports.sh, then sh azsupport-ports.sh. The commit: https://github.com/$GITHUB_REPOSITORY/commit/$full"
           # the copyright of aZsupport.com, the last line of the notes (one paragraph a line: GitHub draws
           # the notes of a release as a comment, a line break of the text is a break on the page)
           notes="$(printf '%s\n\n%s' "$notes" '© [aZsupport.com](https://azsupport.com)')"
@@ -63,4 +67,4 @@ jobs:
             gh release create azsupport-ports --repo "$GITHUB_REPOSITORY" --title "azsupport-ports.sh" --notes "$notes" --verify-tag --latest=false
           fi
           gh release edit azsupport-ports --repo "$GITHUB_REPOSITORY" --title "azsupport-ports.sh $rev" --notes "$notes" --latest=false
-          gh release upload azsupport-ports --repo "$GITHUB_REPOSITORY" --clobber out/azsupport-ports.sh out/config-check.sh out/SHA256SUMS
+          gh release upload azsupport-ports --repo "$GITHUB_REPOSITORY" --clobber out/azsupport-ports.sh out/config-check.sh out/pecl.sh out/SHA256SUMS
