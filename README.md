@@ -1001,13 +1001,19 @@ Until then this fork built them itself (the workflows `azsupport.yml` and `azsup
 | `phpXY`, `apache24-phpXY`, `phpXY-<module>` | the PHP of this fork as the ports have it: the core (CLI, php-fpm, phpize), the Apache module and one package per module (`php74-gd`, `php74-redis`, ...), the versions side by side |
 
 On a server, as root, `azsupport-ports.sh --repo` writes the repository for the level of its
-CPU and updates its catalog: x86-64-v3 (the release `azsupport-fbsd15-amd64-v3` of
+CPU and updates its catalog: x86-64-v3 (the release `azsupport-fbsd15-amd64v3` of
 azsupport/ports) when `cc -march=native` has AVX2, BMI2, FMA, F16C, LZCNT and MOVBE,
-else x86-64-v2 (`azsupport-fbsd15-amd64-v2`); x86-64-v4 (`azsupport-fbsd15-amd64-v4`) when it also
+else x86-64-v2 (`azsupport-fbsd15-amd64v2`); x86-64-v4 (`azsupport-fbsd15-amd64v4`) when it also
 has AVX512F, AVX512BW, AVX512CD, AVX512DQ and AVX512VL and that release is there (it is
 built only on request and not published yet, so x86-64-v3 until then), with the public
-key; it says the level it took and why, and the SHA-256 of the key. The packages then
-go in with `pkg install -r azsupport`, or through the menu of `sh azsupport-ports.sh`:
+key; it says the level it took and why, and the SHA-256 of the key. Until 07.12.2026 the
+releases were `azsupport-fbsd15-amd64-v3`, `-v2` and `-v4`, published no more: `--repo`
+writes `azsupport.conf` anew (the old name only while the release of the new one is not
+there yet), and the menu and a build of PHP change such a url to the new name once its
+release is there and update the catalog (`pkg update -f -r azsupport`); the url of a
+snapshot (`<release>-<YYMMDDHHMM>`, of the old names `<release>-<YYYYMMDD>-<HHMM>`) they
+leave as it is. The packages then go in with `pkg install -r azsupport`, or through the
+menu of `sh azsupport-ports.sh`:
 
 ```sh
 fetch https://github.com/azsupport/php-src/releases/download/azsupport-ports/azsupport-ports.sh

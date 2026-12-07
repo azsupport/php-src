@@ -361,7 +361,7 @@ PORTS_DIR = os.path.join(ROOT, "ports")
 KEPT_BUNDLE = "the ports commit of %s of azsupport/ports"
 PORTS_BUILD = "build.yml of azsupport/ports"
 PORTS_STEPS = ("run %s on main with `publish` (https://github.com/azsupport/ports/actions/workflows/build.yml: "
-               "it builds and tests the packages and publishes the release `azsupport-fbsd<major>-amd64-<level>` "
+               "it builds and tests the packages and publishes the release `azsupport-fbsd<major>-amd64v<N>` "
                "when everything passed).")
 BUNDLES = [(c, n, w, PORTS_BUILD, PORTS_STEPS % PORTS_BUILD) for c, n, w in (
     ("deps.conf", "phpdeps", "the packages azsupport (/usr/local/azsupport) and curl"),
