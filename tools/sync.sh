@@ -13,8 +13,10 @@
 #   3. rebuild freebsd/<target> = upstream
 #        + one commit applying the curated FreeBSD ports patches
 #        + commits for our build compatibility patches, interim security
-#          backports, bundled PECL extensions, curl and PCRE, and the build
-#          options of this fork (freebsd/patches/<target>/feature-*.patch)
+#          backports, bundled curl and PCRE, and the build options of this fork
+#          (freebsd/patches/<target>/feature-*.patch); no PECL extension: each is
+#          a port of its own in azsupport/ports, and tools/pecl.sh puts them into
+#          ext/ for a build of PHP with them inside
 #        + one commit adding the build id to the php -v banner (PHP_VERSION is
 #          left untouched; php -v shows "... (fork: 261021-fbsd-802c2107)")
 #        + one commit prepending FreeBSD notes to README.md;
@@ -51,13 +53,11 @@ set -eu
 # Bump when the generated branch content changes (commit layout, README block),
 # so that every branch is rebuilt once. Tooling-only changes must not bump it;
 # wording changes of the README block reach a branch with its next rebuild.
-layout_version=8
+# 9: no PECL extension in ext/ (ports of their own in azsupport/ports).
+layout_version=9
 
 main_dir="$(cd "$(dirname "$0")/.." && pwd)"
 conf="$main_dir/freebsd/targets.conf"
-# PECL extensions bundled into ext/<name>, and fixes for their sources.
-pecl_conf="$main_dir/freebsd/pecl.conf"
-pecl_patches="$main_dir/freebsd/pecl"
 # curl for --with-curl=bundled (ext/curl/libcurl, the libraries it needs in
 # ext/curl/deps): releases, patch, build script, hook; tools/curl-sources.sh puts
 # the sources into the tree.
@@ -97,9 +97,7 @@ today_human="$(date -u +%d.%m.%Y)"
 
 # Interim backports applied to the target being processed (one path per line).
 bp_list="$(mktemp)"
-# PECL extensions of the target being processed ("name version url commit" lines).
-pecl_list="$(mktemp)"
-trap 'rm -f "$bp_list" "$pecl_list"' EXIT
+trap 'rm -f "$bp_list"' EXIT
 
 log() { printf '[sync] %s\n' "$*"; }
 short() { printf '%s' "$1" | cut -c1-"${2:-12}"; }
@@ -116,11 +114,6 @@ patchset_of() {
         for c in "$patch_dir"/compat-*.patch; do if [ -f "$c" ]; then cat "$c"; fi; done
         for b in "$patch_dir"/backport-*.patch; do if [ -f "$b" ]; then cat "$b"; fi; done
         for f in "$patch_dir"/feature-*.patch; do if [ -f "$f" ]; then cat "$f"; fi; done
-        pecl_entries
-        pecl_entries | while read -r n v u c; do
-            pp="$(pecl_patch "$n" "$v")"
-            if [ -f "$pp" ]; then cat "$pp"; fi
-        done
         curl_entry
         if has_curl; then
             for f in "$curl_dir"/* "$curl_deps_conf" "$main_dir/tools/curl-sources.sh"; do if [ -f "$f" ]; then cat "$f"; fi; done
@@ -227,67 +220,6 @@ backports_notes() {   # $1: line prefix
         printf '%s- %s (%s)\n' "$1" \
             "$(sed -n 's/^Description: //p' "$p" | head -1)" "$(sed -n 's/^Origin: //p' "$p" | head -1)"
     done < "$bp_list"
-}
-
-# The fix of a PECL extension for its sources: freebsd/pecl/<name>-<version>-<target>.patch
-# when the target alone needs one (a newer PHP), else freebsd/pecl/<name>-<version>.patch.
-pecl_patch() {   # name version
-    if [ -f "$pecl_patches/$1-$2-$target.patch" ]; then
-        echo "$pecl_patches/$1-$2-$target.patch"
-    else
-        echo "$pecl_patches/$1-$2.patch"
-    fi
-}
-# PECL extensions bundled into ext/<name> for the target (freebsd/pecl.conf).
-pecl_entries() {
-    if [ -f "$pecl_conf" ]; then awk -v t="$target" '$1 == t { print $2, $3, $4, $5 }' "$pecl_conf"; fi
-}
-has_pecl() { [ -n "$(pecl_entries)" ]; }
-pecl_option() {   # configure option (markdown) of a bundled extension
-    case "$1" in
-        redis) echo '`--enable-redis`' ;;
-        memcached) echo '`--enable-memcached --with-libmemcached-dir=/usr/local --disable-memcached-sasl` (package `libmemcached`)' ;;
-        memcache) echo '`--enable-memcache`' ;;
-        imagick) echo '`--with-imagick=/usr/local` (package `ImageMagick7` or `ImageMagick7-nox11`; not together with gmagick)' ;;
-        igbinary) echo '`--enable-igbinary`; the igbinary serializer of redis and memcached: `--enable-redis-igbinary`, `--enable-memcached-igbinary`' ;;
-        swoole) echo '`--enable-swoole` (OpenSSL when PHP is built `--with-openssl`; brotli compression with the package `brotli`)' ;;
-        openswoole) echo '`--enable-openswoole` (OpenSSL when PHP is built `--with-openssl`; not together with swoole)' ;;
-        excimer) echo '`--enable-excimer`' ;;
-        gmagick) echo '`--with-gmagick=/usr/local` (package `GraphicsMagick`; not together with imagick)' ;;
-        mcrypt) echo '`--with-mcrypt=/usr/local` (package `libmcrypt`)' ;;
-        ssh2) echo '`--with-ssh2=/usr/local` (package `libssh2`)' ;;
-        gearman) echo '`--with-gearman=/usr/local` (package `gearmand` or `gearmand-openssl` of azsupport/ports)' ;;
-        *) echo "\`--enable-$1\`" ;;
-    esac
-}
-pecl_notes() {   # $1: line prefix
-    pecl_entries | while read -r n v u c; do
-        pp="$(pecl_patch "$n" "$v")"
-        extra=""
-        if [ -f "$pp" ]; then extra="; patch \`${pp##*/}\`: $(sed -n 's/^Description: //p' "$pp" | head -1)"; fi
-        printf '%s- %s %s ([%s @ `%s`](%s/tree/%s)): %s%s\n' "$1" "$n" "$v" "${u#https://github.com/}" \
-            "$(short "$c")" "$u" "$c" "$(pecl_option "$n")" "$extra"
-    done
-}
-# Copy one PECL extension (name version url commit) into ext/<name> of the worktree.
-pecl_fetch() {
-    if [ -e "ext/$1" ]; then echo "sync: $target: ext/$1 exists upstream" >&2; return 1; fi
-    pd="$(mktemp -d)"
-    git -C "$pd" init -q
-    if ! git -C "$pd" fetch -q --depth 1 "$3" "$4" || [ "$(git -C "$pd" rev-parse FETCH_HEAD)" != "$4" ]; then
-        echo "sync: $target: cannot fetch $1 $2 ($3 @ $4)" >&2
-        rm -rf "$pd"
-        return 1
-    fi
-    mkdir -p "ext/$1"
-    git -C "$pd" archive FETCH_HEAD | tar -x -C "ext/$1"
-    rm -rf "$pd"
-    (cd "ext/$1" && rm -rf .github .circleci .travis.yml .cirrus.yml .appveyor.yml appveyor.yml .gitmodules .gitignore)
-    pp="$(pecl_patch "$1" "$2")"
-    if [ -f "$pp" ] && ! (cd "ext/$1" && patch -p1 -N -s -f < "$pp"); then
-        echo "sync: $target: ${pp##*/} does not apply" >&2
-        return 1
-    fi
 }
 
 # curl for --with-curl=bundled (freebsd/curl.conf): "version url sha256" of the target.
@@ -446,10 +378,7 @@ EOF
         printf '>\n> **Build compatibility patches by azsupport** (commit "Apply build compatibility patches"):\n>\n'
         compat_notes "> "
     fi
-    if has_pecl; then
-        printf '>\n> **Bundled PECL extensions** (commit "Bundle PECL extensions"), built only when enabled with their option:\n>\n'
-        pecl_notes "> "
-    fi
+    printf '>\n> **PECL extensions**: not in this tree; each is a port of its own in [azsupport/ports](https://github.com/azsupport/ports) (`<category>/phpXY-<name>`: its version, archive and patches), and [`tools/pecl.sh`](https://github.com/%s/blob/HEAD/tools/pecl.sh) puts those the configure options ask for into `ext/` (then `./buildconf --force`, which needs autoconf).\n' "$gh_repo"
     if has_curl; then
         printf '>\n> **Bundled curl** (commit "Bundle curl"), used only with `--with-curl=bundled`:\n>\n'
         curl_notes "> "
@@ -566,29 +495,6 @@ make_commits() {
                 echo "- ${p##*/}: $(sed -n 's/^Description: //p' "$p" | head -1)"
                 echo "  Origin: $(sed -n 's/^Origin: //p' "$p" | head -1)"
             done < "$bp_list"
-            if [ -n "${EXTRA_TRAILERS:-}" ]; then echo; printf '%s\n' "$EXTRA_TRAILERS"; fi
-        } | git commit -q -F -
-    fi
-    # PECL extensions (freebsd/pecl.conf), copied into ext/<name> at the commit of
-    # their release tag: built only when enabled with their configure option.
-    pecl_entries > "$pecl_list"
-    if [ -s "$pecl_list" ]; then
-        while read -r n v u c; do pecl_fetch "$n" "$v" "$u" "$c" || return 1; done < "$pecl_list"
-        # -f: the .gitignore of php-src would drop files the extensions need (its
-        # unanchored "php" and "include" match swoole's thirdparty/php/ and include/).
-        while read -r n v u c; do git add -A -f "ext/$n"; done < "$pecl_list"
-        {
-            echo "Bundle PECL extensions"
-            echo
-            echo "Sources in ext/<name> at the commit of the release tag; built only when"
-            echo "enabled with their configure option:"
-            while read -r n v u c; do
-                echo "- $n $v: $u @ $c"
-                pp="$(pecl_patch "$n" "$v")"
-                if [ -f "$pp" ]; then
-                    echo "  Patch: ${pp##*/}: $(sed -n 's/^Description: //p' "$pp" | head -1)"
-                fi
-            done < "$pecl_list"
             if [ -n "${EXTRA_TRAILERS:-}" ]; then echo; printf '%s\n' "$EXTRA_TRAILERS"; fi
         } | git commit -q -F -
     fi
@@ -767,10 +673,7 @@ release_notes() {
         printf '\n### Interim security backports\n\nBy azsupport, carried only until the upstream branch has its own fix; not reviewed upstream:\n\n'
         backports_notes ""
     fi
-    if has_pecl; then
-        printf '\n### Bundled PECL extensions\n\nIn `ext/` (commit "Bundle PECL extensions"), built only when enabled with their option:\n\n'
-        pecl_notes ""
-    fi
+    printf '\n### PECL extensions\n\nNot in this tarball: each is a port of its own in [azsupport/ports](https://github.com/azsupport/ports) (`<category>/phpXY-<name>`: its version, archive on GitHub and patches). For a build of PHP with them inside, [`tools/pecl.sh`](https://github.com/%s/blob/HEAD/tools/pecl.sh) puts those the configure options ask for into `ext/` and runs `./buildconf --force` (autoconf needed then; the `config.installed.sh` of `tools/config-check.sh` runs it by itself); without them `cc` and `make` are enough.\n' "$gh_repo"
     if has_pcre; then
         printf '\n### Bundled PCRE\n\nCommit "Bundle PCRE":\n\n'
         pcre_notes ""
@@ -783,7 +686,7 @@ release_notes() {
         printf '\n### Build options of this fork\n\nCommit "Add the build options of this fork", off unless given to configure:\n\n'
         feature_notes ""
     fi
-    printf '\n### Build\n\nExtract, then in the new directory write the configure options of the installed PHP with [`tools/config-check.sh`](https://github.com/%s/blob/HEAD/tools/config-check.sh) (`sh config-check.sh /usr/local/phpXY`, or `sh config-check.sh --pkg` where PHP comes from packages), run `sh config.installed.sh` (extra options, such as those of the bundled PECL extensions, go after it), then `make` and `make install`. Copy-paste blocks per version are in the [README](https://github.com/%s#building-on-freebsd-from-a-release-tarball).\n' "$gh_repo" "$gh_repo"
+    printf '\n### Build\n\nExtract, then in the new directory write the configure options of the installed PHP with [`tools/config-check.sh`](https://github.com/%s/blob/HEAD/tools/config-check.sh) (`sh config-check.sh /usr/local/phpXY`, or `sh config-check.sh --pkg` where PHP comes from packages), run `sh config.installed.sh` (extra options, such as those of PECL extensions, go after it: then it fetches them with `tools/pecl.sh`, autoconf needed), then `make` and `make install`. Copy-paste blocks per version are in the [README](https://github.com/%s#building-on-freebsd-from-a-release-tarball).\n' "$gh_repo" "$gh_repo"
     notes_footer
 }
 

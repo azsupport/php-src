@@ -2,8 +2,8 @@
 # azsupport-ports.sh - build PHP of this fork as a package of pkg (phpXY-static, in the
 # place of phpXY of the ports), and choose what goes into it with dialogs, the
 # way the FreeBSD ports do it with "make config": the options of lang/phpXY and
-# www/mod_phpXY, the extensions of phpXY-extensions plus the PECL extensions this
-# fork bundles, and the options of single extensions. Unlike the ports, all of it
+# www/mod_phpXY, the extensions of phpXY-extensions plus the PECL extensions of
+# azsupport/ports, and the options of single extensions. Unlike the ports, all of it
 # is built into one PHP. What needs what is checked as you choose (an extension
 # that another one needs is turned on, two that cannot go together are refused),
 # from the sources of every branch. An extension with a screen of its own (the
@@ -77,6 +77,15 @@
 # options of this fork are on by default, also for a config.installed.sh of a
 # build made before them: OPcache built into PHP (--enable-opcache-static) and no
 # extensions loaded at run time (--disable-extension-loading).
+#
+# The PECL extensions are not in the release tarball: they are ports of their own in
+# azsupport/ports. With one of them on, the script runs tools/pecl.sh (put next to it:
+# beside this script, else that of the release azsupport-ports or of the fork): before
+# ./configure it fetches each from the archive its port names, checks its SHA-256,
+# applies the patches of the port into ext/<name> and runs ./buildconf --force, which
+# needs autoconf (pkg install autoconf); after ./configure it checks that each is built
+# in, and the build stops with the reason when one is not (after make also php -m).
+# Without PECL extensions nothing more is needed than cc and make.
 #
 # PHP goes into /usr/local next to the other versions, as ImageMagick 6 and 7 do
 # there: the programs with the version at the end (bin/php84, bin/phpize84,
@@ -1001,7 +1010,7 @@ menu_data() {
 7.4+	I	ext	026	INTL	0	--enable-intl	-	Internationalization(ICU)	package icu
 7.4+	I	ext	029	LIBXML	0	--with-libxml	-	libxml2 support (needed by the XML extensions)	package libxml2
 7.4+	I	ext	030	MBSTRING	0	--enable-mbstring	-	multibyte string support	mb_ereg_* need the package oniguruma: next screen
-7.4+	I	ext	031	MCRYPT	0	--with-mcrypt=/usr/local	-	Encryption support	PECL mcrypt bundled in the fork; package libmcrypt
+7.4+	I	ext	031	MCRYPT	0	--with-mcrypt=/usr/local	-	Encryption support	PECL mcrypt of azsupport/ports; package libmcrypt
 7.4+	I	ext	036	MYSQLI	0	--with-mysqli=mysqlnd	-	MySQLi database support	on mysqlnd: no MySQL client needed
 7.4+	I	ext	038	OPENSSL	0	--with-openssl	-	OpenSSL support	OpenSSL of the base system
 7.4+	I	ext	039	OPENSWOOLE	0	--enable-openswoole	-	OpenSwoole: coroutines, asynchronous servers (PECL)	heavy: only for applications on OpenSwoole; not with swoole
@@ -2661,12 +2670,44 @@ compose() {
         [ -n "$moved" ] && echo "# The build was in $moved; it goes to $(val_get PREFIX) now."
         [ -n "$deps_note" ] && printf '%s\n' "$deps_note" | fold -s -w 78 | sed 's/^/# /'
         echo "# Run from inside the new PHP source tree: sh $out"
+        pecl_lines pre
         echo
         sed 's/$/ \\/' "$tmp/env"
         echo "'./configure' \\"
         sed "s/'/'\\\\''/g; s/^/'/; s/\$/' \\\\/" "$tmp/opts.u"
         echo '"$@"'
+        pecl_lines post
     } > "$tmp/script"
+}
+# the lines of the script around ./configure for the PECL extensions (pecl.sh), as those
+# of the config.installed.sh of tools/config-check.sh
+pecl_re="^'?--(enable-(redis|memcached|memcache|igbinary|swoole|openswoole|excimer)|with-(imagick|gmagick|mcrypt|ssh2|gearman))(=|'| |\\\$)"
+pecl_lines() {
+    case "$1" in
+    pre)
+        echo "# The PECL extensions are not in the tarball: with their options (here or as arguments)"
+        echo "# pecl.sh, next to this script, fetches them from azsupport/ports into ext/ and runs"
+        echo "# ./buildconf (autoconf needed then), and checks after ./configure that they are built in."
+        printf '%s\n' "if printf '%s\\n' \"\$@\" | cat \"\$0\" - | grep -q -E \"$pecl_re\"; then sh \"\$(dirname \"\$0\")/pecl.sh\" prepare \"\$0\" \"\$@\" || exit 1; fi" ;;
+    post)
+        echo '[ $? = 0 ] || exit 1'
+        printf '%s\n' "if printf '%s\\n' \"\$@\" | cat \"\$0\" - | grep -q -E \"$pecl_re\"; then sh \"\$(dirname \"\$0\")/pecl.sh\" check \"\$0\" \"\$@\" || exit 1; fi" ;;
+    esac
+}
+# pecl_place <dir>: tools/pecl.sh into <dir> (next to the script): that next to this
+# script, else that of the release azsupport-ports (this copy with its version), else
+# that of master of the fork
+pecl_place() {
+    _d="$(cd "$(dirname "$0")" 2>/dev/null && pwd)"
+    [ "$_d/pecl.sh" -ef "$1/pecl.sh" ] 2>/dev/null && return 0
+    if [ -f "$_d/pecl.sh" ]; then cp "$_d/pecl.sh" "$1/pecl.sh" && return 0; fi
+    _u="https://raw.githubusercontent.com/azsupport/php-src/master/tools/pecl.sh"
+    case "$AZSUPPORT_PORTS_COMMIT" in ""|*+changed) ;; *) [ -n "$AZSUPPORT_PORTS_REV" ] && _u="$AZSUPPORT_URL/releases/download/azsupport-ports/pecl.sh" ;; esac
+    if fetch -q -o "$1/pecl.sh.new" "$_u" 2>/dev/null; then mv "$1/pecl.sh.new" "$1/pecl.sh"; return 0; fi
+    rm -f "$1/pecl.sh.new"
+    [ -f "$1/pecl.sh" ] && { say "cannot fetch $_u: the pecl.sh there before is used" >&2; return 0; }
+    say "cannot fetch $_u: a build with PECL extensions stops until pecl.sh is next to $out" >&2
+    return 1
 }
 # config_check: tools/config-check.sh next to this script, else that of the fork
 # (fetched into $work at each run: with the copy of the release azsupport-ports the one of
@@ -2691,6 +2732,7 @@ write_config() {
     compose
     cp "$tmp/script" "$out" || die "cannot write $out"
     chmod +x "$out" 2>/dev/null || true
+    pecl_place "$(cd "$(dirname "$out")" && pwd)" || true
 }
 
 save_choices() {
@@ -2776,6 +2818,11 @@ build_here() {
     say "building PHP $branch in $src (log: $log)"
     if ! (cd "$src" && sh "$out_abs" && make -j"$(sysctl -n hw.ncpu 2>/dev/null || echo 2)") > "$log" 2>&1; then
         tail -n 30 "$log"; die "the build failed (log: $log)"
+    fi
+    # the PECL extensions the script asks for, in the CLI built (php -m)
+    if [ -x "$src/sapi/cli/php" ] && [ -f "$(dirname "$out_abs")/pecl.sh" ] &&
+        ! (cd "$src" && sh "$(dirname "$out_abs")/pecl.sh" check-php sapi/cli/php "$out_abs") >> "$log" 2>&1; then
+        tail -n 5 "$log"; die "the PHP built lacks a PECL extension of the choices (log: $log)"
     fi
     st="$work/stage-php$short"
     rm -rf "$st"

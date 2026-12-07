@@ -1,6 +1,6 @@
 name: Upstream check
 
-# Once a day: newer releases of the bundled PECL extensions, curl, the libraries
+# Once a day: newer releases of the PECL extensions of azsupport/ports, curl, the libraries
 # of curl and PCRE2; FreeBSD ports commits that change the patches or the build
 # of these and of PHP, and release files in their distinfo that the bundle has
 # not; the end of security support of the PHP branches taken from php-src tags;
@@ -20,7 +20,8 @@ name: Upstream check
 # Debian, Ubuntu and the PPA of Ondrej Sury.
 # Each finding opens or updates one issue (label "upstream"); nothing is applied.
 # Closing an issue means "not wanted", the check does not reopen it.
-# What is followed: freebsd/pecl.conf, freebsd/curl.conf, freebsd/curl-deps.conf,
+# What is followed: the PECL ports of azsupport/ports (their Makefile.pecl, in ports/ below),
+# freebsd/curl.conf, freebsd/curl-deps.conf,
 # freebsd/pcre.conf, freebsd/targets.conf, freebsd/upstream.conf, php.net; and the
 # libraries of azsupport, FFmpeg and ImageMagick by the conf files of azsupport/ports
 # (azsupport/azsupport/files/deps.conf, multimedia/ffmpeg/files/ffmpeg.conf,
