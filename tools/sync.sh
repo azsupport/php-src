@@ -108,8 +108,10 @@ sha256_of() {   # SHA-256 of stdin
     if command -v sha256sum >/dev/null 2>&1; then sha256sum | cut -c1-64; else sha256 -q; fi
 }
 
-# Hash of everything a branch build is made of. SKIPPED is documentation only and
-# deliberately not part of it.
+# Hash of everything a branch build is made of, and of the commands of
+# tools/makedist.sh (its comments left out), which makes the tarball of its release
+# from the branch. SKIPPED is documentation only (the README of the branch) and
+# deliberately not part of it, nor is this script: layout_version above.
 patchset_of() {
     {
         cat "$patch_dir"/patch-*
@@ -129,6 +131,7 @@ patchset_of() {
         if has_pcre; then
             for f in "$pcre_dir"/*; do if [ -f "$f" ]; then cat "$f"; fi; done
         fi
+        sed '/^[[:space:]]*#/d' "$main_dir/tools/makedist.sh"
         echo "$target $url $ref $port $portrev layout=$layout_version"
     } | sha256_of
 }
