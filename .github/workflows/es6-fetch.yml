@@ -1,6 +1,7 @@
 name: Elasticsearch 6.8 and Kibana 6.8 fetch
 
-# What a review of textproc/elasticsearch6 and textproc/kibana6 of azsupport/ports
+# What a review of textproc/elasticsearch68 and textproc/kibana68 of azsupport/ports (textproc/
+# elasticsearch6 and textproc/kibana6 until 07.12.2026)
 # needs from hosts that only a runner reaches (tools/es6-fetch.py): the release
 # tarballs they install, listed (every jar of Elasticsearch with its Maven
 # coordinates, every package.json of Kibana), the security announcements of Elastic,

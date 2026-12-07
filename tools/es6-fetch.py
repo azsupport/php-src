@@ -2,7 +2,8 @@
 """es6-fetch.py - what a review of Elasticsearch 6.8 and Kibana 6.8 needs from hosts
 that only a runner reaches.
 
-The ports textproc/elasticsearch6 and textproc/kibana6 of azsupport/ports install
+The ports textproc/elasticsearch68 and textproc/kibana68 of azsupport/ports (textproc/elasticsearch6
+and textproc/kibana6 until 07.12.2026) install
 the release tarballs of Elastic as they are (Elasticsearch 6.8.23, the generic
 tarball; Kibana 6.8.23, the darwin tarball). Their review against the CVEs found
 after 6.8.23 and against what other distributions patched needs:
@@ -564,7 +565,7 @@ def part_probe(out):
         logf.close()
         logs.append((jdk, logpath))
     md = ["# Elasticsearch 6.8.23: search requests with query text a visitor could type", "",
-          "The tarball of Elastic (that of textproc/elasticsearch6), one node, the JDK of the runner, -Xss of its"
+          "The tarball of Elastic (that of textproc/elasticsearch68), one node, the JDK of the runner, -Xss of its"
           " jvm.options (1m), heap 512m; index probe with one document. A node that died was started again.", "",
           "| JDK | query | size | HTTP | took | reason | node |", "|---|---|---|---|---|---|---|"] + rows
     save(out, "probe/results.md", "\n".join(md) + "\n")
