@@ -39,8 +39,8 @@
 #       tree): name, version, archive, SHA-256, patches
 #   sh pecl.sh guard <configure>
 #       for the release tarball (tools/makedist.sh): at the top of its ./configure, the
-#       option of a PECL extension whose ext/<name> is not there stops configure with the
-#       way to it, instead of the warning of an unknown option and a PHP without it
+#       option of a PECL extension that configure does not know stops it with the way to
+#       it, instead of the warning of an unknown option and a PHP without it
 #       (./buildconf --force of prepare makes configure again, without the guard)
 # Environment:
 #   PECL_PORTS_REF  the branch, tag or commit of azsupport/ports (default: main)
@@ -290,24 +290,25 @@ guard() {
     done
     {   head -n 1 "$f"
         cat << EOF
-# azsupport/php-src: the PECL guard. No PECL extension is in this tarball: each is a port of its
-# own in https://github.com/azsupport/ports. The option of one whose ext/<name> is not here stops
-# configure, not a warning of an unknown option and a PHP without it: tools/pecl.sh of
-# azsupport/php-src puts them into ext/ and makes configure again (sh pecl.sh prepare <options>;
-# autoconf is needed then), or install the package of the extension.
-azs_src=\`dirname "\$0"\`
+# azsupport/php-src: the PECL guard. No PECL extension is in this tarball, and this configure
+# was made without them: each is a port of its own in https://github.com/azsupport/ports. The
+# option of one that this configure does not know stops it, not a warning of an unknown option
+# and a PHP without it: tools/pecl.sh of azsupport/php-src puts them into ext/ and makes
+# configure again, without this guard (sh pecl.sh prepare <options>; autoconf is needed then),
+# or install the package of the extension.
 for azs_o
 do
   case \$azs_o in
   --enable-*=no|--with-*=no) continue ;;
-  --enable-*) azs_n=\`expr "x\$azs_o" : 'x--enable-\([^=]*\)'\`; azs_l="${en# }" ;;
-  --with-*) azs_n=\`expr "x\$azs_o" : 'x--with-\([^=]*\)'\`; azs_l="${wi# }" ;;
+  --enable-*) azs_k=enable; azs_l="${en# }" ;;
+  --with-*) azs_k=with; azs_l="${wi# }" ;;
   *) continue ;;
   esac
+  azs_n=\`expr "x\$azs_o" : "x--\$azs_k-\([^=]*\)"\`
   for azs_x in \$azs_l
   do
-    if test "x\$azs_n" = "x\$azs_x" && test ! -d "\$azs_src/ext/\$azs_n"; then
-      echo "configure: error: \$azs_o: the PECL extension \$azs_n is not in this tarball (a port of its own in azsupport/ports): sh pecl.sh prepare \$azs_o (tools/pecl.sh of azsupport/php-src, with autoconf), then ./configure again; or install the package of the extension" >&2
+    if test "x\$azs_n" = "x\$azs_x" && ! grep -q -E -- "--\$azs_k-\$azs_n([^a-z0-9_-]|\\\$)" "\$0"; then
+      echo "configure: error: \$azs_o: the PECL extension \$azs_n is not in this tarball and this configure (a port of its own in azsupport/ports): sh pecl.sh prepare \$azs_o (tools/pecl.sh of azsupport/php-src, with autoconf), then ./configure again; or install the package of the extension" >&2
       exit 1
     fi
   done
