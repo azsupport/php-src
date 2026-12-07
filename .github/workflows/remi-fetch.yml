@@ -11,7 +11,7 @@ name: Remi fetch
 # <repository>/<branch>/ (the specs, the patches, log.txt) and <run id>.md (the
 # report, also the summary of the run).
 # Started by hand: Actions, "Remi fetch", "Run workflow", or
-#   gh api -X POST repos/azsupport/php-src/actions/workflows/remi-fetch.yml/dispatches \
+#   gh api -X POST repos/azsupport/php-src/actions/workflows/remi-fetch.yml/dispatches -F return_run_details=true \
 #     -f ref=master -f 'inputs[patterns]=php/php8[0-9] pecl-redis'
 
 on:

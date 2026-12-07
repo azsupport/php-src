@@ -27,7 +27,7 @@ name: Upstream check
 # graphics/ImageMagick7/files/imagemagick.conf), checked out into ports/.
 # By hand: Actions, "Upstream check", "Run workflow". A test of rows not yet in
 # upstream.conf: dry run with the input rows, e.g. by the API:
-#   gh api -X POST repos/azsupport/php-src/actions/workflows/upstream-check.yml/dispatches \
+#   gh api -X POST repos/azsupport/php-src/actions/workflows/upstream-check.yml/dispatches -F return_run_details=true \
 #     -f ref=master -F 'inputs[dry_run]=true' -f 'inputs[rows]=fedora unzip 2026-11-12 archivers/unzip'
 # and only some of the checks: -f 'inputs[only]=trees,slackware' (the names: --help of
 # tools/upstream-check.py).

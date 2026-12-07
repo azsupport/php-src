@@ -10,7 +10,7 @@ name: EOL fetch
 # and .md, the report of the run into eol-fetch/<YYMMDD>/<run id>-fetch.md there
 # (tools/runs-report.sh); db/upstream.tsv of that repository is made from them.
 # Started by hand (Actions, "EOL fetch", "Run workflow") or by the API:
-#   gh api -X POST repos/azsupport/php-src/actions/workflows/eol-fetch.yml/dispatches \
+#   gh api -X POST repos/azsupport/php-src/actions/workflows/eol-fetch.yml/dispatches -F return_run_details=true \
 #     -f ref=master -f 'inputs[git]=https://github.com/nginx/nginx https://ftp.gnu.org/gnu/readline/'
 
 run-name: EOL fetch
