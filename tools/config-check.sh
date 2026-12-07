@@ -81,7 +81,7 @@
 # beside this script, else fetched from the fork) when its options or its arguments
 # turn on a PECL extension: before ./configure it fetches each from the archive its
 # port names, checks its SHA-256, applies the patches of the port into ext/<name> and
-# runs ./buildconf --force (autoconf needed then: pkg install autoconf); after
+# runs ./buildconf --force (autoconf needed then: pkg install autoconf; 5.6: autoconf2.69); after
 # ./configure it checks that each is built in, and stops with the reason when one is
 # not. Without PECL options nothing more is needed than cc and make.
 # The static libraries PHP is built against are those of the static tree of the
@@ -1313,7 +1313,7 @@ if [ -s "$tmp/pecl_hint" ] || [ -s "$tmp/pecl_note" ]; then
     echo "shared PECL modules (extension=... in php.ini):"
     if [ -s "$tmp/pecl_hint" ]; then
         echo "  of azsupport/ports, built in with their options (the command is at the end; pecl.sh fetches"
-        echo "  them into ext/ and runs ./buildconf, which needs autoconf: pkg install autoconf):"
+        echo "  them into ext/ and runs ./buildconf, which needs autoconf: pkg install autoconf; 5.6: autoconf2.69):"
         sed 's/^/  /' "$tmp/pecl_hint"
     fi
     if [ -s "$tmp/ini_lines" ]; then
@@ -1342,7 +1342,7 @@ fi
 echo "written: $out"
 if [ -n "$pecl_line" ]; then
     echo "next, from inside the new source tree, with the shared PECL modules built in (pecl.sh"
-    echo "fetches them from azsupport/ports; autoconf needed: pkg install autoconf):"
+    echo "fetches them from azsupport/ports; autoconf needed: pkg install autoconf; 5.6: autoconf2.69):"
     echo
     echo "sh $out $pecl_line"
     echo
