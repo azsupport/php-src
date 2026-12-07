@@ -89,6 +89,15 @@ UPSTREAM_EXTRA_ROWS (lines of upstream.conf, separated by newlines or ";") is
 read after freebsd/upstream.conf: a test of rows, with --dry-run; --only runs some
 of the checks (a closed source leaves the issues of the others alone).
 
+What a PHP waits for (aZ, 07.12.2026: PHP 8.6 is published without the ionCube Loader,
+swoole and OpenSwoole, and each comes when upstream has a release for 8.6). "support" rows, an extension of
+freebsd/pecl.conf and a PHP that does not bundle it: an issue when the newest final
+release of the extension, of any line, is for that PHP: its package.xml or composer.json
+gives a range with an upper bound that reaches it, or, with no upper bound, the CI of
+its repository at the tag tests that PHP (.github/workflows). "archive" rows, an archive
+whose name stays while its content changes with each release (the loaders of ionCube for
+FreeBSD): an issue when one of its members matches the pattern of the row.
+
 Default versions. The "default" rows of freebsd/upstream.conf: PYTHON_DEFAULT and
 PERL5_DEFAULT of Mk/bsd.default-versions.mk of freebsd-ports main against the
 recorded values (aZ, 11.11.2026: our python312 and perl5 of azsupport/ports under
@@ -134,6 +143,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 import urllib.error
@@ -2628,6 +2638,153 @@ def check_php_eol():
     return findings, checked
 
 
+
+def ci_tests(up, v, php):
+    """The workflow files of the CI of an extension at the tag of release v that name
+    PHP <php> as a version to test ('8.6', "8.6", 8.6-nts, [8.5, 8.6]); [] when none
+    does or the tag cannot be read."""
+    tag = up.tags.get(v)
+    if not tag:
+        return []
+    if not os.path.isdir(up.git) or not ok(["git", "rev-parse", "-q", "--verify", "refs/tags/%s" % tag], cwd=up.git):
+        up._from_tag(v)
+    if not os.path.isdir(up.git):
+        return []
+    files = run(["git", "ls-tree", "--name-only", "refs/tags/%s" % tag, ".github/workflows/"],
+                cwd=up.git, check=False).split()
+    rx = re.compile(r"(?<![\w.])%s(?:\.\d+)?(?:-[a-z]+)?(?![\w.])" % re.escape(php))
+    hits = []
+    for f in files:
+        if f.endswith((".yml", ".yaml")):
+            text = run(["git", "show", "refs/tags/%s:%s" % (tag, f)], cwd=up.git, check=False)
+            if rx.search(text):
+                hits.append(f.rsplit("/", 1)[-1])
+    return hits
+
+
+def check_support(workdir):
+    """support rows: "support <extension> <php> <ours>", an extension of freebsd/pecl.conf
+    that PHP <php> does not bundle because none of its releases was for it: an issue when
+    the newest final release of any line is (module docstring)."""
+    findings, checked = [], set()
+    urls, bundled, versions = {}, set(), {}
+    for target, name, version, url, _commit in conf("pecl.conf"):
+        urls.setdefault(name, url)
+        bundled.add((target, name))
+        versions.setdefault(name, set()).add(version)
+    pins = {r[1]: r[2] for r in conf("upstream.conf") if r[0] == "pin"}
+    for row in conf("upstream.conf"):
+        if row[0] != "support":
+            continue
+        if len(row) < 4:
+            warn("support: a row needs <extension> <php> <ours>: %s" % " ".join(row))
+            continue
+        name, php, ours = row[1], row[2], row[3]
+        if name not in urls:
+            warn("support %s %s: no %s in freebsd/pecl.conf" % (name, php, name))
+            continue
+        if (php, name) in bundled:
+            warn("support %s %s: freebsd/pecl.conf bundles it for %s: the row can go" % (name, php, php))
+            continue
+        up = Upstream(name, urls[name], workdir)
+        if not up.sources:
+            continue
+        checked.add("support:%s:%s" % (name, php))
+        finals = sorted((v for v in up.versions() if up.stable(v)), key=vkey, reverse=True)
+        if not finals:
+            continue
+        v = finals[0]
+        rng = up.php_range(v)
+        if rng and rng[1]:
+            if not php_fits(php, rng):
+                continue
+            why = "its PHP: %s" % range_text(rng)
+        else:
+            ci = ci_tests(up, v, php)
+            if not ci:
+                continue
+            why = "its PHP: %s, no upper bound; its CI at the tag tests PHP %s (`.github/workflows/`: %s)" % (
+                range_text(rng), php, ", ".join("`%s`" % f for f in ci))
+        tag, _commit = up.tag_commit(v)
+        link = "[tag `%s`](%s/releases/tag/%s)" % (tag, up.url, tag) if tag else up.url
+        current = sorted(versions.get(name, ()), key=vkey)
+        pin = pins.get(name)
+        lines = [
+            "**%s %s** is for PHP %s (%s): %s." % (name, v, php, link, why),
+            "",
+            "`freebsd/pecl.conf` bundles %s %s for the other versions of PHP, none for %s: it waits for an "
+            "upstream release for %s, not ported here before upstream (aZ, 07.12.2026)." % (
+                name, ", ".join(current) or "?", php, php),
+        ]
+        if pin and not (v == pin or v.startswith(pin + ".")):
+            lines += ["", "Not of the series %s that `freebsd/upstream.conf` pins for %s: taking it is a move off the "
+                          "pin, aZ's decision." % (pin, name)]
+        lines += [
+            "",
+            "To take it: in `freebsd/pecl.conf` a row `%s %s %s <url> <commit>` (and `freebsd/pecl/` if it needs "
+            "a fix), the build test, the port `phpXY-%s` of azsupport/ports; then the row `support %s %s` of "
+            "`freebsd/upstream.conf` goes. Not wanted: close this issue, the check does not reopen it." % (
+                php, name, v, name, name, php),
+        ]
+        findings.append({"key": "support:%s:%s" % (name, php), "kind": "release",
+                         "title": "%s %s is for PHP %s (bundled %s, not for %s)" % (
+                             name, v, php, ", ".join(current) or "?", php),
+                         "body": "\n".join(lines)})
+    return findings, checked
+
+
+def archive_members(body):
+    """The names of the members of an archive (tar, compressed or not, or zip)."""
+    if body[:4] == b"PK\x03\x04":
+        with zipfile.ZipFile(io.BytesIO(body)) as z:
+            return z.namelist()
+    with tarfile.open(fileobj=io.BytesIO(body), mode="r:*") as t:
+        return t.getnames()
+
+
+def check_archives():
+    """archive rows: "archive <name> <url> <member> <ours>", an archive whose name stays
+    while its content changes with each release: an issue when a member matches <member>
+    (a regular expression, whole)."""
+    findings, checked = [], set()
+    for row in conf("upstream.conf"):
+        if row[0] != "archive":
+            continue
+        if len(row) < 5:
+            warn("archive: a row needs <name> <url> <member> <ours>: %s" % " ".join(row))
+            continue
+        name, url, member, ours = row[1], row[2], row[3], row[4]
+        try:
+            body = http_bytes(url, timeout=300)
+        except RuntimeError as e:
+            warn("archive %s: %s" % (name, e))
+            continue
+        if body is None:
+            warn("archive %s: %s is not there (HTTP 404)" % (name, url))
+            continue
+        try:
+            names = archive_members(body)
+        except Exception as e:  # noqa: BLE001
+            warn("archive %s: %s: not an archive that can be read: %s" % (name, url, e))
+            continue
+        checked.add("archive:%s" % name)
+        rx = re.compile(member)
+        hits = sorted(n for n in names if rx.fullmatch(n))
+        if not hits:
+            continue
+        lines = [
+            "[`%s`](%s) (%d bytes, %d members) has %s, which the row `archive %s` of `freebsd/upstream.conf` "
+            "waits for (for %s)." % (url.rsplit("/", 1)[-1], url, len(body), len(names),
+                                     ", ".join("`%s`" % h for h in hits), name, ours),
+            "",
+            "Take it into %s (the version of the archive: its files, or the page of its upstream), then the row "
+            "goes. Not wanted: close this issue, the check does not reopen it." % ours,
+        ]
+        findings.append({"key": "archive:%s" % name, "kind": "release",
+                         "title": "%s: %s is there (for %s)" % (name, hits[0].rsplit("/", 1)[-1], ours),
+                         "body": "\n".join(lines)})
+    return findings, checked
+
 def port_finding(git, port, rev, kept, commits, moved, base):
     lines = []
     if moved:
@@ -2760,7 +2917,8 @@ def main():
     ap.add_argument("--only", default="",
                     help="only these checks, separated by commas (%s)" % ", ".join(
                         ("releases", "bundles", "ports", "eol", "trees", "github", "pulls", "upstreams", "defaults",
-                         "debian", "launchpad", "cves", "distgit", "slackware", "remi", "arch", "suse")))
+                         "debian", "launchpad", "cves", "distgit", "slackware", "remi", "arch", "suse", "support",
+                         "archives")))
     ap.add_argument("--ports", default=PORTS_DIR,
                     help="a checkout of azsupport/ports, for the conf files of the bundles (default: ports/ here)")
     args = ap.parse_args()
@@ -2800,6 +2958,8 @@ def main():
         ("remi", lambda: check_remi(workdir)),
         ("arch", check_arch),
         ("suse", check_suse),
+        ("support", lambda: check_support(workdir)),
+        ("archives", check_archives),
     )
     only = set(re.split(r"[\s,]+", args.only.strip())) if args.only and args.only.strip() else None
     if only and only - {n for n, _c in checks}:
