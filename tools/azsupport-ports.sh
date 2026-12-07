@@ -192,6 +192,7 @@ menu_data() {
 *	I	ext	013	FILTER	0	--enable-filter	-	input filter support	-
 *	I	ext	014	FTP	0	--enable-ftp	-	FTP support	-
 5.6	I	ext	015	GD	0	--with-gd=/usr/local --with-png-dir=/usr/local --with-freetype-dir=/usr/local	-	GD library support	package libgd, its formats
+*	I	ext	016	GEARMAN	0	--with-gearman=/usr/local	-	Gearman client and worker (gearman, PECL)	libgearman of the package gearmand or gearmand-openssl of azsupport/ports
 *	I	ext	017	GETTEXT	0	--with-gettext=/usr/local	-	gettext library support	package gettext-runtime
 *	I	ext	018	GMAGICK	0	--with-gmagick=/usr/local	-	GraphicsMagick image library (Gmagick, PECL)	package GraphicsMagick; not with imagick
 *	I	ext	019	GMP	0	--with-gmp=/usr/local	-	GNU MP support	package gmp
@@ -372,6 +373,7 @@ menu_data() {
 *	O	--disable-gd-jis-conv
 5.6	O	--disable-gd-native-ttf
 *	O	--disable-gdbm
+*	O	--disable-gearman
 *	O	--disable-gettext
 *	O	--disable-gmagick
 *	O	--disable-gmp
@@ -536,6 +538,7 @@ menu_data() {
 *	O	--enable-gd-jis-conv
 5.6	O	--enable-gd-native-ttf
 *	O	--enable-gdbm
+*	O	--enable-gearman
 *	O	--enable-gettext
 *	O	--enable-gmagick
 *	O	--enable-gmp
@@ -705,6 +708,7 @@ menu_data() {
 *	O	--with-gd-jis-conv
 5.6	O	--with-gd-native-ttf
 *	O	--with-gdbm
+*	O	--with-gearman
 *	O	--with-gettext
 *	O	--with-gmagick
 *	O	--with-gmp
@@ -862,6 +866,7 @@ menu_data() {
 *	O	--without-gd-jis-conv
 5.6	O	--without-gd-native-ttf
 *	O	--without-gdbm
+*	O	--without-gearman
 *	O	--without-gettext
 *	O	--without-gmagick
 *	O	--without-gmp
@@ -1259,7 +1264,7 @@ menu_data() {
 8.1+	O	--disable-swoole-oracle
 8.1+	O	--disable-swoole-pgsql
 8.1+	O	--disable-swoole-sqlite
-8.1-8.4	O	--disable-swoole-stdext
+8.1	O	--disable-swoole-stdext
 8.1+	O	--disable-swoole-thread
 8.1+	O	--enable-avif
 8.1+	O	--enable-external-libcrypt
@@ -1271,7 +1276,7 @@ menu_data() {
 8.1+	O	--enable-swoole-oracle
 8.1+	O	--enable-swoole-pgsql
 8.1+	O	--enable-swoole-sqlite
-8.1-8.4	O	--enable-swoole-stdext
+8.1	O	--enable-swoole-stdext
 8.1+	O	--enable-swoole-thread
 8.1+	O	--with-avif
 8.1+	O	--with-external-libcrypt
@@ -1284,7 +1289,7 @@ menu_data() {
 8.1+	O	--with-swoole-oracle
 8.1+	O	--with-swoole-pgsql
 8.1+	O	--with-swoole-sqlite
-8.1-8.4	O	--with-swoole-stdext
+8.1	O	--with-swoole-stdext
 8.1+	O	--with-swoole-thread
 8.1+	O	--with-zts
 8.1+	O	--without-avif
@@ -1298,7 +1303,7 @@ menu_data() {
 8.1+	O	--without-swoole-oracle
 8.1+	O	--without-swoole-pgsql
 8.1+	O	--without-swoole-sqlite
-8.1-8.4	O	--without-swoole-stdext
+8.1	O	--without-swoole-stdext
 8.1+	O	--without-swoole-thread
 8.1+	O	--without-zts
 8.2+	I	swoole	006	SWOOLE.FIREBIRD	0	--with-swoole-firebird	-	Coroutine Firebird (PDO)	Firebird client package
@@ -1369,20 +1374,15 @@ menu_data() {
 8.4+	O	--without-ftp-ssl
 8.4+	O	--without-mysqlnd-ssl
 8.4+	O	--without-openssl-argon2
-8.5	I	ext	016	GEARMAN	0	--with-gearman=/usr/local	-	Gearman client and worker (gearman, PECL)	libgearman of the package gearmand or gearmand-openssl of azsupport/ports
 8.5	R	DOM	LIBXML	ext/dom/config.m4:63 PHP_ADD_EXTENSION_DEP
 8.5	R	PDO_MYSQL	PDO	ext/pdo_mysql/config.m4:86 PHP_ADD_EXTENSION_DEP, ext/pdo_mysql/pdo_mysql.c:246 ZEND_MOD_REQUIRED
 8.5	R	SOAP	LIBXML	ext/soap/config.m4:25 PHP_ADD_EXTENSION_DEP, ext/soap/soap.c:322 ZEND_MOD_REQUIRED
 8.5	R	XMLREADER	LIBXML	ext/xmlreader/config.m4:13 PHP_ADD_EXTENSION_DEP, ext/xmlreader/php_xmlreader.c:367 ZEND_MOD_REQUIRED
 8.5	R	XMLWRITER	LIBXML	ext/xmlwriter/config.m4:12 PHP_ADD_EXTENSION_DEP, ext/xmlwriter/php_xmlwriter.c:182 ZEND_MOD_REQUIRED
 8.5	O	--disable-external-uriparser
-8.5	O	--disable-gearman
 8.5	O	--enable-external-uriparser
-8.5	O	--enable-gearman
 8.5	O	--with-external-uriparser
-8.5	O	--with-gearman
 8.5	O	--without-external-uriparser
-8.5	O	--without-gearman
 EOF
 }
 # --- end of data ---
