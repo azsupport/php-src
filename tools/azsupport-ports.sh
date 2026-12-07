@@ -1462,7 +1462,7 @@ cpu_level_find() {
         printf '%s\n' "$_f" | grep -q "^#define __${_x}__ 1" || _m="$_m $_x"
     done
     [ -z "$_m" ] || return 0
-    _u="$AZSUPPORT_REPO_URL/releases/download/azsupport-fbsd$(uname -r | cut -d. -f1)-amd64-v4${AZSUPPORT_CANDIDATE:+-candidate}"
+    _u="$AZSUPPORT_REPO_URL/releases/download/azsupport-fbsd$(uname -r | cut -d. -f1)-amd64v4${AZSUPPORT_CANDIDATE:+-candidate}"
     if mkdir -p "$work" 2>/dev/null && fetch -q -o "$work/meta-v4.conf" "$_u/meta.conf" 2>/dev/null; then
         cpu_level_v=v4
         cpu_level_why="this CPU has AVX2, BMI2, FMA, F16C, LZCNT, MOVBE, AVX512F, AVX512BW, AVX512CD, AVX512DQ and AVX512VL (cc -march=native): the packages of x86-64-v4"
@@ -1474,16 +1474,68 @@ cpu_level_find() {
 cpu_level() { cpu_level_find; echo "$cpu_level_v"; }
 # key_sha256 <file>: its SHA-256 (sha256 of FreeBSD, else sha256sum)
 key_sha256() { sha256 -q "$1" 2>/dev/null || sha256sum "$1" 2>/dev/null | cut -d ' ' -f 1; }
-# the repository of the packages of /usr/local/azsupport for this FreeBSD and this CPU (the
-# files of a release of azsupport/ports; AZSUPPORT_CANDIDATE=1: the candidate); with the public key of
-# the repository in $AZSUPPORT_REPO_KEY pkg checks the signature of its catalog with it
+# the url of the repository of the packages of /usr/local/azsupport for this FreeBSD and
+# this CPU into repo_url_v: the files of a release of azsupport/ports,
+# azsupport-fbsd<major>-amd64v<level> (AZSUPPORT_CANDIDATE=1: the candidate); until that
+# release is there (its meta.conf does not download), the one of its name before
+# 07.12.2026, azsupport-fbsd<major>-amd64-v<level>, when that one is (repo_url_why says
+# it). Like cpu_level_find: call it outside $(...) first
+repo_url_v="" repo_url_why=""
+repo_url_find() {
+    [ -z "$repo_url_v" ] || return 0
+    _ru_b="$AZSUPPORT_REPO_URL/releases/download/azsupport-fbsd$(uname -r | cut -d. -f1)-amd64"
+    _ru_c="${AZSUPPORT_CANDIDATE:+-candidate}"
+    repo_url_v="$_ru_b$(cpu_level)$_ru_c"
+    if ! fetch -q -o /dev/null "$repo_url_v/meta.conf" 2>/dev/null &&
+        fetch -q -o /dev/null "$_ru_b-$(cpu_level)$_ru_c/meta.conf" 2>/dev/null; then
+        repo_url_why="${repo_url_v##*/} is not there yet: ${_ru_b##*/}-$(cpu_level)$_ru_c, its name before 07.12.2026"
+        repo_url_v="$_ru_b-$(cpu_level)$_ru_c"
+    fi
+}
+repo_url() { repo_url_find; echo "$repo_url_v"; }
+# the repository azsupport of $AZSUPPORT_REPO_CONF (repo_url); with the public key of the
+# repository in $AZSUPPORT_REPO_KEY pkg checks the signature of its catalog with it
 repo_conf() {
-    _rc_u="$AZSUPPORT_REPO_URL/releases/download/azsupport-fbsd$(uname -r | cut -d. -f1)-amd64-$(cpu_level)${AZSUPPORT_CANDIDATE:+-candidate}"
+    _rc_u="$(repo_url)"
     if [ -s "$AZSUPPORT_REPO_KEY" ]; then
         printf 'azsupport: {\n    url: "%s",\n    signature_type: "pubkey",\n    pubkey: "%s",\n    priority: 100,\n    enabled: yes\n}\n' "$_rc_u" "$AZSUPPORT_REPO_KEY"
     else
         printf 'azsupport: {\n    url: "%s",\n    signature_type: "none",\n    priority: 100,\n    enabled: yes\n}\n' "$_rc_u"
     fi
+}
+# repo_migrate: an azsupport.conf of the release names before 07.12.2026
+# (azsupport-fbsd15-amd64-v3, -v2, -v4, and their -candidate), whose releases are
+# published no more, to the names since (azsupport-fbsd15-amd64v3) once that release is
+# there, as the sed of the README of azsupport/ports, then pkg update -f -r azsupport. A
+# url of a snapshot (<release>-<YYMMDDHHMM>; of the old names <release>-<YYYYMMDD>-<HHMM>)
+# is a choice: it stays. Status 1: the file is of an old name and could not be changed.
+repo_migrate() {
+    [ -f "$AZSUPPORT_REPO_CONF" ] || return 0
+    _rm_p='/releases/download/azsupport-fbsd[0-9][0-9]*-amd64-v[0-9]'
+    if ! grep -q -e "$_rm_p\"" -e "$_rm_p-candidate\"" "$AZSUPPORT_REPO_CONF"; then
+        _rm_s="$(sed -n 's#.*/releases/download/\(azsupport-fbsd[0-9][0-9]*-amd64-\{0,1\}v[0-9]-[0-9][0-9-]*\)".*#\1#p' "$AZSUPPORT_REPO_CONF" | head -n 1)"
+        [ -z "$_rm_s" ] || say "$AZSUPPORT_REPO_CONF: the snapshot $_rm_s, left as it is"
+        return 0
+    fi
+    _rm_o="$(sed -n 's#.*/releases/download/\(azsupport-fbsd[0-9][0-9]*-amd64-v[0-9][-a-z]*\)".*#\1#p' "$AZSUPPORT_REPO_CONF" | head -n 1)"
+    _rm_n="$(echo "$_rm_o" | sed 's#-amd64-v#-amd64v#')"
+    _rm_d="$(sed -n 's#.*"\([^"]*/releases/download/\)azsupport-fbsd[0-9][0-9]*-amd64-v[0-9][-a-z]*".*#\1#p' "$AZSUPPORT_REPO_CONF" | head -n 1)"
+    if ! fetch -q -o /dev/null "$_rm_d$_rm_n/meta.conf" 2>/dev/null; then
+        say "$AZSUPPORT_REPO_CONF: $_rm_o, the name before 07.12.2026; $_rm_n is not there yet: left as it is"
+        return 0
+    fi
+    if ! { sed -e 's#\(/releases/download/azsupport-fbsd[0-9][0-9]*-amd64\)-\(v[0-9]\)"#\1\2"#' \
+            -e 's#\(/releases/download/azsupport-fbsd[0-9][0-9]*-amd64\)-\(v[0-9]\)-candidate"#\1\2-candidate"#' \
+            "$AZSUPPORT_REPO_CONF" > "$AZSUPPORT_REPO_CONF.new" &&
+        cat "$AZSUPPORT_REPO_CONF.new" > "$AZSUPPORT_REPO_CONF"; } 2>/dev/null; then
+        rm -f "$AZSUPPORT_REPO_CONF.new" 2>/dev/null
+        say "$AZSUPPORT_REPO_CONF: $_rm_o, the name before 07.12.2026, is published no more, and the file cannot be changed here (as root: sh azsupport-ports.sh --repo)"
+        return 1
+    fi
+    rm -f "$AZSUPPORT_REPO_CONF.new"
+    say "$AZSUPPORT_REPO_CONF: $_rm_o is published no more since 07.12.2026: the url is that of $_rm_n now"
+    pkg update -f -r azsupport > /dev/null 2>&1 || say "pkg update -f -r azsupport failed: the list of the repository may be old"
+    return 0
 }
 # repo_key: the public key of the repository azsupport, freebsd/azsupport.pub of the fork (azsupport.pub next
 # to this script, that of the checkout of the fork it is in, else that of master,
@@ -1531,6 +1583,8 @@ if [ -n "$repo" ]; then
     [ "$(id -u)" = 0 ] || die "--repo writes $AZSUPPORT_REPO_CONF: as root"
     cpu_level_find
     say "$cpu_level_why"
+    repo_url_find
+    [ -z "$repo_url_why" ] || say "$repo_url_why"
     repo_key
     mkdir -p "$(dirname "$AZSUPPORT_REPO_CONF")" || exit 2
     repo_conf > "$AZSUPPORT_REPO_CONF" || exit 2
@@ -1830,12 +1884,14 @@ azsupport_packages_menu() {
     [ "$(id -u)" = 0 ] || die "the packages are installed with pkg: run it as root"
     if [ ! -f "$AZSUPPORT_REPO_CONF" ]; then
         cpu_level_find
-        dlg --title "The repository azsupport" --yesno "There is no repository azsupport ($AZSUPPORT_REPO_CONF). Write it, for this CPU (x86-64-$(cpu_level))?
+        repo_url_find
+        dlg --title "The repository azsupport" --yesno "There is no repository azsupport ($AZSUPPORT_REPO_CONF). Write it, for this CPU (x86-64-$(cpu_level))?${repo_url_why:+ ($repo_url_why)}
 
 $(repo_conf)" 0 0 || die "no repository azsupport: sh azsupport-ports.sh --repo writes it"
         repo_key
         mkdir -p "$(dirname "$AZSUPPORT_REPO_CONF")" && repo_conf > "$AZSUPPORT_REPO_CONF" || die "cannot write $AZSUPPORT_REPO_CONF"
     fi
+    repo_migrate || true
     pkg update -r azsupport > /dev/null 2>&1 || say "pkg update -r azsupport failed: the list of the repository may be old"
     mt="$(mktemp -d)" || exit 2
     pkg rquery -r azsupport '%n	%v	%c' > "$mt/ready" 2>/dev/null
@@ -2706,6 +2762,7 @@ build_here() {
     done
     if [ -n "$missing" ]; then
         [ -f "$AZSUPPORT_REPO_CONF" ] || die "PHP needs$missing and there is no repository azsupport: sh azsupport-ports.sh --repo writes $AZSUPPORT_REPO_CONF"
+        repo_migrate || true
         confirm "PHP $branch is built against the static libraries of $AZS: install$missing from the repository azsupport?" ||
             die "not built"
         pkg install -y -r azsupport $missing || die "pkg install$missing failed"
