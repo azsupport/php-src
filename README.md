@@ -776,7 +776,9 @@ port and run `./buildconf --force`, which needs autoconf (`pkg install autoconf`
 `./configure` it checks that each is built in. Nothing is lost silently: an extension that
 the ports have not for that PHP, an archive that is not fetched or has another sum, a
 patch that does not apply, an extension `./configure` did not build in, each stops the
-build with the reason. The `config.installed.sh` of `config-check.sh` and the builds of
+build with the reason; and the `./configure` of the tarball stops at the option of a PECL
+extension whose `ext/<name>` is not there (`sh pecl.sh prepare` not run first), where
+it only warned of an unknown option and built PHP without it. The `config.installed.sh` of `config-check.sh` and the builds of
 `azsupport-ports.sh` run it by themselves (with `pecl.sh` next to the script); by hand:
 `sh pecl.sh prepare <options>`, `./configure <options>`, `sh pecl.sh check <options>`.
 Without PECL options nothing changes: `cc` and `make` are enough. `sh pecl.sh list` shows

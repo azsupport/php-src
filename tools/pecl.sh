@@ -37,6 +37,11 @@
 #   sh pecl.sh list [X.Y]
 #       the PECL extensions of azsupport/ports for a version of PHP (default: that of the
 #       tree): name, version, archive, SHA-256, patches
+#   sh pecl.sh guard <configure>
+#       for the release tarball (tools/makedist.sh): at the top of its ./configure, the
+#       option of a PECL extension whose ext/<name> is not there stops configure with the
+#       way to it, instead of the warning of an unknown option and a PHP without it
+#       (./buildconf --force of prepare makes configure again, without the guard)
 # Environment:
 #   PECL_PORTS_REF  the branch, tag or commit of azsupport/ports (default: main)
 #   PECL_PORTS      a checkout of azsupport/ports to read instead of fetching one
@@ -52,7 +57,7 @@ set -u
 me=pecl.sh
 say() { echo "$me: $*"; }
 fail() { echo "$me: ERROR: $*" >&2; exit 1; }
-usage() { echo "usage: sh pecl.sh prepare|check [<configure script>] [<options>...] | check-php <php> [...] | fetch <name>... | list [X.Y]" >&2; exit 2; }
+usage() { echo "usage: sh pecl.sh prepare|check [<configure script>] [<options>...] | check-php <php> [...] | fetch <name>... | list [X.Y] | guard <configure>" >&2; exit 2; }
 
 # the PECL extensions this fork knows and the configure option that turns each on
 PECL_ALL="redis memcached memcache igbinary imagick gmagick swoole openswoole excimer mcrypt ssh2 gearman"
@@ -215,8 +220,18 @@ prepare() {
     command -v autoconf > /dev/null 2>&1 ||
         fail "PECL$stale: ./buildconf has to make configure again with them, which needs autoconf: pkg install autoconf (then run this again)"
     say "./buildconf --force: configure again with$stale (log: $work/buildconf.log)"
-    ./buildconf --force > "$work/buildconf.log" 2>&1 || { tail -n 20 "$work/buildconf.log" >&2; fail "./buildconf --force failed"; }
-    [ -x configure ] || fail "./buildconf made no configure"
+    # PHP 5.6 (make -f build/build.mk) makes configure again only when an m4 file is newer than
+    # it, and the files of an archive keep the time of its release: without one it is made
+    rm -f "$work/configure.before"
+    [ -f configure ] && mv configure "$work/configure.before"
+    if ! ./buildconf --force > "$work/buildconf.log" 2>&1; then
+        [ -f configure ] || [ ! -f "$work/configure.before" ] || mv "$work/configure.before" configure
+        tail -n 20 "$work/buildconf.log" >&2; fail "./buildconf --force failed (configure is the one of before)"
+    fi
+    if [ ! -x configure ]; then
+        [ -f "$work/configure.before" ] && mv "$work/configure.before" configure
+        fail "./buildconf made no configure (configure is the one of before)"
+    fi
     for n in $stale; do knows "$n" || fail "$n: ./buildconf made a configure without the option of ext/$n"; done
     say "ready: configure made again with$stale"
 }
@@ -262,8 +277,51 @@ list() {
     [ "$found" = 1 ] || fail "azsupport/ports has no PECL extension for PHP $xy"
 }
 
+# guard <configure>: the guard after its first line (#!); the names and the option of each
+# (--enable- or --with-) as PECL_ALL and pecl_opt_name have them, no option spelled out (knows()
+# reads configure for those)
+guard() {
+    f="$1"
+    [ -f "$f" ] && head -n 1 "$f" | grep -q '^#!' || { echo "$me: $f is not a configure script" >&2; exit 2; }
+    grep -q '^# azsupport/php-src: the PECL guard' "$f" && { say "$f has the guard already"; return 0; }
+    en="" wi=""
+    for n in $PECL_ALL; do
+        case "$(pecl_opt_name "--enable-$n")" in +*) en="$en $n" ;; *) wi="$wi $n" ;; esac
+    done
+    {   head -n 1 "$f"
+        cat << EOF
+# azsupport/php-src: the PECL guard. No PECL extension is in this tarball: each is a port of its
+# own in https://github.com/azsupport/ports. The option of one whose ext/<name> is not here stops
+# configure, not a warning of an unknown option and a PHP without it: tools/pecl.sh of
+# azsupport/php-src puts them into ext/ and makes configure again (sh pecl.sh prepare <options>;
+# autoconf is needed then), or install the package of the extension.
+azs_src=\`dirname "\$0"\`
+for azs_o
+do
+  case \$azs_o in
+  --enable-*=no|--with-*=no) continue ;;
+  --enable-*) azs_n=\`expr "x\$azs_o" : 'x--enable-\([^=]*\)'\`; azs_l="${en# }" ;;
+  --with-*) azs_n=\`expr "x\$azs_o" : 'x--with-\([^=]*\)'\`; azs_l="${wi# }" ;;
+  *) continue ;;
+  esac
+  for azs_x in \$azs_l
+  do
+    if test "x\$azs_n" = "x\$azs_x" && test ! -d "\$azs_src/ext/\$azs_n"; then
+      echo "configure: error: \$azs_o: the PECL extension \$azs_n is not in this tarball (a port of its own in azsupport/ports): sh pecl.sh prepare \$azs_o (tools/pecl.sh of azsupport/php-src, with autoconf), then ./configure again; or install the package of the extension" >&2
+      exit 1
+    fi
+  done
+done
+EOF
+        tail -n +2 "$f"
+    } > "$f.guard" && cat "$f.guard" > "$f" && rm -f "$f.guard" || { echo "$me: cannot write $f" >&2; exit 2; }
+    say "$f: the guard of the PECL options:$en$wi"
+}
+
 [ $# -ge 1 ] || usage
 cmd="$1"; shift
+# guard: the release tarball, no work directory
+if [ "$cmd" = guard ]; then [ $# -eq 1 ] || usage; guard "$1"; exit $?; fi
 work="${PECL_WORK:-$(pwd)/.pecl}"
 mkdir -p "$work" 2> /dev/null || { echo "$me: cannot create $work" >&2; exit 2; }
 tmpd="$(mktemp -d "${TMPDIR:-/tmp}/pecl.XXXXXX")" || exit 2
