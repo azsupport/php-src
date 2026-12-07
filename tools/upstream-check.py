@@ -8,10 +8,10 @@ github.com/curl/curl; for the libraries of the bundled curl
 (freebsd/curl-deps.conf) the tags of their repositories; for PCRE2
 (freebsd/pcre.conf) the tags of github.com/PCRE2Project/pcre2 (PCRE 8.45 of 5.6
 is the last PCRE1 release). A
-stable release newer than the bundled one
+stable release newer than ours
 is reported for the targets whose PHP version it supports (package.xml of the
 tag, else the PECL dependencies). A "pin" line in freebsd/upstream.conf keeps
-an extension to one series. Pre-releases count only where the bundled version
+an extension to one series. Pre-releases count only where our version
 is one (gmagick, memcache 3.0.8).
 
 FreeBSD ports. For every "port" line in freebsd/upstream.conf and for

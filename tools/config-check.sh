@@ -14,7 +14,7 @@
 #   --pkg instead writes the options for a hand build that replaces the PHP
 #   installed as packages (lang/phpXY, phpXY-* extensions, the Apache module mod_phpXY,
 #   apache24-phpXY in the repository azsupport): the port
-#   options of phpXY, one option per extension package (for the bundled PECL ones
+#   options of phpXY, one option per extension package (for the PECL ones
 #   with the features "php --ri" of the package PHP shows: lz4/zstd of redis, SASL
 #   and JSON of memcached, ...), the layout of our packages (/usr/local, bin/phpXY)
 #   and the compiler flags of every build (below; -march from /etc/make.conf).
@@ -402,9 +402,9 @@ zsig_opts() {
     zsig_note="--enable-zend-signals added (on by default from PHP 7.1): a timeout waits until the memory manager is done instead of breaking into it; without it: sh config.installed.sh --disable-zend-signals"
 }
 
-# The options of a bundled PECL module that keep the features of its installed
-# build, as "php --ri" shows them (serializers, compression, SASL, swoole's hooks),
-# where the bundled version has an option for them (ext/<module>/config.m4): for
+# The options of a PECL module that keep the features of its installed build, as
+# "php --ri" shows them (serializers, compression, SASL, swoole's hooks), where its
+# version for this PHP has an option for them (ext/<module>/config.m4): for
 # the shared modules of a hand build, and for the phpXY-pecl-* packages (--pkg).
 # $1: the PHP binary that loads the installed module, $2: the module. Prints the
 # options; what is not carried over goes to $tmp/pecl_note.
@@ -448,7 +448,7 @@ pecl_feature_opts() {
             ser=", $(ri_row redis 'Available serializers'),"
             cmp=", $(ri_row redis 'Available compression'),"
             case "$ser" in *", igbinary,"*) knows redis redis-igbinary && o="$o --enable-redis-igbinary" ;; esac
-            case "$ser" in *", msgpack,"*) echo "redis: the msgpack serializer needs the msgpack extension, which is not bundled" >> "$tmp/pecl_note" ;; esac
+            case "$ser" in *", msgpack,"*) echo "redis: the msgpack serializer needs the msgpack extension, which azsupport/ports has no port of" >> "$tmp/pecl_note" ;; esac
             case "$cmp" in *", lzf,"*) knows redis redis-lzf && o="$o --enable-redis-lzf --with-liblzf" ;; esac
             case "$cmp" in *", zstd,"*) knows redis redis-zstd && o="$o --enable-redis-zstd" ;; esac
             case "$cmp" in *", lz4,"*) knows redis redis-lz4 && o="$o --enable-redis-lz4 --with-liblz4" ;; esac
@@ -465,7 +465,7 @@ pecl_feature_opts() {
                 [ "$("$1" -r 'echo class_exists("MemcachedServer", false) ? "yes" : "no";' 2>/dev/null)" = yes ] &&
                 knows memcached memcached-protocol && o="$o --enable-memcached-protocol"
             [ "$(ri_row memcached 'msgpack support')" = yes ] &&
-                echo "memcached: the msgpack serializer needs the msgpack extension, which is not bundled" >> "$tmp/pecl_note"
+                echo "memcached: the msgpack serializer needs the msgpack extension, which azsupport/ports has no port of" >> "$tmp/pecl_note"
             ;;
         swoole | openswoole)
             o="--enable-$2"
@@ -640,7 +640,7 @@ session|shmop|simplexml|soap|sockets|sysvmsg|sysvsem|sysvshm|tokenizer|xml|xmlre
             imap) if [ "$fam" = 8 ] && [ "$minor" -ge 4 ]; then echo "removed from PHP in 8.4 (PECL imap)"; return 1; fi
                   echo "--with-imap=/usr/local --with-imap-ssl=/usr" ;;
             ldap) echo "--with-ldap=/usr/local" ;;
-            mcrypt) if [ "$fam" = 5 ]; then echo "--with-mcrypt=/usr/local"; else echo "removed from PHP in 7.2 (PECL mcrypt, bundled: --with-mcrypt=/usr/local)"; return 1; fi ;;
+            mcrypt) if [ "$fam" = 5 ]; then echo "--with-mcrypt=/usr/local"; else echo "removed from PHP in 7.2 (PECL mcrypt of azsupport/ports: --with-mcrypt=/usr/local)"; return 1; fi ;;
             mysql) if [ "$fam" = 5 ]; then echo "--with-mysql --with-mysql-sock=/tmp/mysql.sock"; else echo "removed from PHP in 7.0 (use mysqli or pdo_mysql)"; return 1; fi ;;
             mysqli) if [ "$fam" = 5 ]; then echo "--with-mysqli --with-mysql-sock=/tmp/mysql.sock"; else echo "--with-mysqli=mysqlnd --with-mysql-sock=/tmp/mysql.sock"; fi ;;
             odbc) echo "--with-unixODBC=/usr/local" ;;

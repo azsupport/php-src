@@ -1219,13 +1219,13 @@ a PECL extension is taken when it is out.
 | A port that has the version of a `take` line now | the libraries and programs of azsupport: the line can go |
 | Release files in the distinfo of a port that the bundle has not | the ports of curl and its libraries (not while the bundle is ahead of the port) |
 | The end of security support, from 60 days before it on | the branches built from php-src tags (8.2: 31.12.2026), with whether Remi Collet's backports have a branch to switch to |
-| Commits of Gentoo and OpenBSD (their patches) | the ports of azsupport/ports, the libraries of azsupport, PHP 8.x and the bundled extensions (`gentoo` and `openbsd` rows, after the day of their review) |
+| Commits of Gentoo and OpenBSD (their patches) | the ports of azsupport/ports, the libraries of azsupport, PHP 8.x and the PECL extensions (`gentoo` and `openbsd` rows, after the day of their review) |
 | Advisories of Debian (DSA, DLA) and of Freexian's Extended LTS (ELA); uploads to Debian unstable of the packages whose upstream is gone (unzip, zip, libgd, libmcrypt, libxslt, t1lib, vsftpd, 3proxy) | the same, and php7.0, php7.3, php7.4 (ELTS), php8.2, php8.4 of Debian for the PHP branches (`debian` rows) |
 | Uploads of PHP to the PPA of Ondřej Surý and to Ubuntu, with their changelog: the fixes they backport to branches out of upstream support | 5.6, 7.4, 8.1 … 8.6 of Surý, php8.1 of Ubuntu 22.04, php8.3 of 24.04, php8.5 of 26.04 (`sury` and `ubuntu` rows) |
 | CVEs of NVD that name a library without an upstream | t1lib (`cve` rows) |
 | Commits of a branch of an upstream on GitHub after the last one reviewed: the fixes of a port of ours ahead of its FreeBSD port | 3proxy, its LTS branch 0.9 (`github` rows) |
 | A switch of the default version of Python or Perl of the ports tree (`PYTHON_DEFAULT`, `PERL5_DEFAULT` of `Mk/bsd.default-versions.mk` of freebsd-ports main): the packages of FreeBSD built after it take the new version | `python312` and `perl5` of azsupport/ports, under the names of the official packages (`default` rows: 3.12, 5.42) |
-| A release of a bundled extension for a PHP that does not bundle it yet (its `package.xml` or `composer.json` reaches that PHP, or, with no upper bound, its CI tests it); a loader in the archive of ionCube's loaders for FreeBSD | swoole and OpenSwoole for 8.6 (`support` rows); the ionCube Loader for 8.6 (`archive` row): 8.6 is published without them, each comes when upstream has it (aZ, 07.12.2026) |
+| A release of a PECL extension for a PHP that has no port of it yet (its `package.xml` or `composer.json` reaches that PHP, or, with no upper bound, its CI tests it); a loader in the archive of ionCube's loaders for FreeBSD | swoole and OpenSwoole for 8.6 (`support` rows); the ionCube Loader for 8.6 (`archive` row): 8.6 is published without them, each comes when upstream has it (aZ, 07.12.2026) |
 
 ### Build compatibility patches
 
