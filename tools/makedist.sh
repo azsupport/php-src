@@ -16,6 +16,7 @@ set -eu
 ref="$1"
 out="$2"
 name="$3"
+tools="$(cd "$(dirname "$0")" && pwd)"
 
 mkdir -p "$out"
 out="$(cd "$out" && pwd)"
@@ -34,6 +35,9 @@ fi
 
 # Generate ./configure; --force because this is not a git checkout any more.
 ./buildconf --force
+# No PECL extension is in the tarball (each is a port of its own in azsupport/ports): the
+# option of one stops ./configure with the way to it (tools/pecl.sh guard)
+sh "$tools/pecl.sh" guard configure
 
 # Drop build caches and CI configuration that release tarballs do not ship.
 rm -rf autom4te.cache .github .circleci .cirrus.yml .travis.yml .appveyor.yml \
