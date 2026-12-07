@@ -1,7 +1,7 @@
 name: Sync FreeBSD branches
 
 # Hourly: follow Remi Collet's backport branches (5.6, 7.4, 8.1) and the official
-# php-src release tags (8.2 to 8.5), rebuild the freebsd/<target> branches,
+# php-src release tags (8.2 to 8.6), rebuild the freebsd/<target> branches,
 # mirror the upstream refs and publish ready-to-build tarballs as releases.
 
 on:

@@ -2,7 +2,7 @@
 
 [English](README.md) · **Русский** — перевод; если они разойдутся, верен английский текст.
 
-**PHP 5.6–8.5 для FreeBSD 15 с исправлениями безопасности: исходники, тарболы релизов и пакеты.**
+**PHP 5.6–8.6 для FreeBSD 15 с исправлениями безопасности: исходники, тарболы релизов и пакеты.**
 
 ## Содержание
 
@@ -13,7 +13,7 @@
   - [Патчи портов FreeBSD: что применено и что нет](#патчи-портов-freebsd-что-применено-и-что-нет)
 - [Сборка на FreeBSD из тарбола релиза](#сборка-на-freebsd-из-тарбола-релиза)
   (файл модуля Apache, `LoadModule`)
-  - [PHP 8.5](#php-85), [8.4](#php-84), [8.3](#php-83), [8.2](#php-82), [8.1](#php-81), [7.4](#php-74), [5.6](#php-56)
+  - [PHP 8.6](#php-86), [8.5](#php-85), [8.4](#php-84), [8.3](#php-83), [8.2](#php-82), [8.1](#php-81), [7.4](#php-74), [5.6](#php-56)
   - [azsupport-ports.sh: пакеты и что войдёт в PHP](#azsupport-portssh-пакеты-и-что-войдёт-в-php)
   - [Встроенный OPcache и запрет загрузки расширений](#встроенный-opcache-и-запрет-загрузки-расширений)
   - [Кто собрал PHP](#кто-собрал-php)
@@ -50,10 +50,10 @@
 
 | Зачем | Что это даёт |
 |---|---|
-| Исправления безопасности | для каждой версии PHP, которая ещё работает на сервере, — в тот же день и без ожидания портов: официальные релизы php-src для 8.2–8.5, бэкпорты Remi Collet для 5.6, 7.4 и 8.1, у которых закончилась поддержка, и наши переносы для 5.6 |
+| Исправления безопасности | для каждой версии PHP, которая ещё работает на сервере, — в тот же день и без ожидания портов: официальные релизы php-src для 8.2–8.6, бэкпорты Remi Collet для 5.6, 7.4 и 8.1, у которых закончилась поддержка, и наши переносы для 5.6 |
 | Тарболы релизов | каждое обновление, с уже сгенерированными `configure` и парсерами bison/re2c: на сервере нужны только компилятор C и `make` — как с тарболами с php.net |
 | Один PHP, в который встроено всё | расширения, [встроенные расширения PECL](#встроенные-расширения-pecl), [curl](#встроенный-curl) с его библиотеками, [PCRE](#встроенная-pcre), а при желании и [OPcache](#встроенный-opcache-и-запрет-загрузки-расширений), без загрузки расширений во время работы |
-| Несколько версий рядом | PHP 5.6, 7.4, 8.1, 8.2, 8.3, 8.4 и 8.5: пакетами репозитория azsupport (ядро `phpXY` и по пакету на модуль или `phpXY-static`, собранный на сервере) все в `/usr/local`, с версией в именах (`bin/php84`, `sbin/php-fpm84` со своим rc.d-скриптом `php_fpm84`, `etc/php84`), или каждая в своём `/usr/local/phpXY`; у каждой свой файл модуля Apache (`libphp85.so`, …, `libphp56.so`) |
+| Несколько версий рядом | PHP 5.6, 7.4, 8.1, 8.2, 8.3, 8.4, 8.5 и 8.6: пакетами репозитория azsupport (ядро `phpXY` и по пакету на модуль или `phpXY-static`, собранный на сервере) все в `/usr/local`, с версией в именах (`bin/php84`, `sbin/php-fpm84` со своим rc.d-скриптом `php_fpm84`, `etc/php84`), или каждая в своём `/usr/local/phpXY`; у каждой свой файл модуля Apache (`libphp86.so`, …, `libphp56.so`) |
 | Скорость | пакеты [azsupport/ports](https://github.com/azsupport/ports) собирают PHP на GCC 16: с ним Zend VM держит свои регистры в глобальных регистровых переменных (у clang их нет): `Zend/bench.php` и `micro_bench.php` на 33–44% быстрее, чем с clang 19 базовой системы, у 7.4 и на 36–38% у 8.3 без OPcache (5–15% с его JIT), и через `libphp.so` mod_php — столько же (по замерам бенчмарка сборок, он хранится приватно) |
 | Скрипты | [`config-check.sh`](tools/config-check.sh) записывает опции configure того PHP, что стоит на сервере; [`azsupport-ports.sh`](tools/azsupport-ports.sh) ставит пакеты azsupport или выбирает, что войдёт в PHP, диалогами — как `make config` портов, — и собирает его пакет |
 | Пакеты | репозиторий pkg [azsupport](#пакеты-репозиторий-azsupport) для FreeBSD 15, собранный из портов FreeBSD в [azsupport/ports](https://github.com/azsupport/ports), <!--n:packages-->703 пакета<!--/n--> для x86-64-v3 и x86-64-v2: PHP этого форка так, как он в портах (ядро `phpXY`, модуль Apache `apache24-phpXY` и по пакету на модуль), nginx, `curl`, `ffmpeg`, `ImageMagick6`, `ImageMagick7`, OpenSearch и остальное (их библиотеки — пакет `azsupport`) |
@@ -78,7 +78,8 @@ PHP, собранный на сервере из тарбола релиза: [�
 
 | Ветка | PHP | Источник | Поддержка источника | Тарбол |
 |---|---|---|---|---|
-| [`freebsd/8.5`](https://github.com/azsupport/php-src/tree/freebsd/8.5) | 8.5.x | новейший официальный релиз (теги `php-8.5.N` в [php/php-src](https://github.com/php/php-src)) | активная поддержка до 31.12.2027, исправления безопасности до 31.12.2029 | [latest](https://github.com/azsupport/php-src/releases/tag/freebsd-8.5-latest) |
+| [`freebsd/8.6`](https://github.com/azsupport/php-src/tree/freebsd/8.6) | 8.6.x | новейший официальный релиз (теги `php-8.6.N` в [php/php-src](https://github.com/php/php-src)) | активная поддержка до 31.12.2028, исправления безопасности до 31.12.2030 | [latest](https://github.com/azsupport/php-src/releases/tag/freebsd-8.6-latest) |
+| [`freebsd/8.5`](https://github.com/azsupport/php-src/tree/freebsd/8.5) | 8.5.x | новейший официальный релиз (`php-8.5.N`) | активная поддержка до 31.12.2027, исправления безопасности до 31.12.2029 | [latest](https://github.com/azsupport/php-src/releases/tag/freebsd-8.5-latest) |
 | [`freebsd/8.4`](https://github.com/azsupport/php-src/tree/freebsd/8.4) | 8.4.x | новейший официальный релиз (`php-8.4.N`) | исправления безопасности до 31.12.2028 | [latest](https://github.com/azsupport/php-src/releases/tag/freebsd-8.4-latest) |
 | [`freebsd/8.3`](https://github.com/azsupport/php-src/tree/freebsd/8.3) | 8.3.x | новейший официальный релиз (`php-8.3.N`) | исправления безопасности до 31.12.2027 | [latest](https://github.com/azsupport/php-src/releases/tag/freebsd-8.3-latest) |
 | [`freebsd/8.2`](https://github.com/azsupport/php-src/tree/freebsd/8.2) | 8.2.x | новейший официальный релиз (`php-8.2.N`) | исправления безопасности до 31.12.2026 | [latest](https://github.com/azsupport/php-src/releases/tag/freebsd-8.2-latest) |
@@ -242,7 +243,7 @@ Ondřej Surý, Ubuntu, Fedora и Red Hat, openSUSE и SUSE, Gentoo, pkgsrc, Alpi
 | 8.2 | `backport-separate-live-range.patch` | CVE-2024-11235: обращение к освобождённой памяти при `??=` на свойстве результата вызова (апстрим исправил только 8.3.19 и 8.4.5; в 7.4 и 8.1 Remi — с 19.11.2026) |
 | 8.1, 8.2 | `backport-fpm-scoreboard-readers.patch` | GH-13437: страница статуса php-fpm под нагрузкой, «scoreboard: failed to lock (already locked)» |
 | 8.1 | `backport-gd-font-uninitialized.patch` | GH-13082: функции gd со шрифтом `imageloadfont()` брали неинициализированное значение |
-| 5.6 (PCRE 8.45), 7.4–8.5 (PCRE2 10.49) | [`freebsd/pcre/`](freebsd/pcre) | см. [Встроенная PCRE](#встроенная-pcre) |
+| 5.6 (PCRE 8.45), 7.4–8.6 (PCRE2 10.49) | [`freebsd/pcre/`](freebsd/pcre) | см. [Встроенная PCRE](#встроенная-pcre) |
 
 Не взято: bug #76846 в 5.6 (функция завершения после предела памяти роняла процесс): с
 CVE-2026-109618 ветка завершает процесс на пределе памяти (`_exit()`), и функции
@@ -255,8 +256,8 @@ CVE-2026-109618 ветка завершает процесс на пределе
 
 | Ветка | Патч | Что исправляет |
 |---|---|---|
-| 7.4, 8.1–8.5 | `backport-mysqlnd-greet-scramble.patch` | mysqlnd: приветствие сервера, оборванное внутри второй части scramble, отдавало в scramble байты за концом пакета (чтение за границей, в php-src тоже открыто); наша проверка из 5.6 с более строгой границей из [pull request 26018](https://github.com/php/php-src/pull/26018) php-src (открыт) и два теста с поддельным сервером |
-| 5.6, 8.2–8.5 | `backport-zz-soap-gh25628-dtd-node.patch` | SOAP, GH-25628: DTD, которое фикс GHSA-4646-p932-gw34 оставляет в документе, принималось за элемент, по имени которого оно названо (Envelope запроса, WSDL, схема); php-src [7d0baa8ae0](https://github.com/php/php-src/commit/7d0baa8ae035620eee1b1f6187b3668cbfa3ac62) от 30.11.2026, у Remi Collet в 7.4 и 8.1 есть, в 5.6 нет |
+| 7.4, 8.1–8.6 | `backport-mysqlnd-greet-scramble.patch` | mysqlnd: приветствие сервера, оборванное внутри второй части scramble, отдавало в scramble байты за концом пакета (чтение за границей, в php-src тоже открыто); наша проверка из 5.6 с более строгой границей из [pull request 26018](https://github.com/php/php-src/pull/26018) php-src (открыт) и два теста с поддельным сервером |
+| 5.6, 8.2–8.6 | `backport-zz-soap-gh25628-dtd-node.patch` | SOAP, GH-25628: DTD, которое фикс GHSA-4646-p932-gw34 оставляет в документе, принималось за элемент, по имени которого оно названо (Envelope запроса, WSDL, схема); php-src [7d0baa8ae0](https://github.com/php/php-src/commit/7d0baa8ae035620eee1b1f6187b3668cbfa3ac62) от 30.11.2026 (8.6: в php-8.6.1RC1 есть, в 8.6.0 нет), у Remi Collet в 7.4 и 8.1 есть, в 5.6 нет |
 
 **Коммиты.** Каждая ветка — это апстрим плюс такие коммиты, в таком порядке:
 
@@ -348,18 +349,35 @@ PHP скриптом [`azsupport-ports.sh`](#azsupport-portssh-пакеты-и-�
   старом бинарнике.
 
 Модуль Apache ставится в `/usr/local/libexec/apache24/` как `libphpXY.so`
-(`libphp85.so`, `libphp84.so`, … `libphp74.so`, `libphp56.so`), а не как `libphp.so`,
+(`libphp86.so`, `libphp85.so`, `libphp84.so`, … `libphp74.so`, `libphp56.so`), а не как `libphp.so`,
 `libphp7.so` или `libphp5.so`, — чтобы сборки разных версий не затирали друг друга.
 `make install` не правит `httpd.conf`: после первой такой установки направьте строку
 `LoadModule` на новый файл, иначе Apache продолжит грузить старый:
 
 | Версия | Строка `LoadModule` |
 |---|---|
-| 8.1–8.5 | `LoadModule php_module libexec/apache24/libphp85.so` (`libphp84.so`, `libphp83.so`, `libphp82.so`, `libphp81.so`) |
+| 8.1–8.6 | `LoadModule php_module libexec/apache24/libphp86.so` (`libphp85.so`, `libphp84.so`, `libphp83.so`, `libphp82.so`, `libphp81.so`) |
 | 7.4 | `LoadModule php7_module libexec/apache24/libphp74.so` |
 | 5.6 | `LoadModule php5_module libexec/apache24/libphp56.so` |
 
 Один Apache грузит один модуль PHP.
+
+### PHP 8.6
+
+```sh
+cd /root
+fetch https://github.com/azsupport/php-src/releases/download/freebsd-8.6-latest/php-8.6-fbsd-latest.tar.xz
+fetch https://github.com/azsupport/php-src/releases/download/freebsd-8.6-latest/php-8.6-fbsd-latest.tar.xz.sha256
+sha256 -c `cut -d' ' -f1 php-8.6-fbsd-latest.tar.xz.sha256` php-8.6-fbsd-latest.tar.xz
+tar xf php-8.6-fbsd-latest.tar.xz
+cd /root/`tar tf php-8.6-fbsd-latest.tar.xz | head -1`
+fetch https://raw.githubusercontent.com/azsupport/php-src/master/tools/config-check.sh
+sh config-check.sh /usr/local/php86
+sh config.installed.sh
+make -j`sysctl -n hw.ncpu`
+make install
+/usr/local/php86/bin/php -v
+```
 
 ### PHP 8.5
 
@@ -721,22 +739,24 @@ HTML `phpinfo()` (`feature-3-build-provider-link.patch` с 8.1). Без пере
 же, как штатные, и не требуют ни `phpize`, ни строки `extension=`. Ничего не меняется,
 пока не задана их опция:
 
-| Расширение | PHP 8.5 | PHP 8.2, 8.3, 8.4 | PHP 8.1 | PHP 7.4 | PHP 5.6 |
-|---|---|---|---|---|---|
-| redis | 6.3.0 | 6.3.0 | 6.3.0 | 6.3.0 | 4.3.0 |
-| memcached | 3.4.0 | 3.4.0 | 3.4.0 | 3.4.0 | 2.2.0 |
-| memcache | 8.6 | 8.6 | 8.6 | 4.0.5.3 | 3.0.8 |
-| igbinary | 3.2.16 | 3.2.16 | 3.2.16 | 3.2.16 | 2.0.8 |
-| imagick | 3.8.1 | 3.8.1 | 3.8.1 | 3.8.1 | 3.8.1 |
-| gmagick | 2.0.6RC1 | 2.0.6RC1 | 2.0.6RC1 | 2.0.6RC1 | 1.1.7RC3 |
-| swoole | 6.3.0 | 6.3.0 | 6.1.14 | 4.8.13 | — |
-| OpenSwoole | 4.12.1 | 4.12.1 | 4.12.1 | 4.12.1 | — |
-| excimer | 1.2.8 | 1.2.8 | 1.2.8 | 1.2.8 | — |
-| mcrypt | 1.0.9 | 1.0.9 | 1.0.9 | 1.0.9 | в самом PHP 5.6 |
-| ssh2 | 1.6.0 | 1.6.0 | 1.6.0 | 1.4.1 | 0.13 |
-| gearman | 2.2.1 | 2.2.1 | 2.2.1 | 2.2.1 | 1.1.2 |
+| Расширение | PHP 8.6 | PHP 8.5 | PHP 8.2, 8.3, 8.4 | PHP 8.1 | PHP 7.4 | PHP 5.6 |
+|---|---|---|---|---|---|---|
+| redis | 6.3.0 | 6.3.0 | 6.3.0 | 6.3.0 | 6.3.0 | 4.3.0 |
+| memcached | 3.4.0 | 3.4.0 | 3.4.0 | 3.4.0 | 3.4.0 | 2.2.0 |
+| memcache | 8.6 | 8.6 | 8.6 | 8.6 | 4.0.5.3 | 3.0.8 |
+| igbinary | 3.2.16 | 3.2.16 | 3.2.16 | 3.2.16 | 3.2.16 | 2.0.8 |
+| imagick | 3.8.1 | 3.8.1 | 3.8.1 | 3.8.1 | 3.8.1 | 3.8.1 |
+| gmagick | 2.0.6RC1 | 2.0.6RC1 | 2.0.6RC1 | 2.0.6RC1 | 2.0.6RC1 | 1.1.7RC3 |
+| swoole | — | 6.3.0 | 6.3.0 | 6.1.14 | 4.8.13 | — |
+| OpenSwoole | — | 4.12.1 | 4.12.1 | 4.12.1 | 4.12.1 | — |
+| excimer | 1.2.8 | 1.2.8 | 1.2.8 | 1.2.8 | 1.2.8 | — |
+| mcrypt | 1.0.9 | 1.0.9 | 1.0.9 | 1.0.9 | 1.0.9 | в самом PHP 5.6 |
+| ssh2 | 1.6.0 | 1.6.0 | 1.6.0 | 1.6.0 | 1.4.1 | 0.13 |
+| gearman | 2.2.1 | 2.2.1 | 2.2.1 | 2.2.1 | 2.2.1 | 1.1.2 |
 
 В PHP 8.5 — все расширения 8.4. Ни один выпуск gmagick и OpenSwoole 4.12 не поддерживает 8.5, поэтому они перенесены здесь: gmagick — с [`freebsd/pecl/gmagick-2.0.6RC1-8.5.patch`](freebsd/pecl/gmagick-2.0.6RC1-8.5.patch) (PHP 8.5 убрал `zend_exception_get_default()`, которую вызывают все выпуски gmagick и его git master, последняя правка 10.10.2021), OpenSwoole 4.12.1 — с [`freebsd/pecl/openswoole-4.12.1-8.5.patch`](freebsd/pecl/openswoole-4.12.1-8.5.patch) (перенос 8.3 и 8.4 плюс функции завершения OpenSwoole: запись функции завершения в 8.5 не содержит `zend_fcall_info`); igbinary 3.2.16 — с исправлением порта FreeBSD ([`freebsd/pecl/igbinary-3.2.16-8.5.patch`](freebsd/pecl/igbinary-3.2.16-8.5.patch): PHP 8.5 убрал `ext/standard/php_smart_string.h`; в апстриме исправление только в 3.2.17RC1).
+
+В PHP 8.6 — расширения 8.5, кроме swoole и OpenSwoole: swoole 6.3.0, как и его git master, останавливается с «require PHP version 8.5 or earlier», а OpenSwoole 4.12.1 здесь на 8.6 пока не перенесён. Как выпущены, с 8.6 собираются только memcache 8.6, excimer 1.2.8 и ssh2 1.6.0; остальные берут `freebsd/pecl/<имя>-<версия>-8.6.patch`, только для 8.6: исправления под 8.6 из их git-репозиториев, пока ни в одном выпуске (redis [`redis-6.3.0-8.6.patch`](freebsd/pecl/redis-6.3.0-8.6.patch): session.save_path как `zend_string` и определения псевдонимов, которые 8.6 убрал; memcached [`memcached-3.4.0-8.6.patch`](freebsd/pecl/memcached-3.4.0-8.6.patch); imagick [`imagick-3.8.1-8.6.patch`](freebsd/pecl/imagick-3.8.1-8.6.patch); igbinary [`igbinary-3.2.16-8.6.patch`](freebsd/pecl/igbinary-3.2.16-8.6.patch); mcrypt [`mcrypt-1.0.9-8.6.patch`](freebsd/pecl/mcrypt-1.0.9-8.6.patch): операция seek фильтров потоков 8.6; gearman [`gearman-2.2.1-8.6.patch`](freebsd/pecl/gearman-2.2.1-8.6.patch)), и наш для gmagick ([`gmagick-2.0.6RC1-8.6.patch`](freebsd/pecl/gmagick-2.0.6RC1-8.6.patch): заплатка 8.5 плюс `offsetof()` вместо `XtOffsetOf()`, который 8.6 убрал).
 
 Как их включить:
 
@@ -917,6 +937,7 @@ php-src несёт старую PCRE с известными ошибками б
 
 | PHP | В php-src | Здесь |
 |---|---|---|
+| 8.6 | PCRE2 10.44 | PCRE2 10.49 |
 | 8.5 | PCRE2 10.44 | PCRE2 10.49 |
 | 8.4 | PCRE2 10.44 (и в master php-src тоже, октябрь 2026) | PCRE2 10.49 |
 | 8.3 | PCRE2 10.42 | PCRE2 10.49 |
@@ -930,8 +951,8 @@ php-src несёт старую PCRE с известными ошибками б
 | Ошибка | Исправлена в | Ветки |
 |---|---|---|
 | чтение за границей в JIT-компиляторе ([CVE-2022-1586](https://osv.dev/vulnerability/CVE-2022-1586), [CVE-2022-1587](https://osv.dev/vulnerability/CVE-2022-1587)) | PCRE2 10.40 | 7.4, 8.1 |
-| чтение и запись за границей, в том числе в `pcre2_match` после отката JIT на неверном UTF ([CVE-2026-89156](https://security-tracker.debian.org/tracker/CVE-2026-89156); [oss-security, 04.09.2026](https://openwall.com/lists/oss-security/2026/09/04/7)) | PCRE2 10.48 | 7.4–8.5 |
-| запись за границей в JIT с шаблоном под контролем атакующего ([CVE-2026-103111](https://app.opencve.io/cve/CVE-2026-103111)) | PCRE2 10.49 | 7.4–8.5 |
+| чтение и запись за границей, в том числе в `pcre2_match` после отката JIT на неверном UTF ([CVE-2026-89156](https://security-tracker.debian.org/tracker/CVE-2026-89156); [oss-security, 04.09.2026](https://openwall.com/lists/oss-security/2026/09/04/7)) | PCRE2 10.48 | 7.4–8.6 |
+| запись за границей в JIT с шаблоном под контролем атакующего ([CVE-2026-103111](https://app.opencve.io/cve/CVE-2026-103111)) | PCRE2 10.49 | 7.4–8.6 |
 | ошибки JIT CVE-2017-6004 и CVE-2019-20838, переполнение целого CVE-2020-14155 и прочие исправления 8.39–8.45 (сама 5.6 JIT не использует) | PCRE 8.39–8.45 | 5.6 |
 
 Как релиз попадает в дерево:
@@ -1141,7 +1162,7 @@ push.
 | Конец security-поддержки, начиная за 60 дней до него | веток, которые собираются из тегов php-src (8.2 — 31.12.2026), с отметкой, есть ли у бэкпортов Remi Collet ветка, на которую можно перейти |
 | Коммиты Gentoo и OpenBSD (их патчи) | портов azsupport/ports, библиотек azsupport, PHP 8.x и встроенных расширений (строки `gentoo` и `openbsd`, после дня их разбора) |
 | Бюллетени Debian (DSA, DLA) и Extended LTS от Freexian (ELA); загрузки в Debian unstable пакетов, у которых нет живого апстрима (unzip, zip, libgd, libmcrypt, libxslt, t1lib, vsftpd, 3proxy) | того же, а для веток PHP — php7.0, php7.3, php7.4 (ELTS), php8.2, php8.4 Debian (строки `debian`) |
-| Загрузки PHP в PPA Ондржея Сури и в Ubuntu с их changelog: исправления, которые они переносят в ветки без поддержки апстрима | 5.6, 7.4, 8.1 … 8.5 у Сури, php8.1 Ubuntu 22.04, php8.3 Ubuntu 24.04, php8.5 Ubuntu 26.04 (строки `sury` и `ubuntu`) |
+| Загрузки PHP в PPA Ондржея Сури и в Ubuntu с их changelog: исправления, которые они переносят в ветки без поддержки апстрима | 5.6, 7.4, 8.1 … 8.6 у Сури, php8.1 Ubuntu 22.04, php8.3 Ubuntu 24.04, php8.5 Ubuntu 26.04 (строки `sury` и `ubuntu`) |
 | CVE в NVD, где названа библиотека без апстрима | t1lib (строки `cve`) |
 | Коммиты ветки апстрима на GitHub после последнего разобранного: исправления нашего порта, который впереди своего порта FreeBSD | 3proxy, его LTS-ветка 0.9 (строки `github`) |
 | Смена версии Python или Perl по умолчанию в дереве портов (`PYTHON_DEFAULT`, `PERL5_DEFAULT` в `Mk/bsd.default-versions.mk` main freebsd-ports): пакеты FreeBSD, собранные после неё, берут новую версию | `python312` и `perl5` из azsupport/ports под именами официальных пакетов (строки `default`: 3.12, 5.42) |
@@ -1157,7 +1178,7 @@ push.
 
 | Версия | Патч | Что исправляет |
 |---|---|---|
-| все | `compat-apache-module-name.patch` ([8.5](freebsd/patches/8.5/compat-apache-module-name.patch)) | `make install` кладёт модуль Apache в каталог модулей Apache как `libphpXY.so` (`libphp56.so`, `libphp74.so`, `libphp81.so` … `libphp85.so`) вместо `libphp5.so`, `libphp7.so` или `libphp.so`, чтобы сборки разных версий не затирали друг друга; `httpd.conf` не меняется, установка называет нужную ей строку `LoadModule` |
+| все | `compat-apache-module-name.patch` ([8.6](freebsd/patches/8.6/compat-apache-module-name.patch)) | `make install` кладёт модуль Apache в каталог модулей Apache как `libphpXY.so` (`libphp56.so`, `libphp74.so`, `libphp81.so` … `libphp86.so`) вместо `libphp5.so`, `libphp7.so` или `libphp.so`, чтобы сборки разных версий не затирали друг друга; `httpd.conf` не меняется, установка называет нужную ей строку `LoadModule` |
 | 5.6 | [`compat-bison3.patch`](freebsd/patches/5.6/compat-bison3.patch) | парсеры, созданные bison 3.6+ (тарболы делаются на 3.8), сообщают только «syntax error» и сдвигают номера токенов `T_*`; теперь подробные ошибки и номера токенов тарбола 5.6.40 с php.net |
 | 5.6 | [`compat-c99.patch`](freebsd/patches/5.6/compat-c99.patch) | clang 16+ (FreeBSD 14/15: clang 19) и gcc 14+ отвергают код до C99: проверки configure молча проваливались (нет `getaddrinfo` — нет разрешения имён IPv6; неверные типы `readdir_r` и `fopencookie`, ломавшие сборку; нет `pread`/`pwrite`; проверка GNU libiconv — сборка GCC теряла поддержку errno у iconv, …), а исходники не компилировались под GCC 16 (mbstring UTF-8-Mobile и ISO-2022-JP-KDDI, fileinfo, zip, zlib, заголовок процесса CLI, декодер сессий, wddx); результаты configure сверены с прогоном, где эти ошибки — предупреждения: `main/php_config.h` тот же |
 | 5.6 | [`compat-freetype-pkgconfig.patch`](freebsd/patches/5.6/compat-freetype-pkgconfig.patch) | FreeType без `freetype-config`: находится через `pkg-config`, и встроенная GD собирается с FreeType, так что `imagettftext()` рисует |
@@ -1170,7 +1191,7 @@ push.
 | 7.4, 8.1 | `compat-curl-openssl3.patch` ([7.4](freebsd/patches/7.4/compat-curl-openssl3.patch), [8.1](freebsd/patches/8.1/compat-curl-openssl3.patch)) | libcurl с OpenSSL 3 принимался за старый OpenSSL (`HAVE_CURL_OLD_OPENSSL`, `curl.so` зря линковался с libssl и libcrypto): тестовая программа php-src 8.3 (b222c020bf, GH-13262), с `<stdio.h>`; в 8.2 она есть с 8.2.36 (dc5acdb — бэкпорт GH-13262 с `PHP_SETUP_OPENSSL`) |
 | 7.4 | [`compat-openssl3.patch`](freebsd/patches/7.4/compat-openssl3.patch) | OpenSSL 3: legacy-провайдер, `OPENSSL_SSLV23_PADDING`, открытый ключ CSR |
 | 7.4, 8.1, 8.2, 8.3 | `compat-freebsd-ifunc.patch` ([7.4](freebsd/patches/7.4/compat-freebsd-ifunc.patch), [8.1](freebsd/patches/8.1/compat-freebsd-ifunc.patch), [8.2](freebsd/patches/8.2/compat-freebsd-ifunc.patch), [8.3](freebsd/patches/8.3/compat-freebsd-ifunc.patch)) | кусок `ifunc` из патча `configure.ac` порта `lang/php83` (в портах 7.4, 8.1 и 8.2 такого куска нет; форк берёт его и для них, aZ 09.11.2026): configure проверяет атрибуты функций `ifunc` и `target` и на FreeBSD, где апстрим их пропускает, так что PHP выбирает свой SIMD-код под процессор при запуске (раньше с `-march=x86-64-v3` у crc32 в 8.1–8.3 не было PCLMUL, а у base64 в 8.3 — AVX-512; с `x86-64-v4` так же: PCLMUL нет ни в одном уровне, а AVX-512-вариант base64 8.3 собирает только с атрибутом `target`; с `x86-64-v2` у base64 не было ещё и AVX2, а в 8.3 и у mbstring; SIMD-код 7.4 весь входит в `x86-64-v3`, так что у 7.4 меняется только сборка v2). 8.4 делает эти проверки на FreeBSD 12+ сам; в 5.6 такого кода нет |
-| 8.5 | [`compat-opcache-ioncube-stream.patch`](freebsd/patches/8.5/compat-opcache-ioncube-stream.patch) | OPcache берёт время файла, чей поток — не поток PHP (ionCube Loader даёт файлу свой, phar — поток поверх архива), по его пути: раньше он читал его как поток PHP, и `php -l` файла, закодированного ionCube, падал по SIGBUS с загруженным ionCube Loader. 8.5 встраивает OPcache; для 8.4 то же исправление — в порту `www/php84-opcache` azsupport/ports |
+| 8.5, 8.6 | `compat-opcache-ioncube-stream.patch` ([8.5](freebsd/patches/8.5/compat-opcache-ioncube-stream.patch), [8.6](freebsd/patches/8.6/compat-opcache-ioncube-stream.patch)) | OPcache берёт время файла, чей поток — не поток PHP (ionCube Loader даёт файлу свой, phar — поток поверх архива), по его пути: раньше он читал его как поток PHP, и `php -l` файла, закодированного ionCube, падал по SIGBUS с загруженным ionCube Loader. 8.5 и 8.6 встраивают OPcache; для 8.4 то же исправление — в порту `www/php84-opcache` azsupport/ports |
 
 ### Опции сборки
 

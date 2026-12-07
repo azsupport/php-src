@@ -1,0 +1,26 @@
+Description: OPcache takes the time of a file whose zend_stream holds no php_stream (the ionCube Loader gives the file one of its own, phar one over its archive) by its path, as for a file name: zend_get_file_handle_timestamp() read the handle as a php_stream and called a stat function of whatever lay there, and php -l of a file encoded by ionCube died of SIGBUS with the ionCube Loader loaded (8.1 and 8.4, 21.11.2026). PHP 8.5 and later build OPcache in, so the fix is here for every SAPI (for 8.4 it is in the port www/php84-opcache of azsupport/ports). php-src 8.6.0 and master have the same code; in 8.6 the reader of a PHP stream is php_stream_read(), which 8.6 made the function in the place of _php_stream_read().
+Origin: azsupport (files/patch-ZendAccelerator.c of www/php84-opcache of azsupport/ports)
+
+diff --git a/ext/opcache/ZendAccelerator.c b/ext/opcache/ZendAccelerator.c
+index 9330a85a..9b63ba74 100644
+--- a/ext/opcache/ZendAccelerator.c
++++ b/ext/opcache/ZendAccelerator.c
+@@ -1126,6 +1126,18 @@ accel_time_t zend_get_file_handle_timestamp(zend_file_handle *file_handle, size_
+ 				php_stream_statbuf sb;
+ 				int ret, er;
+ 
++				/* a zend_stream with no php_stream in it (the ionCube Loader gives
++				 * the file one of its own, phar one over its archive): the time of
++				 * the file by its path, as for a file name */
++				if (file_handle->handle.stream.reader != (zend_stream_reader_t)php_stream_read) {
++					zend_string *path = file_handle->opened_path ? file_handle->opened_path : file_handle->filename;
++
++					if (!path || zend_get_stream_timestamp(ZSTR_VAL(path), &statbuf) != SUCCESS) {
++						return 0;
++					}
++					break;
++				}
++
+ 				if (!stream ||
+ 				    !stream->ops ||
+ 				    !stream->ops->stat) {
