@@ -1186,6 +1186,7 @@ a bundled extension is taken when it is out.
 | CVEs of NVD that name a library without an upstream | t1lib (`cve` rows) |
 | Commits of a branch of an upstream on GitHub after the last one reviewed: the fixes of a port of ours ahead of its FreeBSD port | 3proxy, its LTS branch 0.9 (`github` rows) |
 | A switch of the default version of Python or Perl of the ports tree (`PYTHON_DEFAULT`, `PERL5_DEFAULT` of `Mk/bsd.default-versions.mk` of freebsd-ports main): the packages of FreeBSD built after it take the new version | `python312` and `perl5` of azsupport/ports, under the names of the official packages (`default` rows: 3.12, 5.42) |
+| A release of a bundled extension for a PHP that does not bundle it yet (its `package.xml` or `composer.json` reaches that PHP, or, with no upper bound, its CI tests it); a loader in the archive of ionCube's loaders for FreeBSD | swoole and OpenSwoole for 8.6 (`support` rows); the ionCube Loader for 8.6 (`archive` row): 8.6 is published without them, each comes when upstream has it (aZ, 07.12.2026) |
 
 ### Build compatibility patches
 
