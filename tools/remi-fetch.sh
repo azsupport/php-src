@@ -2,7 +2,7 @@
 # remi-fetch.sh - the RPM specs and patches of Remi Collet's repository, the
 # sources of rpms.remirepo.net, from its git server https://git.remirepo.net/cgit/
 # (the GitHub repository remicollet/remirepo carries only its issues since 2017):
-# what his PHP packages (php56 ... php85, the SCL ones) and PECL extensions carry
+# what his PHP packages (php56 ... php86, the SCL ones) and PECL extensions carry
 # beyond his php-src-security branches and the PHP releases. That server is closed
 # to the sandbox of Claude Code, GitHub is not. Workflow: .github/workflows/remi-fetch.yml.
 #

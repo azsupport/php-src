@@ -1,0 +1,108 @@
+Description: Build inside php-src as ext/gmagick (bundled by this fork): configure stops when --with-imagick is given too. GraphicsMagick and ImageMagick have the same MagickWand function names, so built into one PHP, gmagick and imagick would call each other's library. Also the generated arginfo of thresholdimage() and negateimage(): the default of $channel is Gmagick::CHANNEL_DEFAULT, not the undefined global constant CHANNEL_DEFAULT (ReflectionParameter::getDefaultValue() threw "Undefined constant"; the stub was corrected upstream in 0f96aa3, its arginfo was not). For PHP 8.5 and 8.6 (gmagick-2.0.6RC1-8.5.patch and this file, for 8.6 alone): the two exception classes are registered as subclasses of zend_ce_exception (PHP 8.5 removed zend_exception_get_default()); for 8.6 also offsetof() for XtOffsetOf(), which 8.6 removed. No release of gmagick, nor its git master (last changed 10.10.2021), supports PHP 8.5 or 8.6.
+Origin: azsupport
+
+diff --git a/config.m4 b/config.m4
+index aabef60..6af22b9 100644
+--- a/config.m4
++++ b/config.m4
+@@ -1,6 +1,12 @@
+ PHP_ARG_WITH(gmagick, whether to enable the gmagick extension,
+ [  --with-gmagick[=DIR]	Enables the gmagick extension. DIR is the prefix to GraphicsMagick installation directory.], no)
+ 
++dnl GraphicsMagick and ImageMagick have the same MagickWand function names: built into
++dnl one PHP, gmagick and imagick would call each other's library.
++if test "$PHP_GMAGICK" != "no" && test -n "$with_imagick" && test "$with_imagick" != "no"; then
++  AC_MSG_ERROR([--with-gmagick and --with-imagick cannot be built together; enable one of them])
++fi
++
+ if test $PHP_GMAGICK != "no"; then
+ 
+ 		AC_MSG_CHECKING(GraphicsMagick configuration program)
+diff --git a/gmagick.c b/gmagick.c
+index 5102a42..807baf8 100644
+--- a/gmagick.c
++++ b/gmagick.c
+@@ -272,11 +272,11 @@ PHP_MINIT_FUNCTION(gmagick)
+ 
+ 	/* Exception */
+ 	INIT_CLASS_ENTRY(ce, "GmagickException", NULL);
+-	php_gmagick_exception_class_entry = zend_register_internal_class_ex(&ce, zend_exception_get_default());
++	php_gmagick_exception_class_entry = zend_register_internal_class_ex(&ce, zend_ce_exception);
+ 	php_gmagick_exception_class_entry->ce_flags |= ZEND_ACC_FINAL;
+ 
+ 	INIT_CLASS_ENTRY(ce, "GmagickPixelException", NULL);
+-	php_gmagickpixel_exception_class_entry = zend_register_internal_class_ex(&ce, zend_exception_get_default());
++	php_gmagickpixel_exception_class_entry = zend_register_internal_class_ex(&ce, zend_ce_exception);
+ 	php_gmagickpixel_exception_class_entry->ce_flags |= ZEND_ACC_FINAL;
+ 
+ 	/* Class entry */
+@@ -284,7 +284,7 @@ PHP_MINIT_FUNCTION(gmagick)
+ 	php_gmagick_sc_entry = zend_register_internal_class(&ce);
+ 	php_gmagick_sc_entry->create_object = php_gmagick_object_new;
+ 	memcpy(&gmagick_object_handlers, zend_get_std_object_handlers(), sizeof(zend_object_handlers));
+-        gmagick_object_handlers.offset = XtOffsetOf(php_gmagick_object, zo);
++        gmagick_object_handlers.offset = offsetof(php_gmagick_object, zo);
+         gmagick_object_handlers.free_obj = php_gmagick_object_free_storage;
+ 	gmagick_object_handlers.clone_obj = php_gmagick_clone_gmagick_object;
+ 
+@@ -292,7 +292,7 @@ PHP_MINIT_FUNCTION(gmagick)
+ 	php_gmagickdraw_sc_entry = zend_register_internal_class(&ce);
+ 	php_gmagickdraw_sc_entry->create_object = php_gmagickdraw_object_new;
+ 	memcpy(&gmagickdraw_object_handlers, zend_get_std_object_handlers(), sizeof(zend_object_handlers));
+-	gmagickdraw_object_handlers.offset = XtOffsetOf(php_gmagickdraw_object, zo);
++	gmagickdraw_object_handlers.offset = offsetof(php_gmagickdraw_object, zo);
+ 	gmagickdraw_object_handlers.free_obj = php_gmagickdraw_object_free_storage;
+ 	gmagickdraw_object_handlers.clone_obj = NULL;
+ 
+@@ -300,7 +300,7 @@ PHP_MINIT_FUNCTION(gmagick)
+ 	php_gmagickpixel_sc_entry = zend_register_internal_class(&ce);
+ 	php_gmagickpixel_sc_entry->create_object = php_gmagickpixel_object_new;
+ 	memcpy(&gmagickpixel_object_handlers, zend_get_std_object_handlers(), sizeof(zend_object_handlers));
+-	gmagickpixel_object_handlers.offset = XtOffsetOf(php_gmagickpixel_object, zo);
++	gmagickpixel_object_handlers.offset = offsetof(php_gmagickpixel_object, zo);
+ 	gmagickpixel_object_handlers.free_obj = php_gmagickpixel_object_free_storage;
+ 	gmagickpixel_object_handlers.clone_obj = php_gmagick_clone_gmagickpixel_object;
+ 
+diff --git a/gmagick_arginfo.h b/gmagick_arginfo.h
+index dedc476..f13fccb 100644
+--- a/gmagick_arginfo.h
++++ b/gmagick_arginfo.h
+@@ -128,7 +128,7 @@ ZEND_END_ARG_INFO()
+ 
+ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gmagick_thresholdimage, 0, 1, _IS_BOOL, 0)
+ 	ZEND_ARG_TYPE_INFO(0, threshold, IS_DOUBLE, 0)
+-	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, channel, IS_LONG, 0, "CHANNEL_DEFAULT")
++	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, channel, IS_LONG, 0, "Gmagick::CHANNEL_DEFAULT")
+ ZEND_END_ARG_INFO()
+ 
+ #define arginfo_class_Gmagick_charcoalimage arginfo_class_Gmagick_blurimage
+@@ -730,7 +730,7 @@ ZEND_END_ARG_INFO()
+ 
+ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gmagick_negateimage, 0, 1, _IS_BOOL, 0)
+ 	ZEND_ARG_TYPE_INFO(0, gray, _IS_BOOL, 0)
+-	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, channel, IS_LONG, 0, "CHANNEL_DEFAULT")
++	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, channel, IS_LONG, 0, "Gmagick::CHANNEL_DEFAULT")
+ ZEND_END_ARG_INFO()
+ 
+ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gmagick_sharpenimage, 0, 2, _IS_BOOL, 0)
+diff --git a/php_gmagick_macros.h b/php_gmagick_macros.h
+index 71da42f..7744a6f 100644
+--- a/php_gmagick_macros.h
++++ b/php_gmagick_macros.h
+@@ -23,13 +23,13 @@
+ /* {{{ GMAGICK_CHAIN_METHOD */
+ #define GMAGICK_CHAIN_METHOD RETURN_ZVAL(getThis(), 1, 0);
+ 
+-#define GMAGICK_FETCH_OBJECT(zv_p) (php_gmagick_object *)((char*)(zv_p) - XtOffsetOf(php_gmagick_object, zo))
++#define GMAGICK_FETCH_OBJECT(zv_p) (php_gmagick_object *)((char*)(zv_p) - offsetof(php_gmagick_object, zo))
+ #define Z_GMAGICK_OBJ_P(zv) GMAGICK_FETCH_OBJECT(Z_OBJ_P((zv)))
+ 
+-#define GMAGICKDRAW_FETCH_OBJECT(zv_p) (php_gmagickdraw_object *)((char*)(zv_p) - XtOffsetOf(php_gmagickdraw_object, zo))
++#define GMAGICKDRAW_FETCH_OBJECT(zv_p) (php_gmagickdraw_object *)((char*)(zv_p) - offsetof(php_gmagickdraw_object, zo))
+ #define Z_GMAGICKDRAW_OBJ_P(zv) GMAGICKDRAW_FETCH_OBJECT(Z_OBJ_P((zv)))
+ 
+-#define GMAGICKPIXEL_FETCH_OBJECT(zv_p) (php_gmagickpixel_object *)((char*)(zv_p) - XtOffsetOf(php_gmagickpixel_object, zo))
++#define GMAGICKPIXEL_FETCH_OBJECT(zv_p) (php_gmagickpixel_object *)((char*)(zv_p) - offsetof(php_gmagickpixel_object, zo))
+ #define Z_GMAGICKPIXEL_OBJ_P(zv) GMAGICKPIXEL_FETCH_OBJECT(Z_OBJ_P((zv)))
+ 
+ /* }}} */

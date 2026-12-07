@@ -1,0 +1,111 @@
+Description: For PHP 8.6 (this file, for 8.6 alone), which phpredis 6.3.0 does not support (6.4.0 will; 6.4.0RC3 is of 06.12.2026): the session handler takes session.save_path as the zend_string 8.6 passes, and common.h defines for 8.6 the aliases and macros it removed that 6.3.0 still uses (XtOffsetOf, zval_dtor, zval_is_true, INI_INT, INI_STR, EMPTY_SWITCH_DEFAULT_CASE, WRONG_PARAM_COUNT, php_hash_bin2hex) by what they stood for (UPGRADING.INTERNALS of 8.6), where phpredis 6.4 calls that directly.
+Origin: phpredis b8b765e (Rasmus Lerdorf, 10.03.2026) and 9a17083 (Michael Grunder, 26.03.2026) as they are; common.h: azsupport, as upstream 78c1c69, 8e1c278, d24528e, e3273a9 and dd15a7d of the branch develop
+
+diff --git a/common.h b/common.h
+index 8936c8e..af07b59 100644
+--- a/common.h
++++ b/common.h
+@@ -13,6 +13,22 @@
+ #include <zend_smart_str.h>
+ #include <zend_smart_string.h>
+ 
++#if PHP_VERSION_ID >= 80600
++/* PHP 8.6 removed these aliases and macros (its UPGRADING.INTERNALS); what they
++ * stood for is still there. phpredis 6.4 calls it directly (78c1c69, 8e1c278,
++ * d24528e, e3273a9, dd15a7d upstream). */
++#include <stddef.h>
++#define XtOffsetOf(s_type, field) offsetof(s_type, field)
++#define zval_dtor(zv) zval_ptr_dtor_nogc(zv)
++#define zval_is_true(op) zend_is_true(op)
++#define INI_INT(name) zend_ini_long_literal(name)
++#define INI_STR(name) ((char *) zend_ini_string_literal(name))
++#define EMPTY_SWITCH_DEFAULT_CASE() default: ZEND_UNREACHABLE(); break;
++#define ZEND_WRONG_PARAM_COUNT() { zend_wrong_param_count(); return; }
++#define WRONG_PARAM_COUNT ZEND_WRONG_PARAM_COUNT()
++#define php_hash_bin2hex(out, in, in_len) zend_bin2hex((out), (in), (in_len))
++#endif
++
+ #define PHPREDIS_GET_OBJECT(class_entry, o) (class_entry *)((char *)o - XtOffsetOf(class_entry, std))
+ #define PHPREDIS_ZVAL_GET_OBJECT(class_entry, z) PHPREDIS_GET_OBJECT(class_entry, Z_OBJ_P(z))
+ 
+diff --git a/redis_session.c b/redis_session.c
+index 4628dc1..b160adb 100644
+--- a/redis_session.c
++++ b/redis_session.c
+@@ -424,16 +424,24 @@ PS_OPEN_FUNC(redis)
+     zval params, context, *zv;
+     int i, j, path_len;
+ 
++#if PHP_VERSION_ID >= 80600
++    const char *save_path_str = ZSTR_VAL(save_path);
++    size_t save_path_len = ZSTR_LEN(save_path);
++#else
++    const char *save_path_str = save_path;
++    size_t save_path_len = strlen(save_path);
++#endif
++
+     redis_pool *pool = ecalloc(1, sizeof(*pool));
+ 
+-    for (i = 0, j = 0, path_len = strlen(save_path); i < path_len; i = j + 1) {
++    for (i = 0, j = 0, path_len = save_path_len; i < path_len; i = j + 1) {
+         /* find beginning of url */
+-        while ( i< path_len && (isspace(save_path[i]) || save_path[i] == ','))
++        while ( i< path_len && (isspace(save_path_str[i]) || save_path_str[i] == ','))
+             i++;
+ 
+         /* find end of url */
+         j = i;
+-        while (j<path_len && !isspace(save_path[j]) && save_path[j] != ',')
++        while (j<path_len && !isspace(save_path_str[j]) && save_path_str[j] != ',')
+             j++;
+ 
+         if (i < j) {
+@@ -445,18 +453,18 @@ PS_OPEN_FUNC(redis)
+             zend_string *user = NULL, *pass = NULL;
+ 
+             /* translate unix: into file: */
+-            if (!redis_strncmp(save_path+i, ZEND_STRL("unix:"))) {
++            if (!redis_strncmp(save_path_str+i, ZEND_STRL("unix:"))) {
+                 int len = j-i;
+-                char *path = estrndup(save_path+i, len);
++                char *path = estrndup(save_path_str+i, len);
+                 memcpy(path, "file:", sizeof("file:")-1);
+                 url = php_url_parse_ex(path, len);
+                 efree(path);
+             } else {
+-                url = php_url_parse_ex(save_path+i, j-i);
++                url = php_url_parse_ex(save_path_str+i, j-i);
+             }
+ 
+             if (!url) {
+-                char *path = estrndup(save_path+i, j-i);
++                char *path = estrndup(save_path_str+i, j-i);
+                 php_error_docref(NULL, E_WARNING,
+                     "Failed to parse session.save_path (error at offset %d, url was '%s')", i, path);
+                 efree(path);
+@@ -498,7 +506,7 @@ PS_OPEN_FUNC(redis)
+             }
+ 
+             if ((url->path == NULL && url->host == NULL) || weight <= 0 || timeout <= 0) {
+-                char *path = estrndup(save_path+i, j-i);
++                char *path = estrndup(save_path_str+i, j-i);
+                 php_error_docref(NULL, E_WARNING,
+                     "Failed to parse session.save_path (error at offset %d, url was '%s')", i, path);
+                 efree(path);
+@@ -953,9 +961,15 @@ PS_OPEN_FUNC(rediscluster) {
+     int persistent = 0, failover = REDIS_FAILOVER_NONE;
+     zend_string *prefix = NULL, *user = NULL, *pass = NULL, *failstr = NULL;
+ 
++#if PHP_VERSION_ID >= 80600
++    const char *save_path_str = ZSTR_VAL(save_path);
++#else
++    const char *save_path_str = save_path;
++#endif
++
+     /* Parse configuration for session handler */
+     array_init(&z_conf);
+-    sapi_module.treat_data(PARSE_STRING, estrdup(save_path), &z_conf);
++    sapi_module.treat_data(PARSE_STRING, estrdup(save_path_str), &z_conf);
+ 
+     /* We need seeds */
+     zv = REDIS_HASH_STR_FIND_TYPE_STATIC(Z_ARRVAL(z_conf), "seed", IS_ARRAY);
