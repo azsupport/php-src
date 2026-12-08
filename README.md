@@ -1,3 +1,65 @@
+<!-- freebsd-notes:start -->
+> [!IMPORTANT]
+> **This is `azsupport/php-src`, branch `freebsd/8.6`: not an official PHP release.**
+>
+> Official PHP 8.6.0 release ([php/php-src](https://github.com/php/php-src), tag `php-8.6.0`) plus a few FreeBSD ports patches, for building PHP by hand on FreeBSD.
+>
+> | | |
+> |---|---|
+> | Upstream | [php/php-src `php-8.6.0`](https://github.com/php/php-src/tree/php-8.6.0) @ `8aaada3f9605` |
+> | PHP version | 8.6.0 (`phpversion()` unchanged); `php -v` adds `(fork: 261208-fbsd-8aaada3f)` |
+> | FreeBSD patches | from freebsd-ports `lang/php86` @ `f6b7c9879f09`: applied and not applied, below |
+> | Ready-to-build tarball | [freebsd-8.6-latest](https://github.com/azsupport/php-src/releases/tag/freebsd-8.6-latest): `configure` and parsers are pre-generated, no autoconf/bison/re2c needed |
+> | Updated | 08.12.2026 (UTC), automatically by [tools/sync.sh](https://github.com/azsupport/php-src/blob/HEAD/tools/sync.sh) |
+>
+> **FreeBSD ports patches** from freebsd-ports [`lang/php86` @ `f6b7c9879f09`](https://github.com/freebsd/freebsd-ports/tree/f6b7c9879f09/lang/php86/files):
+>
+> **Applied** (commit "Apply curated FreeBSD ports patches"):
+>
+> - `patch-TSRM_TSRM.c` (`TSRM/TSRM.c`): Do not use the Linux aarch64 TLS assembly on FreeBSD (no effect on amd64).
+> - `patch-build_Makefile.global` (`build/Makefile.global`): 'make test' does not stop when the egrep that copies the loaded php.ini and the scanned .ini files into tmp-php.ini finds nothing (an empty php.ini, a scan directory without .ini files): BSD make runs the recipe with sh -e.
+> - `patch-ext_pcre_php__pcre.h` (`ext/pcre/php_pcre.h`): With --with-external-pcre, include the system <pcre2.h> as the port does; no effect with the bundled PCRE.
+> - `patch-sapi_fpm_www.conf.in` (`sapi/fpm/www.conf.in`): Document that IPv4-mapped addresses are disabled by default on FreeBSD.
+>
+> **Not applied:**
+>
+> - `patch-configure.ac`: ports build layout: makes php_config.h include ext/php_config.h, which only the port's Makefile creates (a hand build fails without it), drops the configure pthreads check and sets the ports' PEAR include_path
+> - `php_session.h`: the full source tree has its own ext/session/php_session.h; the port's copy only serves building ext/soap as a separate package without the session sources
+> - `php_fpm.in`: the rc.d script of the port, not a source patch; your own rc.d scripts stay in use
+>
+> **Build compatibility patches by azsupport** (commit "Apply build compatibility patches"):
+>
+> - `compat-apache-module-name.patch`: make install puts the Apache module into the modules directory of Apache as libphp86.so instead of libphp.so (every branch of this fork: libphpXY.so), so that the builds of several PHP versions do not overwrite each other. httpd.conf is not changed: the install names the LoadModule line it needs. (azsupport)
+> - `compat-opcache-ioncube-stream.patch`: OPcache takes the time of a file whose zend_stream holds no php_stream (the ionCube Loader gives the file one of its own, phar one over its archive) by its path, as for a file name: zend_get_file_handle_timestamp() read the handle as a php_stream and called a stat function of whatever lay there, and php -l of a file encoded by ionCube died of SIGBUS with the ionCube Loader loaded (8.1 and 8.4, 21.11.2026). PHP 8.5 and later build OPcache in, so the fix is here for every SAPI (for 8.4 it is in the port www/php84-opcache of azsupport/ports). php-src 8.6.0 and master have the same code; in 8.6 the reader of a PHP stream is php_stream_read(), which 8.6 made the function in the place of _php_stream_read(). (azsupport (files/patch-ZendAccelerator.c of www/php84-opcache of azsupport/ports))
+>
+> **PECL extensions**: not in this tree; each is a port of its own in [azsupport/ports](https://github.com/azsupport/ports) (`<category>/phpXY-<name>`: its version, archive and patches), and [`tools/pecl.sh`](https://github.com/azsupport/php-src/blob/HEAD/tools/pecl.sh) puts those the configure options ask for into `ext/` (then `./buildconf --force`, which needs autoconf).
+>
+> **Bundled curl** (commit "Bundle curl"), used only with `--with-curl=bundled`:
+>
+> - curl 8.23.0 ([release tarball](https://github.com/curl/curl/releases/download/curl-8_23_0/curl-8.23.0.tar.xz), SHA-256 `8dadd7d2536a314f`) in `ext/curl/libcurl`; patch `curl-8.23.0.patch` (freebsd-ports): FreeBSD ports patch of the curl configure: accept -D in CFLAGS and -l in LDFLAGS, keep the -O flags of CFLAGS (PR 150854, 177401, 180944); conncache: an idle HTTP/1.1 connection with input pending is not reused (the stray bytes came back as the response to the next request, and every later one was shifted), and the libraries it needs in `ext/curl/deps`: c-ares 1.34.9, nghttp2 1.71.0, brotli 1.2.1, zstd 1.6.0, libidn2 2.3.8, libpsl 0.23.3, libssh2 1.11.1, with the public suffix list of 30.11.2026 (their upstream release files, [`freebsd/curl-deps.conf`](https://github.com/azsupport/php-src/blob/HEAD/freebsd/curl-deps.conf)). `--with-curl=bundled` builds all of it into PHP, static, with the OpenSSL of the build (3.0 or later, so not FreeBSD 13.x base): no package needed. c-ares resolves names (a lookup that runs into the timeout ends at once); left out: IMAP, POP3, SMTP, WebSocket, NTLM, DICT, Gopher, IPFS, MQTT, RTSP, Telnet, TFTP, LDAP, GSSAPI; SCP and SFTP with libssh2. Plain `--with-curl` still takes the libcurl of the system.
+>
+> **Bundled PCRE** (commit "Bundle PCRE"):
+>
+> - PCRE2 10.49 ([release tarball](https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.49/pcre2-10.49.tar.bz2), SHA-256 `53c156e1ba416a20`, the same as in freebsd-ports `devel/pcre2`) in `ext/pcre/pcre2lib` instead of the copy upstream bundles; every function of it is renamed to `php_pcre*` (`main/php_compat.h`), so a PCRE library that another module loads into the same process (the libpcre2 of Apache) stays separate. `--with-external-pcre` still takes the library of the system.
+>
+> **Build options of this fork** (commit "Add the build options of this fork"), off unless given to configure:
+>
+> - `--disable-extension-loading`: PHP loads no extensions at run time: extension= and zend_extension= lines, dl() and php -z are refused with a warning that names the file, a line for an extension that is built in (extension=mysqli) is skipped quietly, phpinfo() shows "Dynamic Library Support: disabled", and configure stops when an extension would be built as .so (OPcache is always built in since PHP 8.5). Without the option nothing changes.
+> - `PHP_BUILD_PROVIDER=<text> in the environment of configure`: in the HTML of phpinfo() an https:// address in the row "Build Provider" (PHP_BUILD_PROVIDER of configure) is a link; as text, and without an address, the row is that of upstream. Without the variable there is no row, as before.
+>
+> The upstream `.github/` CI configuration is removed so that php-src CI does not
+> run in this fork. Provided as is, without warranty, by [aZsupport.com](https://azsupport.com).
+
+> [!WARNING]
+> **Interim security backports by azsupport** (commit "Backport security fixes"),
+> carried only until the upstream branch has its own fix; not reviewed upstream:
+>
+> - mysqlnd, the greeting of the server: the 12 bytes of the second part of the scramble were copied when one byte of them was left in the packet, so that a greeting that ended inside them gave the bytes after the packet in the command buffer, or after that buffer, to the scramble (an over-read a hostile or man-in-the-middle server triggers; the fix of GHSA-r6x9-5r99-36j7 left it out, php-src has it too); the 12 bytes and the 0x0 after them have to be in the packet now, otherwise the greeting fails as too short. Two tests for the fake MySQL server, their scenarios in ext/mysqli/tests/fake_server.inc (azsupport: our check of PHP 5.6 (backport-mysqlnd-overread.patch, 22.10.2026 to 04.12.2026) with its test and scenario, the bound of php-src pull request 26018 (Ian Mattas, 02.12.2026, open, not merged): it counts the 0x0 after the 12 bytes too, stricter than our check, and a greeting of MySQL or MariaDB always has it; the second test is for that byte)
+> - SOAP: the DTD node that the fix of GHSA-4646-p932-gw34 keeps in the document is named after its DOCTYPE, so the lookups of an element by its name (the Envelope of a request, the definitions of a WSDL, a schema) could take the DTD for that element and read its fields as those of an element; only elements match now, and the root is copied when the to_xml() callback of a typemap puts a DOCTYPE or a processing instruction before it (GH-25628); with its tests (php-src commit 7d0baa8ae035620eee1b1f6187b3668cbfa3ac62 (Jakub Zelenka, 19.11.2026, merged 30.11.2026), without its NEWS, as the PHP-8.6 branch has it (php-8.6.1RC1 of 01.12.2026, NEWS: GH-25628); not in php-8.6.0: sync.sh skips this file once a release of 8.6 has it)
+
+The original PHP README follows.
+<!-- freebsd-notes:end -->
+
 <div align="center">
     <a href="https://www.php.net">
         <img
