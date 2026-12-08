@@ -33,6 +33,12 @@ line of Manticore Search, which has no FreeBSD port, came out unnoticed): the
 of a download listing or the tags of an image of Docker Hub; an issue for a newer final release of the line of ours, and,
 for the newest row of an upstream, one for a newer line.
 
+Commits of upstreams: the "github" lines, the commits of a branch after the one reviewed (the fixes
+of a port of ours ahead of its FreeBSD port); a commit a tag of the upstream points to is marked with
+the tag, and the title of the issue names those tags (aZ, 08.12.2026: the releases v2.4.0 to v2.4.2
+of curl-impersonate were only "12 commits after 4fd3c5b995a8"). A tag here is no release check: an
+upstream whose releases we take has a "release" line.
+
 The rule (04.11.2026): a new release is taken when its FreeBSD port has it;
 before the port only when it fixes a vulnerability that touches us, or a bug we
 have. So a release issue says what the release notes name (CVE and GHSA ids, on
@@ -1371,42 +1377,114 @@ def tree_findings(g, branch, rows, landings, brought, complete, gone):
     return findings
 
 
+def repo_tags(repo):
+    """{commit: [tag, ...]} of the tags of a repository on GitHub: one git ls-remote (an annotated tag by the
+    commit it peels to, its line "^{}"). RuntimeError when they cannot be read."""
+    try:
+        p = subprocess.run(["git", "ls-remote", "--tags", "https://github.com/%s.git" % repo], capture_output=True,
+                           text=True, env=GIT_ENV, timeout=GIT_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError("git ls-remote: no answer in %d s" % GIT_TIMEOUT)
+    if p.returncode:
+        raise RuntimeError("git ls-remote: %s" % p.stderr.strip()[-300:])
+    direct, peeled = {}, {}
+    for line in p.stdout.splitlines():
+        sha, _, ref = line.partition("\t")
+        if not ref.startswith("refs/tags/"):
+            continue
+        name = ref[len("refs/tags/"):]
+        if name.endswith("^{}"):
+            peeled[name[:-3]] = sha
+        else:
+            direct[name] = sha
+    out = {}
+    for name in sorted(direct):
+        out.setdefault(peeled.get(name, direct[name]), []).append(name)
+    return out
+
+
+TITLE_LIMIT = 250  # GitHub takes an issue title of 256 characters at most
+
+
+def tags_title(title, tags):
+    """The title of a finding of a github row with the tags of its commits (oldest first): ", tags v2.4.0,
+    v2.4.1"; too many for the title: the number of them and the newest that fit."""
+    if not tags:
+        return title
+    full = "%s, tag%s %s" % (title, "" if len(tags) == 1 else "s", ", ".join(tags))
+    if len(full) <= TITLE_LIMIT:
+        return full
+    for k in range(len(tags) - 1, 0, -1):
+        short = "%s, %d tags, the newest: %s" % (title, len(tags), ", ".join(tags[-k:]))
+        if len(short) <= TITLE_LIMIT:
+            return short
+    return ("%s, %d tags" % (title, len(tags)))[:TITLE_LIMIT]
+
+
 def check_github():
     """The rows "github <owner>/<repo>@<branch> <commit> <ours>" of upstream.conf: the
     commits of a branch of an upstream on GitHub after <commit>, the last one reviewed,
     for a port of ours ahead of its FreeBSD port (3proxy: the fixes of its LTS branch
-    after the release we build)."""
-    findings, checked = [], set()
+    after the release we build). A commit a tag of the upstream points to (a release)
+    is marked with it, and the title names those tags (aZ, 08.12.2026 17:28, on
+    lexiforest/curl-impersonate: «И почему курл-имперсонате ты новый релиз не увидел?»:
+    its issue said "12 commits after 4fd3c5b995a8", without the tags v2.4.0, v2.4.1,
+    v2.4.2 among them); the key of the finding stays, so its issue is updated. The tags:
+    one git ls-remote a repository; when they cannot be read, the issue is left as it is.
+    More commits than the compare gives at once (250, the newest): read page by page."""
+    findings, checked, tags_of = [], set(), {}
     for r in conf("upstream.conf"):
         if r[0] != "github" or len(r) < 4:
             continue
         src, base, what = r[1], r[2], r[3]
         repo, _, branch = src.partition("@")
         branch = branch or "master"
+        path = "repos/%s/compare/%s...%s" % (repo, base, urllib.parse.quote(branch, safe=""))
         try:
-            cmp = github_json("repos/%s/compare/%s...%s" % (repo, base, urllib.parse.quote(branch, safe="")))
+            cmp = github_json(path)
+            commits = cmp.get("commits") or []
+            n = cmp.get("ahead_by", len(commits))
+            if n > len(commits):
+                commits = []
+                for page in range(1, 101):
+                    more = github_json("%s?per_page=100&page=%d" % (path, page)).get("commits") or []
+                    commits += more
+                    if len(more) < 100 or len(commits) >= n:
+                        break
+            if commits and repo not in tags_of:
+                tags_of[repo] = repo_tags(repo)
         except Exception as e:  # noqa: BLE001 - the source is down: leave its issue alone
             warn("%s %s: %s" % (repo, branch, e))
             continue
         checked.add("github:%s:" % src)
-        commits = cmp.get("commits") or []
         if not commits and cmp.get("status") in ("identical", "behind"):
             continue
-        n = cmp.get("ahead_by", len(commits))
+        tagged = tags_of.get(repo, {})
         lines = ["Commits of the branch [`%s`](https://github.com/%s/commits/%s) of %s after `%s` (oldest first), "
                  "for %s:" % (branch, repo, branch, repo, base, ours(what)), ""]
         if cmp.get("status") == "diverged":
             lines += ["The branch no longer has `%s` (rewritten): review it whole." % base, ""]
+        tags = [t for c in commits for t in tagged.get(c["sha"], [])]
+        if tags:
+            lines += ["Tags of the upstream among them (its releases: what a release row or its port is to take): %s." %
+                      ", ".join("[`%s`](https://github.com/%s/releases/tag/%s)" % (t, repo, urllib.parse.quote(t))
+                                for t in tags), ""]
         for c in commits:
-            msg = c["commit"]["message"].splitlines()[0].replace("|", "\\|")
-            lines.append("- [`%s`](https://github.com/%s/commit/%s) %s %s" % (
-                c["sha"][:12], repo, c["sha"], c["commit"]["committer"]["date"][:10], msg))
+            msg = (c["commit"]["message"].splitlines() or [""])[0].replace("|", "\\|")
+            at = tagged.get(c["sha"], [])
+            lines.append("- [`%s`](https://github.com/%s/commit/%s) %s %s%s" % (
+                c["sha"][:12], repo, c["sha"], c["commit"]["committer"]["date"][:10],
+                "**tag%s %s** " % ("" if len(at) == 1 else "s", ", ".join(at)) if at else "", msg))
         lines += ["", "After the review: what %s needs (a fix it lacks) into its patches, then set the commit of "
                       "`github %s` in `freebsd/upstream.conf` to the newest one reviewed; the next check closes "
                       "this issue." % (ours(what), src)]
+        body = "\n".join(lines)
+        if len(body) > BODY_LIMIT:
+            body = body[:BODY_LIMIT] + "\n\n... (cut: the commits on the branch, the tags above)"
         findings.append({"key": "github:%s:%s" % (src, base), "kind": "ports",
-                         "title": "%s %s: %d commit%s after %s" % (repo, branch, n, "" if n == 1 else "s", base[:12]),
-                         "body": "\n".join(lines)})
+                         "title": tags_title("%s %s: %d commit%s after %s" % (repo, branch, n, "" if n == 1 else "s",
+                                                                             base[:12]), tags),
+                         "body": body})
     return findings, checked
 
 
