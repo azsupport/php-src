@@ -171,7 +171,9 @@ MARK = "<!-- upstream-check: %s -->"
 # the last line of the body of an issue: the copyright of aZsupport.com. GitHub draws an issue
 # with a break on the page for each line break of the text: each paragraph is one line
 FOOTER = "© [aZsupport.com](https://azsupport.com)"
-STAGE = {"alpha": 0, "a": 0, "beta": 1, "b": 1, "rc": 2}
+# The stages before a release; "pre" with the date of a snapshot of the master of an upstream
+# before its release (libgd 2.4.0pre20261007, as OpenBSD names it), before an alpha
+STAGE = {"pre": -1, "alpha": 0, "a": 0, "beta": 1, "b": 1, "rc": 2}
 # Makefile lines of a port that only follow a new release (or a new PHP flavor).
 VERSION_LINE = re.compile(
     r"^[-+]\s*(#.*)?$|^[-+]\s*(PORTVERSION|DISTVERSION|DISTVERSIONPREFIX|"
@@ -346,8 +348,9 @@ def http(url):
 
 
 def vkey(v):
-    """Sort key of 6.3.0, 4.0.5.2, 8.2, 2.0.6RC1, 3.2.17RC1, 2.0.1b; None for anything else."""
-    m = re.fullmatch(r"(\d+(?:\.\d+){0,3})(?:[-.]?(alpha|beta|rc|a|b)\.?(\d*))?", v or "", re.I)
+    """Sort key of 6.3.0, 4.0.5.2, 8.2, 2.0.6RC1, 3.2.17RC1, 2.0.1b, 2.4.0pre20261007; None for
+    anything else."""
+    m = re.fullmatch(r"(\d+(?:\.\d+){0,3})(?:[-.]?(alpha|beta|pre|rc|a|b)\.?(\d*))?", v or "", re.I)
     if not m:
         return None
     nums = [int(x) for x in m.group(1).split(".")]
