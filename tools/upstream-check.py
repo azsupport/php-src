@@ -30,7 +30,8 @@ distinfo, which the check of the patches passes over).
 Releases of upstreams that no port or bundle follows for us (aZ, 20.11.2026: a new
 line of Manticore Search, which has no FreeBSD port, came out unnoticed): the
 "release" lines of freebsd/upstream.conf, the tags of a git repository, the names
-of a download listing or the tags of an image of Docker Hub; an issue for a newer final release of the line of ours, and,
+of a download listing, the tags of an image of Docker Hub or the text of a page (text:<url>); an issue for a newer
+final release of the line of ours, and,
 for the newest row of an upstream, one for a newer line.
 
 Commits of upstreams: the "github" lines, the commits of a branch after the one reviewed (the fixes
@@ -460,12 +461,19 @@ def docker_tags(image):
 
 def deps_versions(source, pattern, series):
     """The final releases of a library of phpdeps or FFmpeg: the tags of a git repository, the
-    names in a directory listing (a source ending in "/") or the tags of an image of Docker Hub
-    (docker://<namespace>/<image>), that match the pattern (group 1 the version, or a group
-    "patch", a patch level of the series)."""
+    names in a directory listing (a source ending in "/"), the tags of an image of Docker Hub
+    (docker://<namespace>/<image>) or what the pattern finds in the text of a page
+    (text:<url>, its tags dropped, its spaces one: the news of ionCube, "Loader 15.5.1 Release";
+    08.12.2026, it has no listing of its loaders and no repository), that match the pattern
+    (group 1 the version, or a group "patch", a patch level of the series)."""
     rx = re.compile(pattern) if pattern else None
     if source.startswith("docker://"):
         names = docker_tags(source[len("docker://"):])
+    elif source.startswith("text:"):
+        if not rx:
+            raise RuntimeError("a text: source needs a pattern")
+        text = " ".join(re.sub(r"<[^>]*>", " ", http(source[len("text:"):])).split())
+        names = [m.group(0) for m in rx.finditer(text)]
     elif source.endswith("/"):
         names = [n.rstrip("/").rsplit("/", 1)[-1] for n in re.findall(r'href="([^"?#]+)"', http(source))]
     else:
@@ -1551,8 +1559,9 @@ def check_release_rows():
     final releases of an upstream no FreeBSD port or bundle follows for a port of ours
     (Manticore Search has no FreeBSD port; it fixes no older line, a release is a tag of
     its master), from the tags of its git repository, the names of a download listing
-    (a source ending in "/") or the tags of an image of Docker Hub (docker://<namespace>/<image>:
-    YouTrack Server of JetBrains, only an image since 2025.2), as deps_versions() reads them. <pattern>: a regular
+    (a source ending in "/"), the tags of an image of Docker Hub (docker://<namespace>/<image>:
+    YouTrack Server of JetBrains, only an image since 2025.2) or the text of a page (text:<url>:
+    the news of ionCube), as deps_versions() reads them. <pattern>: a regular
     expression the whole tag or file name matches, its group 1 the version; "-": the tag
     itself (v1.2.3 too); a pattern of one line alone keeps a row to it. <version>: ours,
     "<line>:<version>" when its line is more than its first number (1.31:1.31.9), "*:" for
