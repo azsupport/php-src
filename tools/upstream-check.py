@@ -28,8 +28,8 @@ distinfo, which the check of the patches passes over).
 
 Releases of upstreams that no port or bundle follows for us (aZ, 20.11.2026: a new
 line of Manticore Search, which has no FreeBSD port, came out unnoticed): the
-"release" lines of freebsd/upstream.conf, the tags of a git repository or the names
-of a download listing; an issue for a newer final release of the line of ours, and,
+"release" lines of freebsd/upstream.conf, the tags of a git repository, the names
+of a download listing or the tags of an image of Docker Hub; an issue for a newer final release of the line of ours, and,
 for the newest row of an upstream, one for a newer line.
 
 The rule (04.11.2026): a new release is taken when its FreeBSD port has it;
@@ -408,12 +408,29 @@ def norm_version(v):
     return re.sub(r"(?<=\d)[-_](?=\d)", ".", v)
 
 
+def docker_tags(image):
+    """The tags of an image of Docker Hub (<namespace>/<image>; an official image: library/<image>),
+    from the public API of Docker Hub, page by page, without a token."""
+    url = "https://hub.docker.com/v2/repositories/%s/tags?page_size=100" % image
+    names = []
+    for _ in range(100):  # at most 10 000 tags
+        data = json.loads(http(url))
+        names += [t["name"] for t in data.get("results") or [] if t.get("name")]
+        url = data.get("next")
+        if not url or not url.startswith("https://hub.docker.com/"):
+            break
+    return names
+
+
 def deps_versions(source, pattern, series):
-    """The final releases of a library of phpdeps or FFmpeg: the tags of a git repository, or the
-    names in a directory listing (a source ending in "/"), that match the pattern
-    (group 1 the version, or a group "patch", a patch level of the series)."""
+    """The final releases of a library of phpdeps or FFmpeg: the tags of a git repository, the
+    names in a directory listing (a source ending in "/") or the tags of an image of Docker Hub
+    (docker://<namespace>/<image>), that match the pattern (group 1 the version, or a group
+    "patch", a patch level of the series)."""
     rx = re.compile(pattern) if pattern else None
-    if source.endswith("/"):
+    if source.startswith("docker://"):
+        names = docker_tags(source[len("docker://"):])
+    elif source.endswith("/"):
         names = [n.rstrip("/").rsplit("/", 1)[-1] for n in re.findall(r'href="([^"?#]+)"', http(source))]
     else:
         names = [l.split("refs/tags/", 1)[-1] for l in run(["git", "ls-remote", "--tags", "--refs", source]).splitlines()]
@@ -1419,8 +1436,9 @@ def check_release_rows():
     """The rows "release <name> <version> <source> <pattern> <ours>" of upstream.conf: the
     final releases of an upstream no FreeBSD port or bundle follows for a port of ours
     (Manticore Search has no FreeBSD port; it fixes no older line, a release is a tag of
-    its master), from the tags of its git repository or the names of a download listing
-    (a source ending in "/"), as deps_versions() reads them. <pattern>: a regular
+    its master), from the tags of its git repository, the names of a download listing
+    (a source ending in "/") or the tags of an image of Docker Hub (docker://<namespace>/<image>:
+    YouTrack Server of JetBrains, only an image since 2025.2), as deps_versions() reads them. <pattern>: a regular
     expression the whole tag or file name matches, its group 1 the version; "-": the tag
     itself (v1.2.3 too); a pattern of one line alone keeps a row to it. <version>: ours,
     "<line>:<version>" when its line is more than its first number (1.31:1.31.9), "*:" for
@@ -1465,10 +1483,17 @@ def check_release_rows():
         base = None
         if not source.endswith("/") and "github.com/" in source:
             base = re.sub(r"\.git$", "", source.rstrip("/"))
+        hub = None
+        if source.startswith("docker://"):
+            image = source[len("docker://"):]
+            hub = "https://hub.docker.com/_/%s" % image[len("library/"):] if image.startswith("library/") \
+                else "https://hub.docker.com/r/%s" % image
 
         def link(v):
             if base:
                 return "[`%s`](%s/releases/tag/%s)" % (found[v], base, found[v])
+            if hub:
+                return "[`%s`](%s/tags?name=%s)" % (found[v], hub, found[v])
             return "`%s`" % found[v]
 
         def compare(v):
