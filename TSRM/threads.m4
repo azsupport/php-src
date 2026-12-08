@@ -135,8 +135,8 @@ else
       fi
     done
   fi
+  ])
 fi
-])
 
 AC_CACHE_CHECK(for pthreads_lib, ac_cv_pthreads_lib,[
 ac_cv_pthreads_lib=
