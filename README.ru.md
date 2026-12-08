@@ -56,7 +56,7 @@
 | Несколько версий рядом | PHP 5.6, 7.4, 8.1, 8.2, 8.3, 8.4, 8.5 и 8.6: пакетами репозитория azsupport (ядро `phpXY` и по пакету на модуль или `phpXY-static`, собранный на сервере) все в `/usr/local`, с версией в именах (`bin/php84`, `sbin/php-fpm84` со своим rc.d-скриптом `php_fpm84`, `etc/php84`), или каждая в своём `/usr/local/phpXY`; у каждой свой файл модуля Apache (`libphp86.so`, …, `libphp56.so`) |
 | Скорость | пакеты [azsupport/ports](https://github.com/azsupport/ports) собирают PHP на GCC 16: с ним Zend VM держит свои регистры в глобальных регистровых переменных (у clang их нет): `Zend/bench.php` и `micro_bench.php` на 33–44% быстрее, чем с clang 19 базовой системы, у 7.4 и на 36–38% у 8.3 без OPcache (5–15% с его JIT), и через `libphp.so` mod_php — столько же (по замерам бенчмарка сборок, он хранится приватно) |
 | Скрипты | [`config-check.sh`](tools/config-check.sh) записывает опции configure того PHP, что стоит на сервере; [`azsupport-ports.sh`](tools/azsupport-ports.sh) ставит пакеты azsupport или выбирает, что войдёт в PHP, диалогами — как `make config` портов, — и собирает его пакет |
-| Пакеты | репозиторий pkg [azsupport](#пакеты-репозиторий-azsupport) для FreeBSD 15, собранный из портов FreeBSD в [azsupport/ports](https://github.com/azsupport/ports), <!--n:packages-->780 пакетов<!--/n--> для x86-64-v3 и x86-64-v2: PHP этого форка так, как он в портах (ядро `phpXY`, модуль Apache `apache24-phpXY` и по пакету на модуль), nginx, `curl`, `ffmpeg`, `ImageMagick6`, `ImageMagick7`, OpenSearch и остальное (их библиотеки — пакет `azsupport`) |
+| Пакеты | репозиторий pkg [azsupport](#пакеты-репозиторий-azsupport) для FreeBSD 15, собранный из портов FreeBSD в [azsupport/ports](https://github.com/azsupport/ports), <!--n:packages-->780 пакетов<!--/n--> для x86-64-v3 и x86-64-v2: PHP этого форка так, как он в портах (ядро `phpXY`, модуль Apache `apache24-phpXY` и по пакету на модуль), nginx, `curl`, `ffmpeg`, `imagemagick6`, `imagemagick7`, OpenSearch и остальное (их библиотеки — пакет `azsupport`) |
 | Проверки | ежедневная [проверка апстрима](#проверка-апстрима): встроенный код, порты FreeBSD и конец поддержки PHP |
 
 Не связано с PHP Group, Remi Collet и проектом FreeBSD.
@@ -624,7 +624,7 @@ C каждой ветки:
 
 **BUILD** в главном меню собирает PHP с выбранным, делает из него пакет `phpXY-static` и
 предлагает его поставить (`pkg add`). Ему нужны пакеты azsupport, с которыми линкуется
-выбранное (`azsupport`, в нём и curl для PHP; `ImageMagick7` для imagick), — их он ставит
+выбранное (`azsupport`, в нём и curl для PHP; `imagemagick7` для imagick), — их он ставит
 сначала; вне дерева исходников он скачивает тарбол версии. Вручную, внутри дерева
 исходников после `config-check.sh`, собирайте скриптом, который пишет меню, вместо
 `config.installed.sh`:
@@ -641,7 +641,7 @@ sh config.menu.sh
 | Включено по умолчанию | OPcache внутри PHP и запрет загрузки расширений (опции этого форка, [ниже](#встроенный-opcache-и-запрет-загрузки-расширений)); встроенный curl там, где в базовой системе OpenSSL 3 (FreeBSD 14 и новее); Argon2 из OpenSSL — где 3.2 (FreeBSD 15) |
 | Выключено, пока не выбрать | phpdbg: в 7.4 и новее меню пишет `--disable-phpdbg`, потому что `--disable-all` не трогает SAPI |
 | Вводится на последнем экране | каталог установки (по умолчанию `/usr/local`, как у портов): PHP ставится туда в раскладке пакетов (ниже: `--prefix`, `--program-suffix=84`, `--sysconfdir=<каталог>/etc/php84`, `--libdir`, `--includedir` и `--datadir` с `php84`, `--mandir=<каталог>/share/man`); сборка из `/usr/local/phpXY` переезжает в `/usr/local` вместе с прочими путями внутри её старого каталога. С mysqli или pdo_mysql (5.6: с расширением mysql) — сокет MySQL (`/tmp/mysql.sock`): один `--with-mysql-sock` задаёт значение по умолчанию и `mysqli.default_socket`, и `pdo_mysql.default_socket` |
-| Библиотеки | при установленном `azsupport` — статические библиотеки его статического дерева `/usr/local/azsupport/static` (через `config-check.sh` с `PHPDEPS=/usr/local/azsupport/static`; imagick — через `static/bin/MagickWand-config` из `ImageMagick7`), так что `php`, `php-fpm` и `libphp84.so` не требуют ничего из `/usr/local/lib` |
+| Библиотеки | при установленном `azsupport` — статические библиотеки его статического дерева `/usr/local/azsupport/static` (через `config-check.sh` с `PHPDEPS=/usr/local/azsupport/static`; imagick — через `static/bin/MagickWand-config` из `libimagemagick7`, который нужен `imagemagick7`), так что `php`, `php-fpm` и `libphp84.so` не требуют ничего из `/usr/local/lib` |
 | Не пишется | `--infodir` (PHP не ставит info-страниц); `--localstatedir=/var` — только вместе с FPM (его читает один php-fpm) |
 | Выбор | сохраняется так же, как его сохраняют порты, — в `/var/db/azsupport-ports/phpXY.options` (выбор `php-menu.sh`, как скрипт назывался до 04.11.2026, читается из `/var/db/php-menu`, если своего нет) — и становится началом следующего запуска (`--reset` начинает заново) |
 | В конце | пакеты, которые нужны выбору |
@@ -668,7 +668,7 @@ sh config.menu.sh
 | `lib/php84`, `include/php84`, `share/php84` | остальное от PHP (их берут `phpize84` и `php-config84`) |
 
 Файлы из `etc` сохраняются, если их поменяли (`@config`). Пакет зависит от пакетов azsupport,
-с которыми слинкован (`azsupport`, `ImageMagick7`), а в его аннотациях — опции
+с которыми слинкован (`azsupport`, `imagemagick7`), а в его аннотациях — опции
 configure, `CFLAGS` и режим `static` (`pkg info -A php84-static`).
 
 | Шаблон | PHP | Для чего |
@@ -1013,7 +1013,7 @@ php-src несёт старую PCRE с известными ошибками б
 | Пакет | Что в нём |
 |---|---|
 | `azsupport` | библиотеки сборок в `/usr/local/azsupport`: разделяемые в `lib` (run path `/usr/local/azsupport/lib`, без ldconfig) — для PHP-пакетов, статические в `/usr/local/azsupport/static` — для программ и для сборки PHP на сервере ([`azsupport-ports.sh`](#azsupport-portssh-пакеты-и-что-войдёт-в-php) и [`config-check.sh`](tools/config-check.sh), у которых `PHPDEPS` — `/usr/local/azsupport/static`). OpenSSL, zlib и bzip2 — базовой системы |
-| `curl`, `ffmpeg`, `ImageMagick6`, `ImageMagick7`, `GraphicsMagick`, `mc`, `yt-dlp` | программы, вместо пакетов портов: [FFmpeg](#ffmpeg-для-видеосайтов), [ImageMagick 6 и 7](#imagemagick-6-и-7-для-видеосайтов), [mc](https://github.com/azsupport/ports/blob/main/README.ru.md#пакеты) (Midnight Commander с SFTP, без X11 и переводов; zip, 7z, rar и ISO открывает через `tar` базы) |
+| `curl`, `ffmpeg`, `imagemagick6`, `imagemagick7`, `imagemagick67`, `graphicsmagick`, `mc`, `yt-dlp` | программы, вместо пакетов портов: [FFmpeg](#ffmpeg-для-видеосайтов), [ImageMagick 6 и 7](#imagemagick-6-и-7-для-видеосайтов), [mc](https://github.com/azsupport/ports/blob/main/README.ru.md#пакеты) (Midnight Commander с SFTP, без X11 и переводов; zip, 7z, rar и ISO открывает через `tar` базы) |
 | `phpXY`, `apache24-phpXY`, `phpXY-<модуль>` | PHP этого форка так, как он в портах: ядро (CLI, php-fpm, phpize), модуль Apache и по пакету на модуль (`php74-gd`, `php74-redis`, …), версии рядом |
 
 На сервере от root `azsupport-ports.sh --repo` записывает репозиторий под уровень его
@@ -1033,7 +1033,7 @@ x86-64-v3), с открытым ключом; он пишет, какой уро
 ```sh
 fetch https://github.com/azsupport/php-src/releases/download/azsupport-ports/azsupport-ports.sh
 sh azsupport-ports.sh --repo
-pkg install -r azsupport curl ffmpeg ImageMagick6 ImageMagick7
+pkg install -r azsupport curl ffmpeg imagemagick67
 pkg install -r azsupport php84 apache24-php84 php84-opcache php84-gd php84-mbstring php84-openssl-legacy
 ```
 
@@ -1050,7 +1050,7 @@ pkg install -r azsupport php84 apache24-php84 php84-opcache php84-gd php84-mbstr
 | Настройка или случай | Что делает |
 |---|---|
 | `priority: 100` | для пакета, который есть в обоих, pkg предпочитает azsupport репозиторию FreeBSD (приоритет 0) |
-| С пакетов портов | `pkg install -r azsupport <пакет>` ставит пакет azsupport на место пакета порта. В `ffmpeg`, `ImageMagick6` и `ImageMagick7` из azsupport нет разделяемых библиотек портов (`libavcodec.so`, `libMagickWand-7.so` в `/usr/local/lib`, …): если они нужны другому пакету (`pkg info -r ffmpeg`), оставьте пакет порта |
+| С пакетов портов | `pkg install -r azsupport <пакет>` ставит пакет azsupport на место пакета порта. В `ffmpeg`, `imagemagick6`, `imagemagick7` и `imagemagick67` из azsupport нет разделяемых библиотек портов (`libavcodec.so`, `libMagickWand-7.so` в `/usr/local/lib`, …): если они нужны другому пакету (`pkg info -r ffmpeg`), оставьте пакет порта |
 | Статический PHP | `phpXY-static` (origin `azsupport/phpXY-static`), всё вшито в один PHP и слинковано со статическими библиотеками `azsupport`, собирает на сервере `azsupport-ports.sh` с опциями, выбранными в его меню ([его файлы](#azsupport-portssh-пакеты-и-что-войдёт-в-php)); на версию pkg ставит либо его, либо `phpXY` из репозитория — файлы у них те же. Готовых `phpXY-static` в репозитории нет |
 | С `/usr/local/phpXY` | `sh azsupport-ports.sh` начинает с опций PHP, установленного там, и собирает пакет `phpXY-static` в `/usr/local`: php.ini тогда — `/usr/local/etc/phpXY/php.ini`, php-fpm — `service php_fpmXY`, а модуль Apache остаётся файлом `libexec/apache24/libphpXY.so`. Старый каталог остаётся, пока его не удалить |
 
@@ -1099,18 +1099,19 @@ pipe.
 
 ## ImageMagick 6 и 7 для видеосайтов
 
-Пакеты `ImageMagick6` и `ImageMagick7` из [репозитория azsupport](#пакеты-репозиторий-azsupport)
-вместо пакетов портов, для видеосайтов на FreeBSD 15: статические программы в
-`/usr/local/bin`, ImageMagick 7 — `magick` и имена-ссылки на него (`convert`,
-`identify`, `mogrify`, `composite`, …), ImageMagick 6 — с 6 на конце (`convert6`,
-`identify6`, `mogrify6`, `composite6`, …), так что их можно поставить одновременно
-(пакеты портов конфликтуют): [`graphics/ImageMagick7/files/imagemagick.conf`](https://github.com/azsupport/ports/blob/main/graphics/ImageMagick7/files/imagemagick.conf) в azsupport/ports.
+Пакеты `imagemagick67`, `imagemagick7` и `imagemagick6` из [репозитория azsupport](#пакеты-репозиторий-azsupport)
+(до 08.12.2026 — `ImageMagick67`, `ImageMagick7` и `ImageMagick6`)
+вместо пакетов портов, для видеосайтов на FreeBSD 15: программы в
+`/usr/local/bin`, в `imagemagick67` ImageMagick 7 — `magick` и имена-ссылки на него (`convert`,
+`identify`, `mogrify`, `composite`, …) и ImageMagick 6 — с 6 на конце (`convert6`,
+`identify6`, `mogrify6`, `composite6`, …), оба одновременно
+(пакеты портов конфликтуют); `imagemagick7` и `imagemagick6` — каждый отдельно, с обычными именами: [`graphics/imagemagick7/files/imagemagick.conf`](https://github.com/azsupport/ports/blob/main/graphics/imagemagick7/files/imagemagick.conf) в azsupport/ports.
 У ImageMagick 7 ещё есть статические библиотеки, заголовки и `MagickWand-config` в
 `/usr/local/azsupport/static` — с ними линкуется imagick в `phpXY-static`. Как и FFmpeg, ImageMagick
 определяет формат по содержимому файла, а часть его форматов выполняет код или
 читает другие файлы (скрипты MVG и MSL, SVG, PostScript через Ghostscript, `text:` и
 `@файл`); здесь собрано только нужное сайтам, и политика
-[`graphics/ImageMagick7/files/policy.xml`](https://github.com/azsupport/ports/blob/main/graphics/ImageMagick7/files/policy.xml)
+[`graphics/imagemagick7/files/policy.xml`](https://github.com/azsupport/ports/blob/main/graphics/imagemagick7/files/policy.xml)
 (`etc/ImageMagick-6/policy.xml`, `etc/ImageMagick-7/policy.xml`; сохраняются, если их
 поменяли) разрешает только это.
 
@@ -1125,7 +1126,7 @@ pipe.
 На сервере с репозиторием azsupport:
 
 ```sh
-pkg install -r azsupport ImageMagick6 ImageMagick7
+pkg install -r azsupport imagemagick67
 convert6 -version
 magick -version
 ```
@@ -1133,8 +1134,8 @@ magick -version
 Затем в настройках сайтов указать `/usr/local/bin/convert6` и остальные имена с 6
 (ImageMagick 6) или `/usr/local/bin/magick` и `/usr/local/bin/convert` (ImageMagick 7);
 для текста по имени шрифта нужны пакет `fontconfig` и шрифты (например, `dejavu`), как
-и пакетам портов. azsupport/ports собирает оба (свои порты `graphics/ImageMagick6` и
-`graphics/ImageMagick7` с `graphics/ImageMagick7/files/imagemagick.conf` и свой
+и пакетам портов. azsupport/ports собирает оба (свои порты `graphics/imagemagick6`,
+`graphics/imagemagick7` и `graphics/imagemagick67` с `graphics/imagemagick7/files/imagemagick.conf` и свой
 `tools/imagemagick-build.sh`) и проверяет своим `tools/imagemagick-test.sh`: образцы всех форматов
 (сделаны пакетом `ImageMagick7` из FreeBSD), identify, миниатюры, WebP, анимации,
 промежуточный BMP, водяной знак, текст, CMYK; отвергаются SVG, MVG, MSL, PostScript,
@@ -1179,7 +1180,7 @@ push.
 [azsupport/ports](https://github.com/azsupport/ports), который их собирает:
 [`azsupport/azsupport/files/deps.conf`](https://github.com/azsupport/ports/blob/main/azsupport/azsupport/files/deps.conf) (библиотеки `azsupport` и curl),
 [`multimedia/ffmpeg/files/ffmpeg.conf`](https://github.com/azsupport/ports/blob/main/multimedia/ffmpeg/files/ffmpeg.conf) и
-[`graphics/ImageMagick7/files/imagemagick.conf`](https://github.com/azsupport/ports/blob/main/graphics/ImageMagick7/files/imagemagick.conf)
+[`graphics/imagemagick7/files/imagemagick.conf`](https://github.com/azsupport/ports/blob/main/graphics/imagemagick7/files/imagemagick.conf)
 (workflow берёт для них клон azsupport/ports). Новый релиз curl, его
 библиотек, PCRE2 и библиотек и программ azsupport берётся, когда он есть в порту FreeBSD; раньше порта —
 только если закрывает уязвимость, которая нас касается, или нашу ошибку (правило от

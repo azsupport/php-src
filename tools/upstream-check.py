@@ -50,7 +50,7 @@ The libraries of /usr/local/azsupport built from ports (static in /usr/local/azs
 shared in /usr/local/azsupport/lib), and the packages built against them (FFmpeg,
 ImageMagick): the ports of azsupport/ports build them (since 08.11.2026), each from
 a conf file of its own there (PORTS_CONF: azsupport/azsupport/files/deps.conf,
-multimedia/ffmpeg/files/ffmpeg.conf, graphics/ImageMagick7/files/imagemagick.conf),
+multimedia/ffmpeg/files/ffmpeg.conf, graphics/imagemagick7/files/imagemagick.conf),
 which this check reads from a checkout of azsupport/ports (--ports, default
 ports/ of this checkout: the workflow checks it out there):
 their upstream releases ("upstream" lines: tags or a directory listing) newer than
@@ -205,7 +205,11 @@ def conf_file(name):
     """The path of a conf file: freebsd/<name>, or that of a bundle in the checkout of
     azsupport/ports (PORTS_CONF)."""
     if name in PORTS_CONF:
-        return os.path.join(PORTS_DIR, PORTS_CONF[name])
+        p = os.path.join(PORTS_DIR, PORTS_CONF[name])
+        if not os.path.exists(p) and name in PORTS_CONF_BEFORE and os.path.exists(
+                os.path.join(PORTS_DIR, PORTS_CONF_BEFORE[name])):
+            return os.path.join(PORTS_DIR, PORTS_CONF_BEFORE[name])
+        return p
     return os.path.join(ROOT, "freebsd", name)
 
 
@@ -390,6 +394,11 @@ def tag_version(tag, name=None):
 PORTS_CONF = {
     "deps.conf": "azsupport/azsupport/files/deps.conf",
     "ffmpeg.conf": "multimedia/ffmpeg/files/ffmpeg.conf",
+    "imagemagick.conf": "graphics/imagemagick7/files/imagemagick.conf",
+}
+# the path of a conf file in a checkout of before (the ports of azsupport/ports in lower case since
+# 08.12.2026: graphics/ImageMagick7 before), read when the checkout has not the one above
+PORTS_CONF_BEFORE = {
     "imagemagick.conf": "graphics/ImageMagick7/files/imagemagick.conf",
 }
 # the checkout of azsupport/ports (main() sets it from --ports)
@@ -403,7 +412,7 @@ PORTS_STEPS = ("run %s on main with `publish` (https://github.com/azsupport/port
 BUNDLES = [(c, n, w, PORTS_BUILD, PORTS_STEPS % PORTS_BUILD) for c, n, w in (
     ("deps.conf", "phpdeps", "the packages azsupport (/usr/local/azsupport) and curl"),
     ("ffmpeg.conf", "ffmpeg", "the package ffmpeg"),
-    ("imagemagick.conf", "imagemagick", "the packages ImageMagick6 and ImageMagick7"),
+    ("imagemagick.conf", "imagemagick", "the packages imagemagick6 and imagemagick7"),
 )]
 # Slave ports whose patches and build are in their master port.
 MASTER_PORTS = {"multimedia/libx264": "multimedia/x264"}
@@ -2966,8 +2975,8 @@ def port_finding(git, port, rev, kept, commits, moved, base):
     if kept == KEPT_BUNDLE % PORTS_CONF["deps.conf"]:
         lines += ["After the review, in azsupport/ports: take what /usr/local/azsupport needs (patches of the port for "
                   "a take line into `azsupport/azsupport/files/deps/<name>-<version>/`, of multimedia/ffmpeg into "
-                  "`multimedia/ffmpeg/files/ffmpeg/` and of the ImageMagick ports into `graphics/ImageMagick6/files/` "
-                  "and `graphics/ImageMagick7/files/` when they are not the port's own), then move the ports commit "
+                  "`multimedia/ffmpeg/files/ffmpeg/` and of the ImageMagick ports into `graphics/imagemagick6/files/` "
+                  "and `graphics/imagemagick7/files/` when they are not the port's own), then move the ports commit "
                   "of `azsupport/azsupport/files/deps.conf` to `%s` (the ports of all the libraries, FFmpeg and ImageMagick move "
                   "with it), then %s The next check closes this issue." % (newest, PORTS_STEPS % PORTS_BUILD)]
     elif "of azsupport/ports" in kept:

@@ -16,7 +16,7 @@
 # copy with its version: the top line of every screen and --version show it), it
 # takes the source of the branch from the release freebsd-X.Y-latest of the fork
 # (its SHA-256 checked), and the static libraries PHP is linked with (azsupport, with
-# the curl of PHP, and ImageMagick7 for imagick: their static tree
+# the curl of PHP, and imagemagick7 for imagick: their static tree
 # /usr/local/azsupport/static) from the repository azsupport of azsupport/ports
 # (/usr/local/etc/pkg/repos/azsupport.conf: --repo writes it), builds PHP with the
 # choices, makes the package phpXY-static of it (which depends on those packages)
@@ -24,8 +24,8 @@
 #
 # Usage (FreeBSD /bin/sh; from csh run it with sh), inside the PHP source tree or not:
 #   sh azsupport-ports.sh                  outside a PHP source tree: the packages of the
-#                                   repository azsupport (curl, ffmpeg, ImageMagick6 and 7,
-#                                   GraphicsMagick, mc, yt-dlp; azsupport; per version of PHP
+#                                   repository azsupport (curl, ffmpeg, imagemagick6 and 7,
+#                                   graphicsmagick, mc, yt-dlp; azsupport; per version of PHP
 #                                   the core phpXY with its Apache module apache24-phpXY
 #                                   and its packages phpXY-<module>, or
 #                                   phpXY-static), each the ready one (Options:
@@ -96,7 +96,7 @@
 # are the static ones of its static tree /usr/local/azsupport/static
 # (tools/config-check.sh with PHPDEPS=/usr/local/azsupport/static, as for a
 # config.installed.sh of it; imagick with static/bin/MagickWand-config of the
-# package ImageMagick7), so php, php-fpm and libphp84.so need no library of
+# package libimagemagick7, which imagemagick7 needs), so php, php-fpm and libphp84.so need no library of
 # /usr/local/lib. The package phpXY-static (origin azsupport/phpXY-static; it takes the
 # place of phpXY of the repository azsupport of azsupport/ports, the port lang/phpXY with
 # one package per module: per version pkg installs one of the two, they have the
@@ -1429,7 +1429,7 @@ done
 # --- /usr/local/azsupport, its repository of pkg, and the builds of the packages ---
 AZ="${AZSUPPORT_PREFIX:-/usr/local/azsupport}"
 # the static tree of azsupport (static archives, static/bin/pkg-config, the MagickWand-config
-# of ImageMagick7, the OpenSSL of the port): what PHP built here is linked with; the shared
+# of libimagemagick7, the OpenSSL of the port): what PHP built here is linked with; the shared
 # libraries of pkg mode are the top tree $AZ/lib, $AZ/include, $AZ/bin
 AZS="$AZ/static"
 AZSUPPORT_URL="${AZSUPPORT_URL:-https://github.com/azsupport/php-src}"
@@ -1804,11 +1804,13 @@ package_php() {
     # the packages of /usr/local/azsupport it is built with (those of the static tree its
     # configure script names), and the options
     deps=""
-    for d in azsupport ImageMagick7; do
+    # imagemagick7: ImageMagick7 when installed from a repository of before (before the ports of
+    # azsupport/ports took their names in lower case)
+    for d in azsupport imagemagick7 ImageMagick7; do
         pkg info -e "$d" || continue
         case "$d" in
             azsupport) grep -q -- "^PKG_CONFIG='$AZS/bin/pkg-config'" "$out_abs" || continue ;;
-            ImageMagick7) grep -q -- "^'--with-imagick=$AZS'" "$out_abs" || continue ;;
+            imagemagick7|ImageMagick7) grep -q -- "^'--with-imagick=$AZS'" "$out_abs" || continue ;;
         esac
         deps="$deps $d=$(pkg query %o "$d")=$(pkg query %v "$d")"
     done
@@ -1904,7 +1906,9 @@ $(repo_conf)" 0 0 || die "no repository azsupport: sh azsupport-ports.sh --repo 
     pkg update -r azsupport > /dev/null 2>&1 || say "pkg update -r azsupport failed: the list of the repository may be old"
     mt="$(mktemp -d)" || exit 2
     pkg rquery -r azsupport '%n	%v	%c' > "$mt/ready" 2>/dev/null
-    names="azsupport curl ffmpeg ImageMagick6 ImageMagick7 GraphicsMagick mc yt-dlp"
+    # the names the repository has (ImageMagick6, ImageMagick7 and GraphicsMagick in one of before the
+    # ports of azsupport/ports took their names in lower case): those it has not are not shown
+    names="azsupport curl ffmpeg imagemagick6 imagemagick7 graphicsmagick ImageMagick6 ImageMagick7 GraphicsMagick mc yt-dlp"
     for b in $BRANCHES; do
         s_="$(echo "$b" | tr -d .)"
         # pkg mode: the core phpXY, its Apache module, the packages of its extensions
@@ -2789,11 +2793,14 @@ confirm() {
 build_here() {
     [ "$(id -u)" = 0 ] || die "building the package needs root (pkg, a stage for make install)"
     need="azsupport"
-    is_on IMAGICK && need="$need ImageMagick7"
+    # imagemagick7 of the repository azsupport, ImageMagick7 in one of before the names in lower case
+    im7_=imagemagick7
+    [ -n "$(pkg rquery -r azsupport '%n' imagemagick7 2>/dev/null)" ] || im7_=ImageMagick7
+    is_on IMAGICK && need="$need $im7_"
     missing=""
-    # azsupport (with the curl of PHP; its static tree $AZS) and ImageMagick7 of the
-    # repository azsupport (its static libraries and static/bin/MagickWand-config are in
-    # $AZS); the package curl is not needed.
+    # azsupport (with the curl of PHP; its static tree $AZS) and imagemagick7 of the
+    # repository azsupport (with libimagemagick7, whose static libraries and
+    # static/bin/MagickWand-config are in $AZS); the package curl is not needed.
     for d in $need; do
         if [ "$d" = azsupport ]; then
             pkg info -e azsupport || missing="$missing azsupport"

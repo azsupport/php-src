@@ -56,7 +56,7 @@ small, curated set of FreeBSD ports patches and fixes for current FreeBSD.
 | Versions side by side | PHP 5.6, 7.4, 8.1, 8.2, 8.3, 8.4, 8.5 and 8.6: as the packages of the repository azsupport (the core `phpXY` with one package per module, or `phpXY-static` built on the server) all in `/usr/local`, with the version in their names (`bin/php84`, `sbin/php-fpm84` with its rc.d script `php_fpm84`, `etc/php84`), or each in its own `/usr/local/phpXY`; each with its own Apache module file (`libphp86.so`, ..., `libphp56.so`) |
 | Speed | the packages of [azsupport/ports](https://github.com/azsupport/ports) build PHP with GCC 16, with which the Zend VM keeps its registers in global register variables (clang has none): `Zend/bench.php` and `micro_bench.php` 33–44% faster than with the clang 19 of the base system for 7.4, 36–38% for 8.3 without OPcache (5–15% with its JIT), and through the `libphp.so` of mod_php as much (measured by the benchmark of the builds, kept privately) |
 | Scripts | [`config-check.sh`](tools/config-check.sh) writes the configure options of the PHP a server has; [`azsupport-ports.sh`](tools/azsupport-ports.sh) installs the packages of azsupport, or chooses what goes into PHP with dialogs, as `make config` of the ports, and builds its package |
-| Packages | the repository of pkg [azsupport](#packages-the-repository-azsupport) for FreeBSD 15, built from the FreeBSD ports by [azsupport/ports](https://github.com/azsupport/ports), <!--n:packages-->780 packages<!--/n--> for x86-64-v3 and x86-64-v2: the PHP of this fork as the ports have it (the core `phpXY`, the Apache module `apache24-phpXY` and one package per module), nginx, `curl`, `ffmpeg`, `ImageMagick6`, `ImageMagick7`, OpenSearch and the rest (their libraries are the package `azsupport`) |
+| Packages | the repository of pkg [azsupport](#packages-the-repository-azsupport) for FreeBSD 15, built from the FreeBSD ports by [azsupport/ports](https://github.com/azsupport/ports), <!--n:packages-->780 packages<!--/n--> for x86-64-v3 and x86-64-v2: the PHP of this fork as the ports have it (the core `phpXY`, the Apache module `apache24-phpXY` and one package per module), nginx, `curl`, `ffmpeg`, `imagemagick6`, `imagemagick7`, OpenSearch and the rest (their libraries are the package `azsupport`) |
 | Checks | a daily [upstream check](#upstream-check) of the bundled code, the FreeBSD ports and the end of PHP support |
 
 Not affiliated with the PHP Group, Remi Collet or the FreeBSD Project.
@@ -629,7 +629,7 @@ sources of every branch:
 
 **BUILD** in the main menu builds PHP with the choices, makes the package `phpXY-static`
 of it and offers to install it (`pkg add`). It needs the packages of azsupport the choices link
-with (`azsupport`, which has the curl of PHP; `ImageMagick7` for imagick) and installs
+with (`azsupport`, which has the curl of PHP; `imagemagick7` for imagick) and installs
 them first; outside a source tree it fetches the tarball of the version. By hand,
 inside the source tree after `config-check.sh`, build with the script the menu writes
 instead of `config.installed.sh`:
@@ -646,7 +646,7 @@ sh config.menu.sh
 | On by default | OPcache built into PHP and no extension loading (the options of this fork, [below](#built-in-opcache-and-no-extension-loading)); the bundled curl where the base system has OpenSSL 3 (FreeBSD 14 and later); the Argon2 of OpenSSL where it has 3.2 (FreeBSD 15) |
 | Off unless chosen | phpdbg: in 7.4 and later the menu writes `--disable-phpdbg`, since `--disable-all` leaves the SAPIs alone |
 | Typed in on the last screen | the install directory (`/usr/local` by default, as the ports): PHP goes there in the layout of the packages (below: `--prefix`, `--program-suffix=84`, `--sysconfdir=<dir>/etc/php84`, `--libdir`, `--includedir` and `--datadir` with `php84`, `--mandir=<dir>/share/man`); a build of `/usr/local/phpXY` moves to `/usr/local`, with the other paths inside its old directory. With mysqli or pdo_mysql (5.6: the mysql extension) the MySQL socket (`/tmp/mysql.sock`): one `--with-mysql-sock` is the default of `mysqli.default_socket` and `pdo_mysql.default_socket` |
-| The libraries | with `azsupport` installed, the static libraries of its static tree `/usr/local/azsupport/static` (through `config-check.sh` with `PHPDEPS=/usr/local/azsupport/static`; imagick with `static/bin/MagickWand-config` of `ImageMagick7`), so that `php`, `php-fpm` and `libphp84.so` need nothing of `/usr/local/lib` |
+| The libraries | with `azsupport` installed, the static libraries of its static tree `/usr/local/azsupport/static` (through `config-check.sh` with `PHPDEPS=/usr/local/azsupport/static`; imagick with `static/bin/MagickWand-config` of `libimagemagick7`, which `imagemagick7` needs), so that `php`, `php-fpm` and `libphp84.so` need nothing of `/usr/local/lib` |
 | Left out | `--infodir` (PHP installs no info pages); `--localstatedir=/var` comes with FPM only (php-fpm alone reads it) |
 | The choices | saved the way the ports save theirs, in `/var/db/azsupport-ports/phpXY.options` (those of `php-menu.sh`, its name before 04.11.2026, in `/var/db/php-menu` are read when there are none), and the start of the next run (`--reset` starts over) |
 | At the end | the packages the choices need |
@@ -673,7 +673,7 @@ Without dialogs: `sh azsupport-ports.sh --batch --template=roundcube`.
 | `lib/php84`, `include/php84`, `share/php84` | the rest of PHP (`phpize84` and `php-config84` take them) |
 
 The files of `etc` are kept when changed (`@config`). The package depends on the
-packages of azsupport it is linked with (`azsupport`, `ImageMagick7`), and its
+packages of azsupport it is linked with (`azsupport`, `imagemagick7`), and its
 annotations have the configure options, `CFLAGS` and the mode `static` (`pkg info -A
 php84-static`).
 
@@ -1033,7 +1033,7 @@ Until then this fork built them itself (the workflows `azsupport.yml` and `azsup
 | Package | What |
 |---|---|
 | `azsupport` | the libraries of the builds in `/usr/local/azsupport`: the shared ones in `lib` (the run path `/usr/local/azsupport/lib`, no ldconfig) for the PHP packages, the static ones in `/usr/local/azsupport/static` for the programs and for a build of PHP on a server ([`azsupport-ports.sh`](#azsupport-portssh-the-packages-and-what-goes-into-php) and [`config-check.sh`](tools/config-check.sh), whose `PHPDEPS` is `/usr/local/azsupport/static`). OpenSSL, zlib and bzip2 are those of the base system |
-| `curl`, `ffmpeg`, `ImageMagick6`, `ImageMagick7`, `GraphicsMagick`, `mc`, `yt-dlp` | the programs, in the place of the packages of the ports: [FFmpeg](#ffmpeg-for-the-video-sites), [ImageMagick 6 and 7](#imagemagick-6-and-7-for-the-video-sites), [mc](https://github.com/azsupport/ports#the-packages) (Midnight Commander with SFTP, no X11 and no translations; zip, 7z, rar and ISO open with `tar` of the base system) |
+| `curl`, `ffmpeg`, `imagemagick6`, `imagemagick7`, `imagemagick67`, `graphicsmagick`, `mc`, `yt-dlp` | the programs, in the place of the packages of the ports: [FFmpeg](#ffmpeg-for-the-video-sites), [ImageMagick 6 and 7](#imagemagick-6-and-7-for-the-video-sites), [mc](https://github.com/azsupport/ports#the-packages) (Midnight Commander with SFTP, no X11 and no translations; zip, 7z, rar and ISO open with `tar` of the base system) |
 | `phpXY`, `apache24-phpXY`, `phpXY-<module>` | the PHP of this fork as the ports have it: the core (CLI, php-fpm, phpize), the Apache module and one package per module (`php74-gd`, `php74-redis`, ...), the versions side by side |
 
 On a server, as root, `azsupport-ports.sh --repo` writes the repository for the level of its
@@ -1054,7 +1054,7 @@ menu of `sh azsupport-ports.sh`:
 ```sh
 fetch https://github.com/azsupport/php-src/releases/download/azsupport-ports/azsupport-ports.sh
 sh azsupport-ports.sh --repo
-pkg install -r azsupport curl ffmpeg ImageMagick6 ImageMagick7
+pkg install -r azsupport curl ffmpeg imagemagick67
 pkg install -r azsupport php84 apache24-php84 php84-opcache php84-gd php84-mbstring php84-openssl-legacy
 ```
 
@@ -1072,7 +1072,7 @@ that the README of azsupport/ports names.
 | Setting or case | What it does |
 |---|---|
 | `priority: 100` | for a package both have, pkg prefers azsupport to the repository of FreeBSD (priority 0) |
-| From the packages of the ports | `pkg install -r azsupport <package>` puts the package of azsupport in the place of that of the port. `ffmpeg`, `ImageMagick6` and `ImageMagick7` of azsupport do not have the shared libraries of the ports (`libavcodec.so`, `libMagickWand-7.so` in `/usr/local/lib`, ...): when another package needs them (`pkg info -r ffmpeg`), keep the package of the port |
+| From the packages of the ports | `pkg install -r azsupport <package>` puts the package of azsupport in the place of that of the port. `ffmpeg`, `imagemagick6`, `imagemagick7` and `imagemagick67` of azsupport do not have the shared libraries of the ports (`libavcodec.so`, `libMagickWand-7.so` in `/usr/local/lib`, ...): when another package needs them (`pkg info -r ffmpeg`), keep the package of the port |
 | The static PHP | `phpXY-static` (origin `azsupport/phpXY-static`), everything built into one PHP and linked with the static libraries of `azsupport`, is built on the server by `azsupport-ports.sh` with the options chosen in its menu ([its files](#azsupport-portssh-the-packages-and-what-goes-into-php)); per version pkg installs it or `phpXY` of the repository, they have the same files. The repository has no ready `phpXY-static` |
 | From `/usr/local/phpXY` | `sh azsupport-ports.sh` starts from the options of the PHP installed there and builds the package `phpXY-static`, in `/usr/local`: php.ini is then `/usr/local/etc/phpXY/php.ini`, php-fpm `service php_fpmXY`, the Apache module keeps its file `libexec/apache24/libphpXY.so`. The old directory stays until it is removed |
 
@@ -1121,19 +1121,20 @@ FFmpeg, dav1d and libwebp and the commits to their ports.
 
 ## ImageMagick 6 and 7 for the video sites
 
-The packages `ImageMagick6` and `ImageMagick7` of the
-[repository azsupport](#packages-the-repository-azsupport), in the place of those of the ports, for
-the video sites on FreeBSD 15: static programs in `/usr/local/bin`, ImageMagick
+The packages `imagemagick67`, `imagemagick7` and `imagemagick6` of the
+[repository azsupport](#packages-the-repository-azsupport) (`ImageMagick67`, `ImageMagick7` and
+`ImageMagick6` until 08.12.2026), in the place of those of the ports, for
+the video sites on FreeBSD 15: programs in `/usr/local/bin`, in `imagemagick67` ImageMagick
 7 as `magick` and the names linked to it (`convert`, `identify`, `mogrify`,
-`composite`, ...), ImageMagick 6 with 6 at the end (`convert6`, `identify6`,
-`mogrify6`, `composite6`, ...), so that both can be installed at once (the packages
-of the ports conflict): [`graphics/ImageMagick7/files/imagemagick.conf`](https://github.com/azsupport/ports/blob/main/graphics/ImageMagick7/files/imagemagick.conf) of azsupport/ports.
+`composite`, ...) and ImageMagick 6 with 6 at the end (`convert6`, `identify6`,
+`mogrify6`, `composite6`, ...), both at once (the packages
+of the ports conflict); `imagemagick7` and `imagemagick6` each alone, by the usual names: [`graphics/imagemagick7/files/imagemagick.conf`](https://github.com/azsupport/ports/blob/main/graphics/imagemagick7/files/imagemagick.conf) of azsupport/ports.
 ImageMagick 7 also has its static libraries, headers and `MagickWand-config` in
 `/usr/local/azsupport/static`, which imagick of `phpXY-static` is linked with. Like FFmpeg,
 ImageMagick takes the format of a file from its content, and some of its formats
 run code or read other files (MVG and MSL scripts, SVG, PostScript through
 Ghostscript, `text:` and `@file`); here only what the sites need is built, and the
-policy [`graphics/ImageMagick7/files/policy.xml`](https://github.com/azsupport/ports/blob/main/graphics/ImageMagick7/files/policy.xml)
+policy [`graphics/imagemagick7/files/policy.xml`](https://github.com/azsupport/ports/blob/main/graphics/imagemagick7/files/policy.xml)
 (`etc/ImageMagick-6/policy.xml`, `etc/ImageMagick-7/policy.xml`, kept when changed)
 allows only that.
 
@@ -1148,7 +1149,7 @@ allows only that.
 On a server with the repository azsupport:
 
 ```sh
-pkg install -r azsupport ImageMagick6 ImageMagick7
+pkg install -r azsupport imagemagick67
 convert6 -version
 magick -version
 ```
@@ -1157,8 +1158,8 @@ The sites then take `/usr/local/bin/convert6` and the other names with 6
 (ImageMagick 6), or `/usr/local/bin/magick` and `/usr/local/bin/convert`
 (ImageMagick 7) in their settings; text by font name needs the `fontconfig` package
 and fonts (such as `dejavu`), as the packages of the ports do. azsupport/ports
-builds both (its ports `graphics/ImageMagick6` and `graphics/ImageMagick7`, with
-`graphics/ImageMagick7/files/imagemagick.conf`, and its `tools/imagemagick-build.sh`) and tests them with
+builds both (its ports `graphics/imagemagick6`, `graphics/imagemagick7` and `graphics/imagemagick67`, with
+`graphics/imagemagick7/files/imagemagick.conf`, and its `tools/imagemagick-build.sh`) and tests them with
 its `tools/imagemagick-test.sh`: samples of every format
 (made with the `ImageMagick7` package of FreeBSD), identify, thumbnails, WebP,
 animations, the BMP intermediate, a watermark, text, CMYK; refused: SVG, MVG, MSL,
@@ -1203,7 +1204,7 @@ is applied on its own. What it follows is listed in
 files of [azsupport/ports](https://github.com/azsupport/ports), which builds them:
 [`azsupport/azsupport/files/deps.conf`](https://github.com/azsupport/ports/blob/main/azsupport/azsupport/files/deps.conf) (the libraries of `azsupport` and curl),
 [`multimedia/ffmpeg/files/ffmpeg.conf`](https://github.com/azsupport/ports/blob/main/multimedia/ffmpeg/files/ffmpeg.conf) and
-[`graphics/ImageMagick7/files/imagemagick.conf`](https://github.com/azsupport/ports/blob/main/graphics/ImageMagick7/files/imagemagick.conf)
+[`graphics/imagemagick7/files/imagemagick.conf`](https://github.com/azsupport/ports/blob/main/graphics/imagemagick7/files/imagemagick.conf)
 (the workflow checks out azsupport/ports for them). A new release of curl, of its
 libraries, of PCRE2 and of the libraries and programs of azsupport is taken when its
 FreeBSD port has it; before the port only when it fixes a vulnerability
