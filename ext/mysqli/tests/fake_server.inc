@@ -1247,6 +1247,31 @@ function my_mysqli_test_greet_scramble_len_over_read(my_mysqli_fake_server_conn 
     $conn->read();
 }
 
+function my_mysqli_test_greet_scramble_part2_over_read(my_mysqli_fake_server_conn $conn): void
+{
+    $p = $conn->packet_generator->server_greetings();
+    // the packet ends 4 bytes into the second part of the scramble, which takes 12
+    $p->packet_length = "3a0000";
+    $p->mariadb_extended_server_capabilities_salt = "6c6b5546";
+    $p->mariadb_extended_server_capabilities_auth_plugin = "";
+
+    $conn->send($p->to_bytes(), "Malicious Server Greeting [second scramble part over-read]");
+    $conn->read();
+}
+
+function my_mysqli_test_greet_scramble_part2_unterminated(my_mysqli_fake_server_conn $conn): void
+{
+    $p = $conn->packet_generator->server_greetings();
+    // the packet ends right after the 12 bytes of the second part of the scramble,
+    // without the 0x0 after them
+    $p->packet_length = "420000";
+    $p->mariadb_extended_server_capabilities_salt = "6c6b55463f49335f686c6431";
+    $p->mariadb_extended_server_capabilities_auth_plugin = "";
+
+    $conn->send($p->to_bytes(), "Malicious Server Greeting [second scramble part unterminated]");
+    $conn->read();
+}
+
 function my_mysqli_test_greet_over_read_string(my_mysqli_fake_server_conn $conn): void
 {
     $p = new my_mysqli_fake_packet();
