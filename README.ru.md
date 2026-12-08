@@ -827,7 +827,7 @@ PECL (не запущен `sh pecl.sh prepare`), где раньше тольк�
 
 | Пара | Почему не в одном PHP |
 |---|---|
-| imagick и gmagick | в GraphicsMagick и ImageMagick одинаковые имена функций MagickWand, так что imagick и gmagick вызывали бы библиотеку друг друга |
+| imagick и gmagick | gmagick линкуется с GraphicsMagick того GraphicsMagick-config, что найдёт (`--with-gmagick=/usr/local`: официального пакета, без префикса символов), а у него имена функций MagickWand — те же, что у ImageMagick, так что imagick и gmagick вызывали бы библиотеку друг друга. Пакеты `phpXY-gmagick` и `phpXY-imagick7` (или `phpXY-imagick6`) [azsupport/ports](https://github.com/azsupport/ports) грузятся в один PHP: их GraphicsMagick экспортирует все имена с префиксом Gm |
 | swoole и OpenSwoole | OpenSwoole — форк swoole с теми же символами C++ |
 
 OpenSwoole — 4.12.1 для всех версий с 7.4, линия 4.x, на которой работают серверы:

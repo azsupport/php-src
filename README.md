@@ -844,7 +844,7 @@ as a shared module with `phpize`.
 
 | Pair | Why not in one PHP |
 |---|---|
-| imagick and gmagick | GraphicsMagick and ImageMagick have the same MagickWand function names, so imagick and gmagick would call each other's library |
+| imagick and gmagick | gmagick links the GraphicsMagick of the GraphicsMagick-config it finds (`--with-gmagick=/usr/local`: that of the official package, without a symbol prefix), whose MagickWand function names are those of ImageMagick, so imagick and gmagick would call each other's library. The packages `phpXY-gmagick` and `phpXY-imagick7` (or `phpXY-imagick6`) of [azsupport/ports](https://github.com/azsupport/ports) load into one PHP: their GraphicsMagick exports every name with the prefix Gm |
 | swoole and OpenSwoole | OpenSwoole is a fork of swoole with the same C++ symbols |
 
 OpenSwoole is 4.12.1 for every version from 7.4 on, the 4.x line the servers run:
