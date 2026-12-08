@@ -25,7 +25,7 @@ name: Upstream check
 # freebsd/pcre.conf, freebsd/targets.conf, freebsd/upstream.conf, php.net; and the
 # libraries of azsupport, FFmpeg and ImageMagick by the conf files of azsupport/ports
 # (azsupport/azsupport/files/deps.conf, multimedia/ffmpeg/files/ffmpeg.conf,
-# graphics/ImageMagick7/files/imagemagick.conf), checked out into ports/.
+# graphics/imagemagick7/files/imagemagick.conf), checked out into ports/.
 # By hand: Actions, "Upstream check", "Run workflow". A test of rows not yet in
 # upstream.conf: dry run with the input rows, e.g. by the API:
 #   gh api -X POST repos/azsupport/php-src/actions/workflows/upstream-check.yml/dispatches -F return_run_details=true \
@@ -65,7 +65,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      # the conf files of the bundles (the packages azsupport, ffmpeg, ImageMagick6 and 7)
+      # the conf files of the bundles (the packages azsupport, ffmpeg, imagemagick6 and imagemagick7)
       - uses: actions/checkout@v5
         with:
           repository: azsupport/ports
