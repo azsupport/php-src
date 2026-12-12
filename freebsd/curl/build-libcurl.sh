@@ -282,7 +282,7 @@ curl_features() {
         --enable-proxy --enable-cookies --enable-alt-svc --enable-hsts --enable-ipv6 \
         --enable-aws --enable-dateparse --enable-dnsshuffle --enable-doh \
         --enable-http-auth --enable-mime --enable-netrc --enable-typecheck \
-        --disable-imap --disable-pop3 --disable-smtp --disable-websockets --disable-ntlm \
+        --disable-imap --disable-pop3 --disable-smtp --disable-websockets \
         --disable-headers-api --disable-ssls-export --disable-get-easy-options \
         --disable-progress-meter \
         --disable-httpsig --disable-unity --disable-werror \
