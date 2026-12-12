@@ -910,14 +910,14 @@ PHP 8.x; сборка 7.4 или 5.6 с отдельным OpenSSL 1.1 ведё�
 
 | Библиотека | Версия | Порт FreeBSD | Для чего она curl |
 |---|---|---|---|
-| curl | 8.23.0 | `ftp/curl` | с патчем configure этого порта |
+| curl | 8.24.0 | `ftp/curl` | с патчем configure этого порта; 8.24.0 раньше порта (у него 8.23.0) закрывает девять уязвимостей libcurl, которые касаются этой сборки: CVE-2026-111480, 111481, 111482, 111878, 111950, 111952, 111954, 124333, 124334 |
 | c-ares | 1.34.9 | `dns/c-ares` | резолвит имена (ниже) |
 | nghttp2 | 1.71.0 | `www/libnghttp2` | HTTP/2 |
 | brotli | 1.2.1 | `archivers/brotli` | ответы в `br` (`CURLOPT_ENCODING`); 1.2.1 исправляет CVE-2026-111497 — запись за границей в декодере |
-| zstd | 1.5.7 | `archivers/zstd` | ответы в `zstd` (`CURLOPT_ENCODING`) |
+| zstd | 1.6.0 | `archivers/zstd` | ответы в `zstd` (`CURLOPT_ENCODING`); 1.6.0 раньше порта закрывает CVE-2026-124851 — потоковый декодер отдавал неинициализированную память |
 | libidn2 | 2.3.8 | `dns/libidn2` | международные доменные имена (IDN) |
 | libpsl | 0.23.3 | `dns/libpsl` | список публичных суффиксов: никаких cookies на целый публичный суффикс вроде `co.uk` |
-| список публичных суффиксов | 21.09.2026 | `dns/public_suffix_list` | встроен в libpsl |
+| список публичных суффиксов | 30.11.2026 | `dns/public_suffix_list` | встроен в libpsl |
 | libssh2 | 1.11.1 | `security/libssh2` | SCP и SFTP (`scp://`, `sftp://`), с OpenSSL самого curl, патчами своего порта и исправлениями безопасности 2025 и 2026 годов после 1.11.1 ([`freebsd/curl/libssh2-1.11.1.patch`](freebsd/curl/libssh2-1.11.1.patch)); без старых алгоритмов SSH: MAC на MD5, 3DES, RC4, Blowfish, CAST (сервер, у которого есть только они, недоступен; MD5 отпечатка ключа хоста остаётся) |
 
 Как он собирается и работает:
@@ -940,7 +940,7 @@ PHP 8.x; сборка 7.4 или 5.6 с отдельным OpenSSL 1.1 ведё�
 | имена резолвит c-ares (опция порта `CARES`, а не `THREADED_RESOLVER`) | зависший запрос к DNS не держит воркер (ниже) |
 | нет IMAP, POP3, SMTP | PHPMailer, Symfony Mailer, Roundcube и IMAP-библиотеки ходят к почтовым серверам своими сокетами |
 | нет WebSocket (`ws://`, `wss://`) | в PHP нет `curl_ws_send()` и `curl_ws_recv()`; в master php-src их тоже нет, только `CURLOPT_WS_OPTIONS` |
-| нет NTLM | слабый, в curl с 8.20 только по явному включению, curl собирается его удалить; нужен лишь старым серверам и прокси Microsoft |
+| нет NTLM | слабый, в curl с 8.20 только по явному включению, в 8.24.0 удалён из curl; нужен лишь старым серверам и прокси Microsoft |
 | нет headers API, экспорта TLS-сессий, `curl_easy_option_*`, текстового индикатора прогресса | PHP ничего из этого не вызывает; `CURLOPT_PROGRESSFUNCTION` и `CURLOPT_XFERINFOFUNCTION` работают |
 | нет DICT, Gopher, IPFS, MQTT, RTSP, Telnet, TFTP, LDAP, GSSAPI | редкие протоколы |
 | SCP и SFTP (libssh2) | в порте выключены; здесь включены для передачи файлов на другие серверы (aZ, 10.11.2026) |
