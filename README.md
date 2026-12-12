@@ -928,14 +928,14 @@ what FreeBSD needs ([`freebsd/curl.conf`](freebsd/curl.conf),
 
 | Library | Version | FreeBSD port | What curl uses it for |
 |---|---|---|---|
-| curl | 8.23.0 | `ftp/curl` | with the configure patch of that port |
+| curl | 8.24.0 | `ftp/curl` | with the configure patch of that port; 8.24.0, before the port (8.23.0), fixes nine vulnerabilities of libcurl that touch this build: CVE-2026-111480, 111481, 111482, 111878, 111950, 111952, 111954, 124333, 124334 |
 | c-ares | 1.34.9 | `dns/c-ares` | resolving names (below) |
 | nghttp2 | 1.71.0 | `www/libnghttp2` | HTTP/2 |
 | brotli | 1.2.1 | `archivers/brotli` | `br` responses (`CURLOPT_ENCODING`); 1.2.1 fixes CVE-2026-111497, an out-of-bounds write in the decoder |
-| zstd | 1.5.7 | `archivers/zstd` | `zstd` responses (`CURLOPT_ENCODING`) |
+| zstd | 1.6.0 | `archivers/zstd` | `zstd` responses (`CURLOPT_ENCODING`); 1.6.0, before the port, fixes CVE-2026-124851, uninitialized memory given out by the streaming decoder |
 | libidn2 | 2.3.8 | `dns/libidn2` | international domain names (IDN) |
 | libpsl | 0.23.3 | `dns/libpsl` | the public suffix list: no cookies for a whole public suffix, such as `co.uk` |
-| public suffix list | 21.09.2026 | `dns/public_suffix_list` | built into libpsl |
+| public suffix list | 30.11.2026 | `dns/public_suffix_list` | built into libpsl |
 | libssh2 | 1.11.1 | `security/libssh2` | SCP and SFTP (`scp://`, `sftp://`), with the OpenSSL of curl, the patches of its port and the security fixes of 2025 and 2026 after 1.11.1 ([`freebsd/curl/libssh2-1.11.1.patch`](freebsd/curl/libssh2-1.11.1.patch)); without the old algorithms of SSH: the MACs on MD5, 3DES, RC4, Blowfish, CAST (a server that offers only those is not reached; the MD5 of the host key fingerprint stays) |
 
 How it is built and used:
@@ -958,7 +958,7 @@ The options are those of the FreeBSD port, with these differences:
 | c-ares resolves names (the port's `CARES` option, not `THREADED_RESOLVER`) | a lookup that hangs does not hold the worker (below) |
 | no IMAP, POP3, SMTP | PHPMailer, Symfony Mailer, Roundcube and the IMAP libraries talk to mail servers over their own sockets |
 | no WebSocket (`ws://`, `wss://`) | PHP has no `curl_ws_send()` or `curl_ws_recv()`; php-src master has neither, only `CURLOPT_WS_OPTIONS` |
-| no NTLM | weak, opt-in in curl since 8.20 and to be removed by curl; only old Microsoft servers and proxies want it |
+| no NTLM | weak, opt-in in curl since 8.20 and removed from curl in 8.24.0; only old Microsoft servers and proxies want it |
 | no headers API, TLS session export, `curl_easy_option_*`, text progress meter | PHP calls none of them; `CURLOPT_PROGRESSFUNCTION` and `CURLOPT_XFERINFOFUNCTION` keep working |
 | no DICT, Gopher, IPFS, MQTT, RTSP, Telnet, TFTP, LDAP, GSSAPI | rarely used protocols |
 | SCP and SFTP (libssh2) | off in the port; on here for transfers to other servers (aZ, 10.11.2026) |
