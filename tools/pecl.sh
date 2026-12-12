@@ -53,7 +53,7 @@
 #                   distinfo is taken instead of fetching it
 # Exit status: 0 done, 1 a PECL extension asked for and not there (the reason is shown),
 # 2 usage or not a PHP source tree.
-# Copyright (c) aZsupport.com, https://azsupport.com (BSD-2-Clause)
+# Copyright (c) aZBSD.com, https://azbsd.com; aZsupport.com, https://azsupport.com (BSD-2-Clause)
 
 set -u
 me=pecl.sh

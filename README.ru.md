@@ -60,7 +60,7 @@
 | Проверки | ежедневная [проверка апстрима](#проверка-апстрима): встроенный код, порты FreeBSD и конец поддержки PHP |
 
 Не связано с PHP Group, Remi Collet и проектом FreeBSD.
-Предоставляется как есть, без гарантий, — [aZsupport.com](https://azsupport.com).
+Предоставляется как есть, без гарантий, — [aZBSD.com](https://azbsd.com) и [aZsupport.com](https://azsupport.com).
 
 ## Быстрый старт
 
@@ -299,7 +299,6 @@ Id сборки:
 | `build/Makefile.global` (`Makefile.global` в 5.6) | все | `make test` не останавливается, если загруженный `php.ini` пуст или в каталоге сканирования нет файлов `.ini` (BSD make выполняет рецепт через `sh -e`) |
 | `sapi/fpm/www.conf.in` | 7.4+ | поясняет, что адреса IPv4-mapped на FreeBSD по умолчанию выключены |
 | `TSRM/TSRM.c` | 8.1+ | без ассемблера TLS для Linux aarch64 на FreeBSD (на amd64 ни на что не влияет) |
-| `php.ini-production`, `php.ini-development` | 8.2+ | в обоих шаблонах `session.upload_progress.enabled = Off`, как в порту с 23.10.2026: временная мера против CVE-2026-115560 до следующего релиза PHP. `make install` шаблоны не ставит, так что `php.ini` на сервере остаются как есть, а без `php.ini` действует значение, вкомпилированное по умолчанию (On) |
 | `ext/pcre/php_pcre.h` | 8.4 | с `--with-external-pcre` системный `<pcre2.h>` подключается так же, как в порту; со встроенной PCRE ни на что не влияет |
 | `Zend/zend.h` | 5.6 | без `alloca()` в потокобезопасных (ZTS) сборках на FreeBSD; на сборки без ZTS не влияет |
 | `Zend/zend_compile.h`, `Zend/zend_execute.h`, `Zend/zend_list.[ch]` | 5.6 | макросы с арифметикой указателей превращены во встраиваемые функции (без неопределённого поведения, которое новый clang компилирует неверно) и 64-битные id списка ресурсов |
@@ -742,10 +741,10 @@ Pillow): bsddialog в терминале 80x25, шрифт Terminus и 16 цве
 `PHP_BUILD_PROVIDER` в окружении configure называет, кто собрал PHP: `php -i`
 показывает его в строке `Build Provider` (PHP 8.4 и новее — и в баннере `php -v`).
 PHP 8.1 и новее читают переменную сами; форк добавляет её в 5.6 и 7.4
-(`feature-3-build-provider.patch`), а во всех ветках адрес `https://` в ней — ссылка в
+(`feature-3-build-provider.patch`), а во всех ветках каждый адрес `https://` в ней — ссылка в
 HTML `phpinfo()` (`feature-3-build-provider-link.patch` с 8.1). Без переменной ничего не
 меняется. Пакеты [azsupport/ports](https://github.com/azsupport/ports) задают
-`aZsupport.com (https://azsupport.com)`.
+`aZBSD.com (https://azbsd.com), aZsupport.com (https://azsupport.com)`.
 
 ### Расширения PECL
 

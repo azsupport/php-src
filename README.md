@@ -60,7 +60,7 @@ small, curated set of FreeBSD ports patches and fixes for current FreeBSD.
 | Checks | a daily [upstream check](#upstream-check) of the bundled code, the FreeBSD ports and the end of PHP support |
 
 Not affiliated with the PHP Group, Remi Collet or the FreeBSD Project.
-Provided as is, without warranty, by [aZsupport.com](https://azsupport.com).
+Provided as is, without warranty, by [aZBSD.com](https://azbsd.com) and [aZsupport.com](https://azsupport.com).
 
 ## Quick start
 
@@ -300,7 +300,6 @@ Only patches that matter for a monolithic build on FreeBSD are applied:
 | `build/Makefile.global` (`Makefile.global` in 5.6) | all | `make test` does not stop when the loaded `php.ini` is empty or the scan directory has no `.ini` files (BSD make runs the recipe with `sh -e`) |
 | `sapi/fpm/www.conf.in` | 7.4+ | documents that IPv4-mapped addresses are disabled by default on FreeBSD |
 | `TSRM/TSRM.c` | 8.1+ | no Linux aarch64 TLS assembly on FreeBSD (no effect on amd64) |
-| `php.ini-production`, `php.ini-development` | 8.2+ | the two templates set `session.upload_progress.enabled = Off`, as the port does since 23.10.2026: a temporary mitigation of CVE-2026-115560 until the next PHP release. `make install` does not install the templates, so the `php.ini` files on a server stay as they are, and without a `php.ini` the compiled-in default (On) applies |
 | `ext/pcre/php_pcre.h` | 8.4 | with `--with-external-pcre`, the system `<pcre2.h>` is included as in the port; no effect with the bundled PCRE |
 | `Zend/zend.h` | 5.6 | no `alloca()` in thread-safe (ZTS) builds on FreeBSD; no effect on non-ZTS builds |
 | `Zend/zend_compile.h`, `Zend/zend_execute.h`, `Zend/zend_list.[ch]` | 5.6 | pointer-arithmetic macros turned into inline functions (avoids undefined behaviour that newer clang miscompiles) and 64-bit resource list ids |
@@ -752,11 +751,11 @@ longer needed.
 `PHP_BUILD_PROVIDER` in the environment of configure names who built PHP: `php -i`
 shows it in the row `Build Provider` (PHP 8.4 and later also in the `php -v`
 banner). PHP 8.1 and later read the variable themselves; this fork adds it to 5.6
-and 7.4 (`feature-3-build-provider.patch`), and in every branch an `https://`
+and 7.4 (`feature-3-build-provider.patch`), and in every branch each `https://`
 address in it is a link in the HTML of `phpinfo()` (`feature-3-build-provider-link.patch`
 from 8.1). Without the variable nothing changes. The packages of
 [azsupport/ports](https://github.com/azsupport/ports) set it to
-`aZsupport.com (https://azsupport.com)`.
+`aZBSD.com (https://azbsd.com), aZsupport.com (https://azsupport.com)`.
 
 ### PECL extensions
 

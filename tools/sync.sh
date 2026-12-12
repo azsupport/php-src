@@ -394,7 +394,7 @@ EOF
     cat <<EOF
 >
 > The upstream \`.github/\` CI configuration is removed so that php-src CI does not
-> run in this fork. Provided as is, without warranty, by [aZsupport.com](https://azsupport.com).
+> run in this fork. Provided as is, without warranty, by [aZBSD.com](https://azbsd.com) and [aZsupport.com](https://azsupport.com).
 EOF
     if [ -s "$bp_list" ]; then
         cat <<EOF
@@ -648,7 +648,7 @@ make_commits() {
 # The last line of the notes of a release: the copyright of aZsupport.com. GitHub draws
 # the notes of a release as a comment, where a line break of the text is a break on the
 # page: each paragraph of the notes is one line.
-notes_footer() { printf '\n© [aZsupport.com](https://azsupport.com)\n'; }
+notes_footer() { printf '\n© [aZBSD.com](https://azbsd.com), [aZsupport.com](https://azsupport.com)\n'; }
 
 # Release notes; $1 is the tarball file name. Needs php_ver, name, sha, new_tip.
 release_notes() {
