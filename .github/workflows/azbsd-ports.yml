@@ -1,0 +1,70 @@
+name: azbsd-ports.sh release
+
+# Publishes tools/azbsd-ports.sh with its version as the file of the release azbsd-ports
+# (https://github.com/azsupport/php-src/releases/download/azbsd-ports/azbsd-ports.sh): the
+# lines AZBSD_PORTS_REV (the revision: the number of commits that changed it, under
+# its earlier names too: git log --follow), AZBSD_PORTS_COMMIT (the last of them) and
+# AZBSD_PORTS_TIME (its time, in seconds since 1970) filled in, so that the top line of
+# every screen of the menu and "sh azbsd-ports.sh --version" show which version it is. tools/config-check.sh and
+# tools/pecl.sh (the PECL extensions of azsupport/ports for a build of PHP with them inside)
+# of the commit of the run go with it (azbsd-ports.sh fetches them from there). Runs when
+# one of the three changes on master; started by hand: Actions, "azbsd-ports.sh release",
+# "Run workflow".
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'tools/azbsd-ports.sh'
+      - 'tools/config-check.sh'
+      - 'tools/pecl.sh'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: azbsd-ports
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: [self-hosted, azfork]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: The copy with its version, and the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          f=tools/azbsd-ports.sh
+          rev="r$(git log --follow --format=%H -- "$f" | wc -l | tr -d ' ')"
+          commit="$(git log -1 --format=%h -- "$f")"
+          full="$(git log -1 --format=%H -- "$f")"
+          time="$(git log -1 --format=%ct -- "$f")"
+          date="$(TZ=UTC git log -1 --date=format-local:'%d.%m.%Y %H:%M UTC' --format=%cd -- "$f")"
+          mkdir -p out
+          sed -e "s|^AZBSD_PORTS_REV=\"\"\$|AZBSD_PORTS_REV=\"$rev\"|" \
+              -e "s|^AZBSD_PORTS_COMMIT=\"\"\$|AZBSD_PORTS_COMMIT=\"$commit\"|" \
+              -e "s|^AZBSD_PORTS_TIME=\"\"\$|AZBSD_PORTS_TIME=\"$time\"|" "$f" > out/azbsd-ports.sh
+          grep -qx "AZBSD_PORTS_REV=\"$rev\"" out/azbsd-ports.sh && grep -qx "AZBSD_PORTS_COMMIT=\"$commit\"" out/azbsd-ports.sh &&
+            grep -qx "AZBSD_PORTS_TIME=\"$time\"" out/azbsd-ports.sh || { echo "the version lines of $f were not filled in"; exit 1; }
+          sh -n out/azbsd-ports.sh
+          cp tools/config-check.sh out/config-check.sh
+          cp tools/pecl.sh out/pecl.sh
+          sh -n out/pecl.sh
+          (cd out && sha256sum azbsd-ports.sh config-check.sh pecl.sh > SHA256SUMS)
+          cd out && sh ./azbsd-ports.sh --version && cd ..
+          notes="azbsd-ports.sh $rev (commit $commit of $date): the copy with its version of tools/azbsd-ports.sh of https://github.com/azsupport/php-src (the packages of the repository azbsd, and PHP built as a package with the options chosen in dialogs), with tools/config-check.sh and tools/pecl.sh of commit ${GITHUB_SHA:0:9}. On a server: fetch https://github.com/$GITHUB_REPOSITORY/releases/download/azbsd-ports/azbsd-ports.sh, then sh azbsd-ports.sh. The commit: https://github.com/$GITHUB_REPOSITORY/commit/$full"
+          # the copyright of aZBSD.com and aZsupport.com, the last line of the notes (one paragraph a line: GitHub draws
+          # the notes of a release as a comment, a line break of the text is a break on the page)
+          notes="$(printf '%s\n\n%s' "$notes" '© [aZBSD.com](https://azbsd.com), [aZsupport.com](https://azsupport.com)')"
+          git tag -f azbsd-ports "$full"
+          git push -f origin refs/tags/azbsd-ports
+          if ! gh release view azbsd-ports --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release create azbsd-ports --repo "$GITHUB_REPOSITORY" --title "azbsd-ports.sh" --notes "$notes" --verify-tag --latest=false
+          fi
+          gh release edit azbsd-ports --repo "$GITHUB_REPOSITORY" --title "azbsd-ports.sh $rev" --notes "$notes" --latest=false
+          gh release upload azbsd-ports --repo "$GITHUB_REPOSITORY" --clobber out/azbsd-ports.sh out/config-check.sh out/pecl.sh out/SHA256SUMS
