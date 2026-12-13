@@ -1355,6 +1355,35 @@ function my_mysqli_test_stmt_response_field_len_premature(my_mysqli_fake_server_
 	$conn->read(65536);
 }
 
+function my_mysqli_test_greet_scramble_part2_over_read(my_mysqli_fake_server_conn $conn)
+{
+    $p = $conn->packet_generator->server_greetings();
+    // the packet ends 4 bytes into the second part of the scramble, which takes 12
+    $p->packet_length = "3a0000";
+    $p->mariadb_extended_server_capabilities_salt = "6c6b5546";
+    $p->mariadb_extended_server_capabilities_auth_plugin = "";
+
+    $conn->send($p->to_bytes(), "Malicious Server Greeting [second scramble part over-read]");
+    $conn->read();
+}
+
+function my_mysqli_test_query_response_row_bit_over_declared(my_mysqli_fake_server_conn $conn)
+{
+    $rh = $conn->packet_generator->server_query_execute_data_response('bitval');
+
+    // The column is declared as BIT(1): the client reserves room for the 3 digits of one byte
+    // after the row. The value of the row takes 8 bytes, 0x7fffffffffffffff: 19 digits.
+    $rh[2]->length = '01000000';
+    $rh[4]->row_field2 = '087fffffffffffffff';
+
+    $conn->send_server_greetings();
+    $conn->read();
+    $conn->send_server_ok();
+    $conn->read();
+    $conn->send($conn->packets_to_bytes($rh), "Malicious Query Response for data bitval field [BIT longer than declared]");
+    $conn->read(65536);
+}
+
 function run_fake_server($test_function, $port = 33305)
 {
     $address = '127.0.0.1';

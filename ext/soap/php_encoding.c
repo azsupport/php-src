@@ -292,7 +292,8 @@ static encodePtr find_encoder_by_type_name(sdlPtr sdl, const char *type)
 static zend_bool soap_check_zval_ref(zval *data, xmlNodePtr node TSRMLS_DC) {
 	xmlNodePtr *node_ptr;
 
-	if (SOAP_GLOBAL(ref_map)) {
+	/* not a map that holds decoded values, see soap_ref_map_holds_zvals() */
+	if (SOAP_GLOBAL(ref_map) && SOAP_GLOBAL(ref_map)->pDestructor != ZVAL_PTR_DTOR) {
 		if (Z_TYPE_P(data) == IS_OBJECT) {
 			data = (zval*)zend_objects_get_address(data TSRMLS_CC);
 		}
@@ -356,11 +357,38 @@ static zend_bool soap_check_zval_ref(zval *data, xmlNodePtr node TSRMLS_DC) {
 	return 0;
 }
 
+/* GHSA-85c2-q967-79q5 (CVE-2026-6722): a decoded value in ref_map holds a
+ * reference of its own, and the map then destroys its entries with
+ * ZVAL_PTR_DTOR. Encoding keeps xmlNodePtr entries in the same map without a
+ * destructor. The two must never share one map: every call starts with
+ * encode_reset_ns() and ends with encode_finish(), but a call that fails with a
+ * SoapFault skips encode_finish() and leaves its map behind, and a call made
+ * from user code that runs while another one is encoded or decoded (a typemap
+ * callback, __get() or __set() of a class of the class map) comes back to the
+ * outer call with the map of the inner one. So a map is used for decoded values
+ * only when it holds such values already or is empty, and never for nodes once
+ * it holds values: a node destroyed as a zval, or a zval read as a node,
+ * corrupts memory. */
+static int soap_ref_map_holds_zvals(TSRMLS_D)
+{
+	HashTable *ht = SOAP_GLOBAL(ref_map);
+
+	if (ht->pDestructor == ZVAL_PTR_DTOR) {
+		return 1;
+	}
+	if (zend_hash_num_elements(ht) == 0) {
+		ht->pDestructor = ZVAL_PTR_DTOR;
+		return 1;
+	}
+	return 0;
+}
+
 static zval* soap_find_xml_ref(xmlNodePtr node TSRMLS_DC)
 {
 	zval **data_ptr;
 
 	if (SOAP_GLOBAL(ref_map) && 
+	    SOAP_GLOBAL(ref_map)->pDestructor == ZVAL_PTR_DTOR &&
 	    zend_hash_index_find(SOAP_GLOBAL(ref_map), (ulong)node, (void**)&data_ptr) == SUCCESS) {
 		Z_SET_ISREF_PP(data_ptr);
 		Z_ADDREF_PP(data_ptr);
@@ -373,7 +401,7 @@ static zend_bool soap_check_xml_ref(zval **data, xmlNodePtr node TSRMLS_DC)
 {
 	zval **data_ptr;
 
-	if (SOAP_GLOBAL(ref_map)) {
+	if (SOAP_GLOBAL(ref_map) && soap_ref_map_holds_zvals(TSRMLS_C)) {
 		if (zend_hash_index_find(SOAP_GLOBAL(ref_map), (ulong)node, (void**)&data_ptr) == SUCCESS) {
 			if (*data != *data_ptr) {
 				zval_ptr_dtor(data);
@@ -384,10 +412,9 @@ static zend_bool soap_check_xml_ref(zval **data, xmlNodePtr node TSRMLS_DC)
 			}
 		} else {
 			/* Hold a reference, the value may be released (e.g. a duplicate Apache Map key)
-			   while it is still reachable through href. Only decoding stores zvals in the
-			   map, encoding stores xmlNodePtr, so the destructor is set here. */
+			   while it is still reachable through href. The map destroys its entries with
+			   ZVAL_PTR_DTOR: soap_ref_map_holds_zvals() above has seen to it. */
 			Z_ADDREF_PP(data);
-			SOAP_GLOBAL(ref_map)->pDestructor = ZVAL_PTR_DTOR;
 			zend_hash_index_update(SOAP_GLOBAL(ref_map), (ulong)node, (void**)data, sizeof(zval*), NULL);
 		}
 	}
@@ -645,8 +672,12 @@ xmlNodePtr to_xml_user(encodeTypePtr type, zval *data, int style, xmlNodePtr par
 		}
 		if (Z_TYPE_P(return_value) == IS_STRING) {		
 			xmlDocPtr doc = soap_xmlParseMemory(Z_STRVAL_P(return_value), Z_STRLEN_P(return_value));
-			if (doc && doc->children) {				
-				ret = xmlDocCopyNode(doc->children, parent->doc, 1);
+			if (doc) {
+				/* Skip a DOCTYPE or processing instruction before the root. */
+				xmlNodePtr root = xmlDocGetRootElement(doc);
+				if (root) {
+					ret = xmlDocCopyNode(root, parent->doc, 1);
+				}
 			}
 			xmlFreeDoc(doc);
 		}
