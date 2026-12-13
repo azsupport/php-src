@@ -141,8 +141,12 @@ if [ -z "$ports" ]; then
     }
 fi
 pcommit="$(git -C "$ports" rev-parse HEAD 2>/dev/null || echo '?')"
-deps="$ports/azsupport/azsupport/files/deps.conf"
-cdeps="$ports/azsupport/azsupport/files/curl-deps.conf"
+# the port of the libraries: azsupport/azsupport, azbsd/azbsd in the ports since 13.12.2026
+# (the rows of the libraries keep their key azsupport:<name>, that of the table)
+lib_port=azsupport/azsupport
+[ -f "$ports/$lib_port/files/deps.conf" ] || lib_port=azbsd/azbsd
+deps="$ports/$lib_port/files/deps.conf"
+cdeps="$ports/$lib_port/files/curl-deps.conf"
 
 # the list: origin TAB what is given to the map (the origin; for a library the port
 # of deps.conf, or of curl-deps.conf for one of the bundled curl)

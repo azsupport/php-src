@@ -230,7 +230,8 @@ def conf(name):
 def pecl_ports():
     """The PECL extensions of azsupport/ports (PORTS_DIR): the main port of an extension for a
     version of PHP, <category>/phpXY-<name> with Makefile.pecl (its first lines name=value:
-    AZSUPPORT_PECL_NAME, DISTVERSION, GH_ACCOUNT, GH_PROJECT, GH_TAGNAME), as rows
+    AZSUPPORT_PECL_NAME, AZBSD_PECL_NAME in the ports since 13.12.2026, DISTVERSION,
+    GH_ACCOUNT, GH_PROJECT, GH_TAGNAME), as rows
     (X.Y, name, version, url, tag or commit, origin). None there (a checkout of the ports
     before the PECL ports): no rows, and the checks leave their issues as they are."""
     rows = []
@@ -241,6 +242,8 @@ def pecl_ports():
                 m = re.match(r"^([A-Z_]+)=\s*(\S+)\s*$", line)
                 if m and m.group(1) not in vals:
                     vals[m.group(1)] = m.group(2)
+        if "AZSUPPORT_PECL_NAME" not in vals and "AZBSD_PECL_NAME" in vals:
+            vals["AZSUPPORT_PECL_NAME"] = vals["AZBSD_PECL_NAME"]
         d = os.path.dirname(mk)
         origin = os.path.relpath(d, PORTS_DIR)
         m = re.match(r"^php(\d)(\d)-", os.path.basename(d))
@@ -392,6 +395,8 @@ PORTS_CONF = {
     "ffmpeg.conf": "multimedia/ffmpeg/files/ffmpeg.conf",
     "imagemagick.conf": "graphics/ImageMagick7/files/imagemagick.conf",
 }
+# deps.conf of a checkout of the ports since 13.12.2026 (the port azbsd/azbsd)
+PORTS_CONF_AZBSD = "azbsd/azbsd/files/deps.conf"
 # the checkout of azsupport/ports (main() sets it from --ports)
 PORTS_DIR = os.path.join(ROOT, "ports")
 # where the reviewed revision of the ports of a bundle is kept
@@ -1045,7 +1050,7 @@ def ours(what):
         return "the PECL ports of azsupport/ports (`<category>/phpXY-<name>`)"
     if what.startswith("freebsd/"):
         return "`%s` of this fork" % what
-    if what.startswith("azsupport/azsupport:"):
+    if what.startswith(("azsupport/azsupport:", "azbsd/azbsd:")):
         return "the library %s of azsupport (`azsupport/azsupport` of azsupport/ports)" % what.split(":", 1)[1]
     return "`%s` of azsupport/ports" % what
 
@@ -2652,7 +2657,8 @@ def make_version(read, port, depth=0):
     var = {}
     for m in re.finditer(r"^([A-Z][A-Z0-9_]*)[ \t]*[?:]?=[ \t]*([^#\n]*?)[ \t]*(?:#.*)?$", text, re.M):
         var.setdefault(m.group(1), m.group(2))
-    v = var.get("AZSUPPORT_UPSTREAM_VERSION") or var.get("DISTVERSION") or var.get("PORTVERSION")
+    v = (var.get("AZSUPPORT_UPSTREAM_VERSION") or var.get("AZBSD_UPSTREAM_VERSION") or var.get("DISTVERSION")
+         or var.get("PORTVERSION"))
     if not v:
         m = re.search(r"^MASTERDIR[ \t]*[?:]?=[ \t]*\$\{\.CURDIR\}/\.\./(\.\./)?([\w.+-]+(?:/[\w.+-]+)?)/?[ \t]*$",
                       text, re.M)
@@ -3071,6 +3077,9 @@ def main():
                     help="a checkout of azsupport/ports, for the conf files of the bundles (default: ports/ here)")
     args = ap.parse_args()
     PORTS_DIR = os.path.abspath(args.ports)
+    # a checkout of the ports since 13.12.2026 (azbsd/azbsd, not azsupport/azsupport)
+    if not os.path.exists(conf_file("deps.conf")) and os.path.exists(os.path.join(PORTS_DIR, PORTS_CONF_AZBSD)):
+        PORTS_CONF["deps.conf"] = PORTS_CONF_AZBSD
     if not all(os.path.exists(conf_file(c)) for c in PORTS_CONF):
         warn("no conf files of the bundles in %s (a checkout of azsupport/ports): azsupport, FFmpeg and ImageMagick "
              "are not checked this time" % PORTS_DIR)

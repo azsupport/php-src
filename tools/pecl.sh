@@ -7,7 +7,8 @@
 # inside it (tools/azsupport-ports.sh, the config.installed.sh of tools/config-check.sh, a
 # ./configure by hand) takes them from the same place as the packages: the port of the
 # extension for the version of PHP, <category>/phpXY-<name>, its Makefile.pecl
-# (AZSUPPORT_PECL_NAME, DISTVERSION, GH_ACCOUNT, GH_PROJECT, GH_TAGNAME: the archive
+# (AZSUPPORT_PECL_NAME, AZBSD_PECL_NAME since 13.12.2026; DISTVERSION, GH_ACCOUNT,
+# GH_PROJECT, GH_TAGNAME: the archive
 # https://codeload.github.com/<account>/<project>/tar.gz/<tag>), its distinfo (the SHA-256
 # and the size of that archive) and its files/patch-* (the patches of the extension, for
 # every build of it; files/extra-patch-* are of the port alone). The archive is checked,
@@ -141,10 +142,19 @@ ports_tree() {   # the tree of azsupport/ports to read: PECL_PORTS, else its arc
     echo "$d"
 }
 
+# pecl_name <Makefile.pecl>: the name of its extension, AZBSD_PECL_NAME (the ports since
+# 13.12.2026), else AZSUPPORT_PECL_NAME (the ports before, as a PECL_PORTS_REF of before
+# names them)
+pecl_name() {
+    _pn="$(mkval "$1" AZBSD_PECL_NAME)"
+    [ -n "$_pn" ] || _pn="$(mkval "$1" AZSUPPORT_PECL_NAME)"
+    echo "$_pn"
+}
+
 port_of() {   # tree xy name: the directory of the port with the Makefile.pecl of the extension
     for mk in "$1"/*/php"$2"-*/Makefile.pecl; do
         [ -f "$mk" ] || continue
-        [ "$(mkval "$mk" AZSUPPORT_PECL_NAME)" = "$3" ] && { dirname "$mk"; return 0; }
+        [ "$(pecl_name "$mk")" = "$3" ] && { dirname "$mk"; return 0; }
     done
     return 1
 }
@@ -155,7 +165,7 @@ port_facts() {
     file="$(sed -n 's/^SHA256 (\(.*\)) = .*/\1/p' "$1/distinfo" | head -n 1)"
     sum="$(sed -n 's/^SHA256 (.*) = \(.*\)/\1/p' "$1/distinfo" | head -n 1)"
     size="$(sed -n 's/^SIZE (.*) = \(.*\)/\1/p' "$1/distinfo" | head -n 1)"
-    echo "$(mkval "$mk" AZSUPPORT_PECL_NAME) $(mkval "$mk" DISTVERSION) $(mkval "$mk" GH_ACCOUNT) $(mkval "$mk" GH_PROJECT) $(mkval "$mk" GH_TAGNAME) $file $sum $size"
+    echo "$(pecl_name "$mk") $(mkval "$mk" DISTVERSION) $(mkval "$mk" GH_ACCOUNT) $(mkval "$mk" GH_PROJECT) $(mkval "$mk" GH_TAGNAME) $file $sum $size"
 }
 
 # fetch_names <name>...: those without an ext/<name> into ext/, from the ports
@@ -164,7 +174,9 @@ fetch_names() {
     todo=""
     for n in "$@"; do
         if [ -f "ext/$n/config.m4" ] || [ -f "ext/$n/config0.m4" ] || [ -f "ext/$n/config9.m4" ]; then
+            # the mark of pecl.sh in ext/<name>: .azsupport-pecl, .azbsd-pecl since 13.12.2026
             if [ -f "ext/$n/.azsupport-pecl" ]; then say "$n: ext/$n is there already ($(cat "ext/$n/.azsupport-pecl"))"
+            elif [ -f "ext/$n/.azbsd-pecl" ]; then say "$n: ext/$n is there already ($(cat "ext/$n/.azbsd-pecl"))"
             else say "$n: ext/$n is part of PHP $xy itself"; fi
         else
             todo="$todo $n"
