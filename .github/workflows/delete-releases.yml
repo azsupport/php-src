@@ -1,7 +1,7 @@
 name: delete releases
 # Delete releases of builds with their tags: a session of Claude may not delete
 # releases. Only the tags of builds (azsupport-fbsd*, ffmpeg-fbsd*, imagemagick-fbsd*,
-# phpdeps-fbsd*); never freebsd-* (the tarballs of the branches) or azsupport-ports.
+# phpdeps-fbsd*); never freebsd-* (the tarballs of the branches) or azbsd-ports.
 # Started by hand: Actions, "delete releases", "Run workflow", or gh api.
 on:
   workflow_dispatch:
