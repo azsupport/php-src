@@ -329,6 +329,11 @@ static void php_load_zend_extension_cb(void *arg)
 	(void) length;
 #endif
 
+#ifdef PHP_NO_EXTENSION_LOADING
+	php_error(E_CORE_WARNING, "Cannot load Zend extension %s: this PHP loads no extensions at run time (--disable-extension-loading)", filename);
+	return;
+#endif
+
 	if (IS_ABSOLUTE_PATH(filename, length)) {
 		zend_load_extension(filename);
 	} else {
