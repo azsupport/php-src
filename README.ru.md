@@ -14,14 +14,14 @@
 - [Сборка на FreeBSD из тарбола релиза](#сборка-на-freebsd-из-тарбола-релиза)
   (файл модуля Apache, `LoadModule`)
   - [PHP 8.6](#php-86), [8.5](#php-85), [8.4](#php-84), [8.3](#php-83), [8.2](#php-82), [8.1](#php-81), [7.4](#php-74), [5.6](#php-56)
-  - [azsupport-ports.sh: пакеты и что войдёт в PHP](#azsupport-portssh-пакеты-и-что-войдёт-в-php)
+  - [azbsd-ports.sh: пакеты и что войдёт в PHP](#azbsd-portssh-пакеты-и-что-войдёт-в-php)
   - [Встроенный OPcache и запрет загрузки расширений](#встроенный-opcache-и-запрет-загрузки-расширений)
   - [Кто собрал PHP](#кто-собрал-php)
   - [Расширения PECL](#расширения-pecl)
   - [OpenSSL](#openssl)
   - [Встроенный curl](#встроенный-curl)
   - [Встроенная PCRE](#встроенная-pcre)
-- [Пакеты: репозиторий azsupport](#пакеты-репозиторий-azsupport)
+- [Пакеты: репозиторий azbsd](#пакеты-репозиторий-azbsd)
 - [FFmpeg для видеосайтов](#ffmpeg-для-видеосайтов)
 - [ImageMagick 6 и 7 для видеосайтов](#imagemagick-6-и-7-для-видеосайтов)
 - [Как приходят обновления](#как-приходят-обновления)
@@ -38,7 +38,7 @@
 на 03.12.2026 — PHP 8.2–8.6), а сайты на них работают, и на современной FreeBSD старый PHP даже не собирается: его
 ломают GCC 14 и новее, clang 16 и новее, OpenSSL 3, libxml2 2.12 и bison 3. Этот форк держит каждую из этих версий
 собираемой на FreeBSD 15 и закрытой от известных сегодня уязвимостей и выпускает её тарболами релизов и пакетами
-репозитория azsupport.
+репозитория azbsd.
 
 ## Что это
 
@@ -53,10 +53,10 @@
 | Исправления безопасности | для каждой версии PHP, которая ещё работает на сервере, — в тот же день и без ожидания портов: официальные релизы php-src для 8.2–8.6, бэкпорты Remi Collet для 5.6, 7.4 и 8.1, у которых закончилась поддержка, и наши переносы для 5.6 |
 | Тарболы релизов | каждое обновление, с уже сгенерированными `configure` и парсерами bison/re2c: на сервере нужны только компилятор C и `make` — как с тарболами с php.net (с [расширениями PECL](#расширения-pecl) внутри PHP — ещё autoconf) |
 | Один PHP, в который встроено всё | расширения, [расширения PECL](#расширения-pecl) (из azsupport/ports), [curl](#встроенный-curl) с его библиотеками, [PCRE](#встроенная-pcre), а при желании и [OPcache](#встроенный-opcache-и-запрет-загрузки-расширений), без загрузки расширений во время работы |
-| Несколько версий рядом | PHP 5.6, 7.4, 8.1, 8.2, 8.3, 8.4, 8.5 и 8.6: пакетами репозитория azsupport (ядро `phpXY` и по пакету на модуль или `phpXY-static`, собранный на сервере) все в `/usr/local`, с версией в именах (`bin/php84`, `sbin/php-fpm84` со своим rc.d-скриптом `php_fpm84`, `etc/php84`), или каждая в своём `/usr/local/phpXY`; у каждой свой файл модуля Apache (`libphp86.so`, …, `libphp56.so`) |
+| Несколько версий рядом | PHP 5.6, 7.4, 8.1, 8.2, 8.3, 8.4, 8.5 и 8.6: пакетами репозитория azbsd (ядро `phpXY` и по пакету на модуль или `phpXY-static`, собранный на сервере) все в `/usr/local`, с версией в именах (`bin/php84`, `sbin/php-fpm84` со своим rc.d-скриптом `php_fpm84`, `etc/php84`), или каждая в своём `/usr/local/phpXY`; у каждой свой файл модуля Apache (`libphp86.so`, …, `libphp56.so`) |
 | Скорость | пакеты [azsupport/ports](https://github.com/azsupport/ports) собирают PHP на GCC 16: с ним Zend VM держит свои регистры в глобальных регистровых переменных (у clang их нет): `Zend/bench.php` и `micro_bench.php` на 33–44% быстрее, чем с clang 19 базовой системы, у 7.4 и на 36–38% у 8.3 без OPcache (5–15% с его JIT), и через `libphp.so` mod_php — столько же (по замерам бенчмарка сборок, он хранится приватно) |
-| Скрипты | [`config-check.sh`](tools/config-check.sh) записывает опции configure того PHP, что стоит на сервере; [`azsupport-ports.sh`](tools/azsupport-ports.sh) ставит пакеты azsupport или выбирает, что войдёт в PHP, диалогами — как `make config` портов, — и собирает его пакет |
-| Пакеты | репозиторий pkg [azsupport](#пакеты-репозиторий-azsupport) для FreeBSD 15, собранный из портов FreeBSD в [azsupport/ports](https://github.com/azsupport/ports), <!--n:packages-->780 пакетов<!--/n--> для x86-64-v3 и x86-64-v2: PHP этого форка так, как он в портах (ядро `phpXY`, модуль Apache `apache24-phpXY` и по пакету на модуль), nginx, `curl`, `ffmpeg`, `ImageMagick6`, `ImageMagick7`, OpenSearch и остальное (их библиотеки — пакет `azsupport`) |
+| Скрипты | [`config-check.sh`](tools/config-check.sh) записывает опции configure того PHP, что стоит на сервере; [`azbsd-ports.sh`](tools/azbsd-ports.sh) ставит пакеты azbsd или выбирает, что войдёт в PHP, диалогами — как `make config` портов, — и собирает его пакет |
+| Пакеты | репозиторий pkg [azbsd](#пакеты-репозиторий-azbsd) для FreeBSD 15, собранный из портов FreeBSD в [azsupport/ports](https://github.com/azsupport/ports), <!--n:packages-->780 пакетов<!--/n--> для x86-64-v3 и x86-64-v2: PHP этого форка так, как он в портах (ядро `phpXY`, модуль Apache `apache24-phpXY` и по пакету на модуль), nginx, `curl`, `ffmpeg`, `ImageMagick6`, `ImageMagick7`, OpenSearch и остальное (их библиотеки — пакет `azbsd`) |
 | Проверки | ежедневная [проверка апстрима](#проверка-апстрима): встроенный код, порты FreeBSD и конец поддержки PHP |
 
 Не связано с PHP Group, Remi Collet и проектом FreeBSD.
@@ -67,9 +67,9 @@
 Пакеты — от root на сервере с FreeBSD 15 (amd64):
 
 ```sh
-fetch https://github.com/azsupport/php-src/releases/download/azsupport-ports/azsupport-ports.sh
-sh azsupport-ports.sh --repo
-pkg install -r azsupport php84 php84-fpm php84-opcache php84-mbstring
+fetch https://github.com/azsupport/php-src/releases/download/azbsd-ports/azbsd-ports.sh
+sh azbsd-ports.sh --repo
+pkg install -r azbsd php84 php84-fpm php84-opcache php84-mbstring
 ```
 
 PHP, собранный на сервере из тарбола релиза: [Сборка на FreeBSD из тарбола релиза](#сборка-на-freebsd-из-тарбола-релиза).
@@ -335,9 +335,9 @@ Id сборки:
 `/usr/local/phpXY`: скачивает и проверяет новейший тарбол, распаковывает его в `/root`,
 пишет `config.installed.sh` скриптом [`tools/config-check.sh`](tools/config-check.sh),
 затем конфигурирует, собирает и ставит. Пакеты ставятся вместо этого в `/usr/local`,
-как пакеты портов: готовые — из [репозитория azsupport](#пакеты-репозиторий-azsupport) (ядро
+как пакеты портов: готовые — из [репозитория azbsd](#пакеты-репозиторий-azbsd) (ядро
 `phpXY` и по пакету на модуль), или `phpXY-static`, собранный с опциями установленного
-PHP скриптом [`azsupport-ports.sh`](#azsupport-portssh-пакеты-и-что-войдёт-в-php).
+PHP скриптом [`azbsd-ports.sh`](#azbsd-portssh-пакеты-и-что-войдёт-в-php).
 
 - Расширений PECL (redis, memcached, igbinary, imagick, swoole, …) в тарболе нет: если
   они встроены в установленный PHP или вы добавляете их опции
@@ -516,7 +516,7 @@ make install
 [Встроенная PCRE](#встроенная-pcre)); FreeType находится через `pkg-config` (в пакете
 `freetype2` больше нет `freetype-config`).
 
-Для 5.6 `config-check.sh` и `azsupport-ports.sh` добавляют ещё `--enable-zend-signals`
+Для 5.6 `config-check.sh` и `azbsd-ports.sh` добавляют ещё `--enable-zend-signals`
 (с PHP 7.1 включено по умолчанию, в 5.6 было выключено): сигнал, например таймаут
 `max_execution_time`, тогда ждёт, пока менеджер памяти выйдет из критического участка,
 а не врывается в него с фатальной ошибкой. Тесты PHP 5.6 дают с ней тот же результат,
@@ -532,7 +532,7 @@ make install
 | Старый `config.nice` | сравнивается с этими опциями. Скрипт находит его сам: `/root/php-<установленная версия>/config.nice` или новейший `/root/php-<установленная версия>-fbsd-*/config.nice` от прошлой сборки этого форка; другой можно указать вторым аргументом (`sh config-check.sh /usr/local/php74 /root/php-7.4.33/config.nice`) |
 | Кавычки PHP 5.6 | 5.6 записывает опции с пробелами в сломанных кавычках (`'CFLAGS=-O3 '-pipe' ...''`): скрипт читает их так, как прочитал бы shell, — одной опцией |
 | Бинарник не запускается | опции берутся из `php-config --configure-options`, а он печатает их совсем без кавычек, так что `CFLAGS=-O3 -pipe ...` распадается на отдельные слова: скрипт возвращает слова после `ИМЯ=значение` в его значение |
-| PHP из пакетов | `lang/phpXY`, `phpXY-*`, модуль Apache (`mod_phpXY` FreeBSD, `apache24-phpXY` azsupport): `sh config-check.sh --pkg` (или `--pkg php74`, если пакетами стоит несколько версий PHP) пишет `config.installed.sh` для сборки в раскладке пакетов `azsupport-ports.sh` (`/usr/local`, `bin/php74`, `etc/php74`): по опции на каждый установленный пакет расширения плюс опции порта `phpXY`, `CFLAGS` и `CPUTYPE` из `/etc/make.conf`. Он перечисляет то, что не переносит (пакеты PECL, утилиты), и печатает строку `pkg set -A 0`, которая сохранит библиотеки, когда пакеты потом удалят |
+| PHP из пакетов | `lang/phpXY`, `phpXY-*`, модуль Apache (`mod_phpXY` FreeBSD, `apache24-phpXY` azbsd): `sh config-check.sh --pkg` (или `--pkg php74`, если пакетами стоит несколько версий PHP) пишет `config.installed.sh` для сборки в раскладке пакетов `azbsd-ports.sh` (`/usr/local`, `bin/php74`, `etc/php74`): по опции на каждый установленный пакет расширения плюс опции порта `phpXY`, `CFLAGS` и `CPUTYPE` из `/etc/make.conf`. Он перечисляет то, что не переносит (пакеты PECL, утилиты), и печатает строку `pkg set -A 0`, которая сохранит библиотеки, когда пакеты потом удалят |
 | Пакеты расширений PECL | сохраняют то, с чем были собраны, — как показывает `php --ri` PHP из пакетов: lz4 и zstd для redis (в `databases/php-redis` включены по умолчанию), SASL, сериализатор JSON и `MemcachedServer` для memcached (умолчания порта `databases/pecl-memcached`), igbinary, хуки swoole |
 | Стоит модуль Apache (`mod_phpXY`, `apache24-phpXY`) | одна сборка делает только один модуль SAPI (`./configure`: «You can build only one SAPI module»), а порты собирают модуль Apache (`www/mod_phpXY`) и embed-библиотеку (опция `EMBED` у `phpXY`, `libphp7.so` в `/usr/local/lib`) отдельно: скрипт оставляет модуль Apache, опускает `--enable-embed` и говорит, линкуется ли с embed-библиотекой какой-нибудь пакет (`pkg shlib -R libphp7.so`) |
 
@@ -546,7 +546,7 @@ LIBS='-lpthread'
 
 | Переменная или опция | Правило |
 |---|---|
-| `LDFLAGS` | нет: clang не нужен `-fstack-protector` при линковке; статические библиотеки `/usr/local/azsupport/static` (`azsupport`) добавляют свои |
+| `LDFLAGS` | нет: clang не нужен `-fstack-protector` при линковке; статические библиотеки `/usr/local/azbsd/static` (`azbsd`) добавляют свои |
 | `-std=c++17` | в `CXXFLAGS` только для intl в PHP 7.4 и новее, когда `c++` по умолчанию берёт более старый стандарт: clang 16 и новее (FreeBSD 13.3 и новее) и так берёт C++17, а PHP 8.1 и новее сам выбирает его для ICU 74 и новее |
 | `-march` | всегда из `/etc/make.conf` сервера, на котором работает скрипт (`CPUTYPE` или `-march=` в его `CFLAGS`; без них — никакого): `-march` из `config.nice`, скопированного с сервера с другим процессором, не переносится. Если процессору не хватает того, что нужно этому `-march` (`x86-64-v4` нужен AVX-512, `x86-64-v3` — AVX2), скрипт предупреждает: PHP с ним остановился бы там с `Illegal instruction` |
 | `--build` | называет нашу сборку и систему, на которой она собрана, по образцу портов `amd64-portbld-freebsd15.1`: `amd64-srcbld-freebsd15.1`; `build_alias` убирается |
@@ -556,22 +556,22 @@ LIBS='-lpthread'
 Собрать прямо из ветки тоже можно, но тогда нужны autoconf, bison и re2c (сначала
 `./buildconf --force`).
 
-### azsupport-ports.sh: пакеты и что войдёт в PHP
+### azbsd-ports.sh: пакеты и что войдёт в PHP
 
-[`tools/azsupport-ports.sh`](tools/azsupport-ports.sh) самостоятелен: скачанный на сервер сам по себе,
+[`tools/azbsd-ports.sh`](tools/azbsd-ports.sh) самостоятелен: скачанный на сервер сам по себе,
 он берёт исходники PHP из релиза `freebsd-<версия>-latest` этого форка (с проверкой
-SHA-256), а пакеты — из [репозитория azsupport](#пакеты-репозиторий-azsupport):
+SHA-256), а пакеты — из [репозитория azbsd](#пакеты-репозиторий-azbsd):
 
 ```sh
-fetch https://github.com/azsupport/php-src/releases/download/azsupport-ports/azsupport-ports.sh
-sh azsupport-ports.sh
+fetch https://github.com/azsupport/php-src/releases/download/azbsd-ports/azbsd-ports.sh
+sh azbsd-ports.sh
 ```
 
-Эта копия (релиз `azsupport-ports`, его делает [`azsupport-ports.yml`](.github/workflows/azsupport-ports.yml) при
+Эта копия (релиз `azbsd-ports`, его делает [`azbsd-ports.yml`](.github/workflows/azbsd-ports.yml) при
 каждом изменении скрипта) показывает свою версию в верхней строке каждого экрана и по
-`sh azsupport-ports.sh --version`: ревизию (число коммитов, которые его меняли), последний из этих
+`sh azbsd-ports.sh --version`: ревизию (число коммитов, которые его меняли), последний из этих
 коммитов и его дату, например `r58 163d3c28d 04.11.2026 22:30`. Запущенный так (без
-версии и не в дереве исходников PHP), он показывает пакеты azsupport
+версии и не в дереве исходников PHP), он показывает пакеты azbsd
 галочками: каждый — готовый из репозитория (кнопка **Options** показывает, с чем он
 собран: его описание, для PHP — опции configure и `CFLAGS` сборки, его режим `pkg` или
 `static`, пакеты, от которых он зависит) или, для статического PHP, собранный здесь с
@@ -585,7 +585,7 @@ sh azsupport-ports.sh
 без сжатия, `phpXY-redis-lz4`, `phpXY-redis-zstd`, `phpXY-redis-lz4-zstd`), `php56-gd`
 вместе с `php56-gd-t1lib` и модули на mysqlnd (mysqlnd, mysqli,
 pdo_mysql, mysql, swoole, openswoole) частью с `-openssl`, частью без. По OK готовые
-ставятся через `pkg install -r azsupport` (`yt-dlp` — через `pkg install yt-dlp`: его пакеты
+ставятся через `pkg install -r azbsd` (`yt-dlp` — через `pkg install yt-dlp`: его пакеты
 Python — из FreeBSD), пакет `phpXY-static` каждого PHP, который надо
 собрать, собирается с его выбором и предлагается к установке; для PHP, отмеченного без
 Options, сначала идёт меню его версии.
@@ -593,10 +593,10 @@ Options, сначала идёт меню его версии.
 Список пакетов (отмечены ffmpeg, ImageMagick 7 и готовый php74) и Options на php74: с чем
 он собран.
 
-<p><img src="docs/images/menu-packages.png" alt="Пакеты azsupport" width="800"></p>
+<p><img src="docs/images/menu-packages.png" alt="Пакеты azbsd" width="800"></p>
 <p><img src="docs/images/menu-packages-options.png" alt="С чем собран готовый php74" width="800"></p>
 
-Меню версии (`sh azsupport-ports.sh 8.4` или `sh azsupport-ports.sh` внутри дерева исходников) — это
+Меню версии (`sh azbsd-ports.sh 8.4` или `sh azbsd-ports.sh` внутри дерева исходников) — это
 `make config` портов для этого форка: диалоги (bsddialog на FreeBSD 14 и новее, dialog
 на 13) с описаниями из портов. В отличие от портов, всё встраивается в один PHP.
 
@@ -604,7 +604,7 @@ Options, сначала идёт меню его версии.
 |---|---|
 | Опции сборки | опции `lang/phpXY` и `www/mod_phpXY`: SAPI, ZTS, отладка, IPv6, JIT OPcache, системная PCRE |
 | Расширения | расширения `phpXY-extensions` плюс расширения PECL azsupport/ports (выбранные качает `tools/pecl.sh`; тогда нужен autoconf) |
-| Опции отдельных расширений | какой libcurl, legacy-провайдер OpenSSL, драйверы PDO, обработчики DBA, сессии, сериализаторы и сжатие redis и memcached, Argon2 из libargon2 или из OpenSSL 3.2 в 8.4, … (у GD их нет: во всех версиях он берёт libgd пакета libgd с её форматами, с azsupport — её статическую; текст FreeType всегда) |
+| Опции отдельных расширений | какой libcurl, legacy-провайдер OpenSSL, драйверы PDO, обработчики DBA, сессии, сериализаторы и сжатие redis и memcached, Argon2 из libargon2 или из OpenSSL 3.2 в 8.4, … (у GD их нет: во всех версиях он берёт libgd пакета libgd с её форматами, с azbsd — её статическую; текст FreeType всегда) |
 
 Расширение со своим экраном (curl, PDO, redis, …) отмечено в списке стрелкой
 `--->`. Его экран идёт после списка, если расширение включено, а кнопка **Options**
@@ -622,14 +622,14 @@ C каждой ветки:
 | То, что не может быть вместе, не пропускается | модуль Apache и embed-библиотека, imagick и gmagick, swoole и openswoole, ZTS и Argon2 из OpenSSL |
 
 **BUILD** в главном меню собирает PHP с выбранным, делает из него пакет `phpXY-static` и
-предлагает его поставить (`pkg add`). Ему нужны пакеты azsupport, с которыми линкуется
-выбранное (`azsupport`, в нём и curl для PHP; `ImageMagick7` для imagick), — их он ставит
+предлагает его поставить (`pkg add`). Ему нужны пакеты azbsd, с которыми линкуется
+выбранное (`azbsd`, в нём и curl для PHP; `ImageMagick7` для imagick), — их он ставит
 сначала; вне дерева исходников он скачивает тарбол версии. Вручную, внутри дерева
 исходников после `config-check.sh`, собирайте скриптом, который пишет меню, вместо
 `config.installed.sh`:
 
 ```sh
-sh azsupport-ports.sh
+sh azbsd-ports.sh
 sh config.menu.sh
 ```
 
@@ -640,22 +640,22 @@ sh config.menu.sh
 | Включено по умолчанию | OPcache внутри PHP и запрет загрузки расширений (опции этого форка, [ниже](#встроенный-opcache-и-запрет-загрузки-расширений)); встроенный curl там, где в базовой системе OpenSSL 3 (FreeBSD 14 и новее); Argon2 из OpenSSL — где 3.2 (FreeBSD 15) |
 | Выключено, пока не выбрать | phpdbg: в 7.4 и новее меню пишет `--disable-phpdbg`, потому что `--disable-all` не трогает SAPI |
 | Вводится на последнем экране | каталог установки (по умолчанию `/usr/local`, как у портов): PHP ставится туда в раскладке пакетов (ниже: `--prefix`, `--program-suffix=84`, `--sysconfdir=<каталог>/etc/php84`, `--libdir`, `--includedir` и `--datadir` с `php84`, `--mandir=<каталог>/share/man`); сборка из `/usr/local/phpXY` переезжает в `/usr/local` вместе с прочими путями внутри её старого каталога. С mysqli или pdo_mysql (5.6: с расширением mysql) — сокет MySQL (`/tmp/mysql.sock`): один `--with-mysql-sock` задаёт значение по умолчанию и `mysqli.default_socket`, и `pdo_mysql.default_socket` |
-| Библиотеки | при установленном `azsupport` — статические библиотеки его статического дерева `/usr/local/azsupport/static` (через `config-check.sh` с `PHPDEPS=/usr/local/azsupport/static`; imagick — через `static/bin/MagickWand-config` из `ImageMagick7`), так что `php`, `php-fpm` и `libphp84.so` не требуют ничего из `/usr/local/lib` |
+| Библиотеки | при установленном `azbsd` — статические библиотеки его статического дерева `/usr/local/azbsd/static` (через `config-check.sh` с `PHPDEPS=/usr/local/azbsd/static`; imagick — через `static/bin/MagickWand-config` из `ImageMagick7`), так что `php`, `php-fpm` и `libphp84.so` не требуют ничего из `/usr/local/lib` |
 | Не пишется | `--infodir` (PHP не ставит info-страниц); `--localstatedir=/var` — только вместе с FPM (его читает один php-fpm) |
-| Выбор | сохраняется так же, как его сохраняют порты, — в `/var/db/azsupport-ports/phpXY.options` (выбор `php-menu.sh`, как скрипт назывался до 04.11.2026, читается из `/var/db/php-menu`, если своего нет) — и становится началом следующего запуска (`--reset` начинает заново) |
+| Выбор | сохраняется так же, как его сохраняют порты, — в `/var/db/azbsd-ports/phpXY.options` (если своего нет, читается выбор `azsupport-ports.sh`, как скрипт назывался до 13.12.2026, из `/var/db/azsupport-ports`, иначе выбор `php-menu.sh`, как он назывался до 04.11.2026, из `/var/db/php-menu`) — и становится началом следующего запуска (`--reset` начинает заново) |
 | В конце | пакеты, которые нужны выбору |
-| Без диалогов | `sh azsupport-ports.sh --batch +GD -CGI` пишет скрипт; пункт со своего экрана включает и своё расширение (`+PDO_MYSQL` — PDO); `--batch --build` ещё и собирает пакет, `--batch --build --install` и ставит его |
-| `--repo` | `sh azsupport-ports.sh --repo` пишет `/usr/local/etc/pkg/repos/azsupport.conf` под уровень x86-64 процессора (с открытым ключом `freebsd/azsupport.pub`, если он есть, в `/usr/local/etc/pkg/keys/azsupport.pub`: подпись каталога проверяется) и обновляет каталог azsupport |
-| `--list` | `sh azsupport-ports.sh --list` показывает пункты, пути, их состояние и шаблоны |
+| Без диалогов | `sh azbsd-ports.sh --batch +GD -CGI` пишет скрипт; пункт со своего экрана включает и своё расширение (`+PDO_MYSQL` — PDO); `--batch --build` ещё и собирает пакет, `--batch --build --install` и ставит его |
+| `--repo` | `sh azbsd-ports.sh --repo` пишет `/usr/local/etc/pkg/repos/azbsd.conf` под уровень x86-64 процессора (с открытым ключом `freebsd/azbsd.pub`, если он есть, в `/usr/local/etc/pkg/keys/azbsd.pub`: подпись каталога проверяется) и обновляет каталог azbsd; репозиторий azsupport до 13.12.2026 он выключает (`enabled: no` в `azsupport.conf`); пока релиза уровня нет, ничего не пишет |
+| `--list` | `sh azbsd-ports.sh --list` показывает пункты, пути, их состояние и шаблоны |
 
 **Шаблоны.** Сначала меню спрашивает, с чего начать: с того, что оно нашло (сохранённый
 выбор, установленная сборка или значения по умолчанию), или с шаблона — набора выборов
 под одно приложение; в главном меню это есть ещё раз («Templates»). Шаблон включает свои
 пункты и выключает остальные SAPI и расширения, которые в нём названы; прочее остаётся
 по умолчанию, то, что нужно его пунктам, включается тоже, а на экранах после этого можно
-поменять что угодно. Без диалогов: `sh azsupport-ports.sh --batch --template=roundcube`.
+поменять что угодно. Без диалогов: `sh azbsd-ports.sh --batch --template=roundcube`.
 
-**Пакет `phpXY-static`** (origin `azsupport/php84-static`; на версию — он или `phpXY` из репозитория azsupport), для 8.4:
+**Пакет `phpXY-static`** (origin `azbsd/php84-static`; на версию — он или `phpXY` из репозитория azbsd), для 8.4:
 
 | Файлы | Что это |
 |---|---|
@@ -666,8 +666,8 @@ sh config.menu.sh
 | `libexec/apache24/libphp84.so`, `etc/apache24/modules.d/280_mod_php84.conf.sample` | модуль Apache и образец его строк (`LoadModule`, обработчик `.php`, `DirectoryIndex`): инстанс Apache грузит модуль одной версии |
 | `lib/php84`, `include/php84`, `share/php84` | остальное от PHP (их берут `phpize84` и `php-config84`) |
 
-Файлы из `etc` сохраняются, если их поменяли (`@config`). Пакет зависит от пакетов azsupport,
-с которыми слинкован (`azsupport`, `ImageMagick7`), а в его аннотациях — опции
+Файлы из `etc` сохраняются, если их поменяли (`@config`). Пакет зависит от пакетов azbsd,
+с которыми слинкован (`azbsd`, `ImageMagick7`), а в его аннотациях — опции
 configure, `CFLAGS` и режим `static` (`pkg info -A php84-static`).
 
 | Шаблон | PHP | Для чего |
@@ -688,7 +688,7 @@ configure, `CFLAGS` и режим `static` (`pkg info -A php84-static`).
 начать, опции сборки, расширения, драйверы PDO через кнопку Options, опции curl, GD,
 mbstring и OpenSSL, главное меню и скрипт, который оно пишет:
 
-<p><img src="docs/images/menu-roundcube.gif" alt="azsupport-ports.sh с шаблоном roundcube" width="800"></p>
+<p><img src="docs/images/menu-roundcube.gif" alt="azbsd-ports.sh с шаблоном roundcube" width="800"></p>
 
 Кнопка Options на PDO и экран, который она открывает:
 
@@ -712,7 +712,7 @@ mbstring и OpenSSL, главное меню и скрипт, который о�
 <p><img src="docs/images/menu-bare-memcached.png" alt="Опции memcached" width="800"></p>
 <p><img src="docs/images/menu-bare-redis.png" alt="Опции redis" width="800"></p>
 <p><img src="docs/images/menu-bare-script.png" alt="Скрипт базовой сборки" width="800"></p>
-<p><img src="docs/images/menu-bare.gif" alt="azsupport-ports.sh по умолчанию" width="800"></p>
+<p><img src="docs/images/menu-bare.gif" alt="azbsd-ports.sh по умолчанию" width="800"></p>
 
 </details>
 
@@ -723,7 +723,7 @@ Pillow): bsddialog в терминале 80x25, шрифт Terminus и 16 цве
 
 Две опции configure этого форка, во всех ветках (патчи
 `freebsd/patches/<версия>/feature-*.patch`). Обе выключены, пока их не задать;
-`azsupport-ports.sh` включает обе по умолчанию — в том числе когда начинает с
+`azbsd-ports.sh` включает обе по умолчанию — в том числе когда начинает с
 `config.installed.sh` сборки, сделанной до них.
 
 | Что | `--enable-opcache-static` | `--disable-extension-loading` |
@@ -766,7 +766,7 @@ PHP — отдельный порт в [azsupport/ports](https://github.com/azsu
 не легла, расширение, которое `./configure` не включил, — каждое останавливает сборку с
 причиной; и `./configure` тарбола, собранный без них, останавливается на опции расширения
 PECL (не запущен `sh pecl.sh prepare`), где раньше только предупредил бы о незнакомой опции и
-собрал PHP без него. `config.installed.sh` из `config-check.sh` и сборки `azsupport-ports.sh` запускают
+собрал PHP без него. `config.installed.sh` из `config-check.sh` и сборки `azbsd-ports.sh` запускают
 его сами (`pecl.sh` рядом со скриптом); вручную: `sh pecl.sh prepare <опции>`,
 `./configure <опции>`, `sh pecl.sh check <опции>`. Без опций PECL ничего не меняется:
 хватает `cc` и `make`. `sh pecl.sh list` показывает, что есть в портах для PHP дерева.
@@ -930,7 +930,7 @@ PHP 8.x; сборка 7.4 или 5.6 с отдельным OpenSSL 1.1 ведё�
 | Системный libcurl | его по-прежнему берёт простой `--with-curl` |
 | OpenSSL | curl 8.18.0 и новее нужен OpenSSL 3.0 или новее. Во FreeBSD 13.x в базовой системе OpenSSL 1.1.1, поэтому там `config-check.sh` оставляет `--with-curl` (пакет curl) и объясняет почему; на FreeBSD 14 и 15 он пишет `--with-curl=bundled` |
 | Исправления безопасности | curl или одной из его библиотек попадают в PHP с пересборкой: ежедневная [проверка апстрима](#проверка-апстрима) открывает issue на каждый новый релиз (теги их репозиториев), на изменения их портов FreeBSD и когда порт взял файл релиза, которого нет в бандле (его distinfo). Релиз приходит вместе с портом; раньше — только ради уязвимости, которая нас касается, или нашей ошибки: issue о релизе называет CVE и GHSA из его заметок |
-| Пакеты azsupport | `tools/azsupport-build.sh` из azsupport/ports (пакет `azsupport`) собирает curl и эти библиотеки из тех же файлов так же: статически в `/usr/local/azsupport/static` (с ними линкуется `phpXY-static`: `--with-curl=/usr/local/azsupport/static`) и разделяемыми в `/usr/local/azsupport/lib` (модуль curl PHP-пакетов). Пакет `curl` (`bin/curl`, `lib/libcurl.so.4` вместо тех, что из порта) — отдельная сборка того же релиза с опциями порта ([Пакеты](#пакеты-репозиторий-azsupport)) |
+| Пакеты azbsd | `tools/azbsd-build.sh` из azsupport/ports (пакет `azbsd`) собирает curl и эти библиотеки из тех же файлов так же: статически в `/usr/local/azbsd/static` (с ними линкуется `phpXY-static`: `--with-curl=/usr/local/azbsd/static`) и разделяемыми в `/usr/local/azbsd/lib` (модуль curl PHP-пакетов). Пакет `curl` (`bin/curl`, `lib/libcurl.so.4` вместо тех, что из порта) — отдельная сборка того же релиза с опциями порта ([Пакеты](#пакеты-репозиторий-azbsd)) |
 
 Опции — как в порту FreeBSD, с такими отличиями:
 
@@ -1000,9 +1000,9 @@ php-src несёт старую PCRE с известными ошибками б
 | Системная PCRE | её по-прежнему берёт `--with-external-pcre` (5.6: `--with-pcre-regex=DIR`). `config-check.sh` не пишет эти опции, если PCRE дерева не старее системной, так что сборке не нужен пакет `pcre2` или `pcre`, и говорит об этом; если в системе библиотека новее, опция остаётся |
 | Новые релизы | ежедневная [проверка апстрима](#проверка-апстрима) открывает issue на каждый новый релиз PCRE2 |
 
-## Пакеты: репозиторий azsupport
+## Пакеты: репозиторий azbsd
 
-Репозиторий pkg azsupport для FreeBSD 15 (amd64) с 08.11.2026 собирает и публикует
+Репозиторий pkg azbsd для FreeBSD 15 (amd64) с 08.11.2026 собирает и публикует
 [azsupport/ports](https://github.com/azsupport/ports): оверлей портов FreeBSD, по порту
 на пакет, каждый изменён против официального порта только там, где это нужно; PHP —
 из тарболов релизов этого форка. В его [README](https://github.com/azsupport/ports#readme)
@@ -1011,51 +1011,65 @@ php-src несёт старую PCRE с известными ошибками б
 
 | Пакет | Что в нём |
 |---|---|
-| `azsupport` | библиотеки сборок в `/usr/local/azsupport`: разделяемые в `lib` (run path `/usr/local/azsupport/lib`, без ldconfig) — для PHP-пакетов, статические в `/usr/local/azsupport/static` — для программ и для сборки PHP на сервере ([`azsupport-ports.sh`](#azsupport-portssh-пакеты-и-что-войдёт-в-php) и [`config-check.sh`](tools/config-check.sh), у которых `PHPDEPS` — `/usr/local/azsupport/static`). OpenSSL, zlib и bzip2 — базовой системы |
+| `azbsd` | статические библиотеки сборок, `/usr/local/azbsd/static`, — для сборки PHP на сервере ([`azbsd-ports.sh`](#azbsd-portssh-пакеты-и-что-войдёт-в-php) и [`config-check.sh`](tools/config-check.sh), у которых `PHPDEPS` — `/usr/local/azbsd/static`); его OpenSSL — пакета `openssl` репозитория |
+| `azbsd-<библиотека>` | разделяемые библиотеки сборок, по пакету на каждую (`azbsd-libxml2`, `azbsd-icu`, ...), в `/usr/local/azbsd` (run path `/usr/local/azbsd/lib`, без ldconfig) — для пакетов, которые с ними слинкованы |
 | `curl`, `ffmpeg`, `ImageMagick6`, `ImageMagick7`, `GraphicsMagick`, `mc`, `yt-dlp` | программы, вместо пакетов портов: [FFmpeg](#ffmpeg-для-видеосайтов), [ImageMagick 6 и 7](#imagemagick-6-и-7-для-видеосайтов), [mc](https://github.com/azsupport/ports/blob/main/README.ru.md#пакеты) (Midnight Commander с SFTP, без X11 и переводов; zip, 7z, rar и ISO открывает через `tar` базы) |
 | `phpXY`, `apache24-phpXY`, `phpXY-<модуль>` | PHP этого форка так, как он в портах: ядро (CLI, php-fpm, phpize), модуль Apache и по пакету на модуль (`php74-gd`, `php74-redis`, …), версии рядом |
 
-На сервере от root `azsupport-ports.sh --repo` записывает репозиторий под уровень его
-процессора и обновляет его каталог: x86-64-v3 (релиз `azsupport-fbsd15-amd64v3` из
+На сервере от root `azbsd-ports.sh --repo` записывает репозиторий под уровень его
+процессора и обновляет его каталог: x86-64-v3 (релиз `azbsd-15-amd64v3` из
 azsupport/ports), если `cc -march=native` знает у процессора AVX2, BMI2, FMA, F16C,
-LZCNT и MOVBE, иначе x86-64-v2 (`azsupport-fbsd15-amd64v2`); x86-64-v4
-(`azsupport-fbsd15-amd64v4`) — если ещё и AVX512F, AVX512BW, AVX512CD, AVX512DQ и AVX512VL и
+LZCNT и MOVBE, иначе x86-64-v2 (`azbsd-15-amd64v2`); x86-64-v4
+(`azbsd-15-amd64v4`) — если ещё и AVX512F, AVX512BW, AVX512CD, AVX512DQ и AVX512VL и
 этот релиз есть (собирается только по запросу и пока не опубликован, так что до тех пор
 x86-64-v3), с открытым ключом; он пишет, какой уровень взял и почему, и SHA-256 ключа.
-До 07.12.2026 релизы назывались `azsupport-fbsd15-amd64-v3`, `-v2` и `-v4` и больше не
-публикуются: `--repo` пишет `azsupport.conf` заново (старое имя — только пока релиза нового
-ещё нет), а меню и сборка PHP меняют такой url на новое имя, когда его релиз есть, и
-обновляют каталог (`pkg update -f -r azsupport`); url снимка (`<релиз>-<ГГММДДЧЧММ>`, у старых
-имён `<релиз>-<ГГГГММДД>-<ЧЧММ>`) они оставляют как есть.
-Дальше пакеты ставятся через `pkg install -r azsupport` или через меню `sh azsupport-ports.sh`:
+Пока релиза уровня нет, он ничего не пишет и говорит об этом.
+Дальше пакеты ставятся через `pkg install -r azbsd` или через меню `sh azbsd-ports.sh`:
 
 ```sh
-fetch https://github.com/azsupport/php-src/releases/download/azsupport-ports/azsupport-ports.sh
-sh azsupport-ports.sh --repo
-pkg install -r azsupport curl ffmpeg ImageMagick6 ImageMagick7
-pkg install -r azsupport php84 apache24-php84 php84-opcache php84-gd php84-mbstring php84-openssl-legacy
+fetch https://github.com/azsupport/php-src/releases/download/azbsd-ports/azbsd-ports.sh
+sh azbsd-ports.sh --repo
+pkg install -r azbsd curl ffmpeg ImageMagick6 ImageMagick7
+pkg install -r azbsd php84 apache24-php84 php84-opcache php84-gd php84-mbstring php84-openssl-legacy
 ```
 
 То же вручную и строки установки каждой версии PHP — в
-[README azsupport/ports](https://github.com/azsupport/ports/blob/main/README.ru.md#сервер-и-репозиторий-azsupport).
+[README azsupport/ports](https://github.com/azsupport/ports/blob/main/README.ru.md#сервер-и-репозиторий-azbsd).
 
-Каталог подписан ключом aZ. `azsupport-ports.sh --repo` берёт его открытый ключ
-[`freebsd/azsupport.pub`](freebsd/azsupport.pub) (тот же ключ, что `keys/azsupport.pub` в azsupport/ports;
+До 13.12.2026 репозиторий назывался azsupport: `azsupport.conf` с ключом `azsupport.pub`
+(тот же ключ), пакет `azsupport` в `/usr/local/azsupport`, релизы `azsupport-fbsd15-amd64v3`
+и `-v2` (до 07.12.2026 — `azsupport-fbsd15-amd64-v3` и `-v2`), а скрипт — `azsupport-ports.sh`,
+файл релиза `azsupport-ports`; релизы этих имён остаются как были и больше не публикуются.
+На сервере azsupport меню и сборка PHP переводят репозиторий на azbsd, когда релиз его
+уровня есть: `azbsd.conf` с url `azbsd-15-amd64v<N>` и ключом `azbsd.pub`, `enabled: no` в
+`azsupport.conf` (обратно — `enabled: yes` там, `rm /usr/local/etc/pkg/repos/azbsd.conf`,
+`pkg update -f -r azsupport`) и `pkg update -f -r azbsd`; `--repo` пишет `azbsd.conf` и так же
+выключает `azsupport.conf`. url снимка (`<релиз>-<ГГММДДЧЧММ>`, `<релиз>-<ГГГГММДД>-<ЧЧММ>`)
+они оставляют как есть. Пакеты azsupport затем переходят через `pkg upgrade -r azbsd`, а
+`pkg delete azsupport` убирает `/usr/local/azsupport`
+([README azsupport/ports](https://github.com/azsupport/ports/blob/main/README.ru.md#сервер-репозитория-azsupport)).
+Выбор, сохранённый `azsupport-ports.sh` (`/var/db/azsupport-ports`), читается, если в
+`/var/db/azbsd-ports` своего нет.
+
+Каталог подписан ключом aZ. `azbsd-ports.sh --repo` берёт его открытый ключ
+[`freebsd/azbsd.pub`](freebsd/azbsd.pub) (тот же ключ, что `keys/azbsd.pub` в azsupport/ports;
 рядом со скриптом, из клона форка, откуда он запущен, иначе — с `master`), кладёт его в
-`/usr/local/etc/pkg/keys/azsupport.pub` и пишет `signature_type: "pubkey"`: `pkg update -r azsupport`
+`/usr/local/etc/pkg/keys/azbsd.pub` и пишет `signature_type: "pubkey"`: `pkg update -r azbsd`
 тогда не примет каталог, подпись которого не сходится. `sha256
-/usr/local/etc/pkg/keys/azsupport.pub` даёт SHA-256, названный в README azsupport/ports.
+/usr/local/etc/pkg/keys/azbsd.pub` даёт SHA-256, названный в README azsupport/ports.
+[`freebsd/azsupport.pub`](freebsd/azsupport.pub) — тот же файл под именем до 13.12.2026, для копий
+`azsupport-ports.sh` на серверах.
 
 | Настройка или случай | Что делает |
 |---|---|
-| `priority: 100` | для пакета, который есть в обоих, pkg предпочитает azsupport репозиторию FreeBSD (приоритет 0) |
-| С пакетов портов | `pkg install -r azsupport <пакет>` ставит пакет azsupport на место пакета порта. В `ffmpeg`, `ImageMagick6` и `ImageMagick7` из azsupport нет разделяемых библиотек портов (`libavcodec.so`, `libMagickWand-7.so` в `/usr/local/lib`, …): если они нужны другому пакету (`pkg info -r ffmpeg`), оставьте пакет порта |
-| Статический PHP | `phpXY-static` (origin `azsupport/phpXY-static`), всё вшито в один PHP и слинковано со статическими библиотеками `azsupport`, собирает на сервере `azsupport-ports.sh` с опциями, выбранными в его меню ([его файлы](#azsupport-portssh-пакеты-и-что-войдёт-в-php)); на версию pkg ставит либо его, либо `phpXY` из репозитория — файлы у них те же. Готовых `phpXY-static` в репозитории нет |
-| С `/usr/local/phpXY` | `sh azsupport-ports.sh` начинает с опций PHP, установленного там, и собирает пакет `phpXY-static` в `/usr/local`: php.ini тогда — `/usr/local/etc/phpXY/php.ini`, php-fpm — `service php_fpmXY`, а модуль Apache остаётся файлом `libexec/apache24/libphpXY.so`. Старый каталог остаётся, пока его не удалить |
+| `priority: 100` | для пакета, который есть в обоих, pkg предпочитает azbsd репозиторию FreeBSD (приоритет 0) |
+| С пакетов портов | `pkg install -r azbsd <пакет>` ставит пакет azbsd на место пакета порта. В `ffmpeg`, `ImageMagick6` и `ImageMagick7` из azbsd нет разделяемых библиотек портов (`libavcodec.so`, `libMagickWand-7.so` в `/usr/local/lib`, …): если они нужны другому пакету (`pkg info -r ffmpeg`), оставьте пакет порта |
+| Статический PHP | `phpXY-static` (origin `azbsd/phpXY-static`), всё вшито в один PHP и слинковано со статическими библиотеками `azbsd`, собирает на сервере `azbsd-ports.sh` с опциями, выбранными в его меню ([его файлы](#azbsd-portssh-пакеты-и-что-войдёт-в-php)); на версию pkg ставит либо его, либо `phpXY` из репозитория — файлы у них те же. Готовых `phpXY-static` в репозитории нет |
+| С `/usr/local/phpXY` | `sh azbsd-ports.sh` начинает с опций PHP, установленного там, и собирает пакет `phpXY-static` в `/usr/local`: php.ini тогда — `/usr/local/etc/phpXY/php.ini`, php-fpm — `service php_fpmXY`, а модуль Apache остаётся файлом `libexec/apache24/libphpXY.so`. Старый каталог остаётся, пока его не удалить |
 
 ## FFmpeg для видеосайтов
 
-Пакет `ffmpeg` из [репозитория azsupport](#пакеты-репозиторий-azsupport) вместо пакета порта:
+Пакет `ffmpeg` из [репозитория azbsd](#пакеты-репозиторий-azbsd) вместо пакета порта:
 `ffmpeg` и `ffprobe` для видеосайтов на FreeBSD 15, только с тем, что сайтам
 нужно: [`multimedia/ffmpeg/files/ffmpeg.conf`](https://github.com/azsupport/ports/blob/main/multimedia/ffmpeg/files/ffmpeg.conf) в azsupport/ports. FFmpeg определяет формат файла по
 содержимому, а не по имени, поэтому любой собранный демультиплексор доступен
@@ -1072,12 +1086,12 @@ pkg install -r azsupport php84 apache24-php84 php84-opcache php84-gd php84-mbstr
 | Пишет | H.264 (libx264) только в 8 бит 4:2:0 — то, что играют браузеры ([`libx264-8bit-420.patch`](https://github.com/azsupport/ports/blob/main/multimedia/ffmpeg/files/ffmpeg/libx264-8bit-420.patch)): загрузку в 10 бит (HEVC с телефона), 4:2:2 (MJPEG с фотоаппарата) или 4:4:4 он переводит в него без `-pix_fmt yuv420p` в команде — иначе вышли бы H.264 High 10, High 4:2:2 или High 4:4:4, которые Safari и айфоны не играют; AAC; скриншоты JPEG, PNG и WebP (libwebp); mp4, mov, matroska, image2, mjpeg, null |
 | Фильтры | все фильтры FFmpeg, которым не нужны другие библиотеки (без drawtext: ему нужен HarfBuzz, как и в порту без HARFBUZZ) |
 | Протоколы | file и pipe: ни http, https, tcp, udp, rtmp, ftp, hls, concat, subfile, data, crypto |
-| Сборка | FFmpeg 9.0.2 из его порта FreeBSD (дистфайлы и патчи порта), с libx264, dav1d и libwebp из `azsupport`, слинкованными статически: ничего из `/usr/local/lib`; `-O3 -pipe -march=<уровень> -fstack-protector-strong -fno-strict-aliasing`, LTO, PIE, RELRO, BIND_NOW |
+| Сборка | FFmpeg 9.0.2 из его порта FreeBSD (дистфайлы и патчи порта), с libx264, dav1d и libwebp из `azbsd`, слинкованными статически: ничего из `/usr/local/lib`; `-O3 -pipe -march=<уровень> -fstack-protector-strong -fno-strict-aliasing`, LTO, PIE, RELRO, BIND_NOW |
 
-На сервере с репозиторием azsupport:
+На сервере с репозиторием azbsd:
 
 ```sh
-pkg install -r azsupport ffmpeg
+pkg install -r azbsd ffmpeg
 ffmpeg -hide_banner -version
 ```
 
@@ -1098,14 +1112,14 @@ pipe.
 
 ## ImageMagick 6 и 7 для видеосайтов
 
-Пакеты `ImageMagick6` и `ImageMagick7` из [репозитория azsupport](#пакеты-репозиторий-azsupport)
+Пакеты `ImageMagick6` и `ImageMagick7` из [репозитория azbsd](#пакеты-репозиторий-azbsd)
 вместо пакетов портов, для видеосайтов на FreeBSD 15: статические программы в
 `/usr/local/bin`, ImageMagick 7 — `magick` и имена-ссылки на него (`convert`,
 `identify`, `mogrify`, `composite`, …), ImageMagick 6 — с 6 на конце (`convert6`,
 `identify6`, `mogrify6`, `composite6`, …), так что их можно поставить одновременно
 (пакеты портов конфликтуют): [`graphics/ImageMagick7/files/imagemagick.conf`](https://github.com/azsupport/ports/blob/main/graphics/ImageMagick7/files/imagemagick.conf) в azsupport/ports.
 У ImageMagick 7 ещё есть статические библиотеки, заголовки и `MagickWand-config` в
-`/usr/local/azsupport/static` — с ними линкуется imagick в `phpXY-static`. Как и FFmpeg, ImageMagick
+`/usr/local/azbsd/static` — с ними линкуется imagick в `phpXY-static`. Как и FFmpeg, ImageMagick
 определяет формат по содержимому файла, а часть его форматов выполняет код или
 читает другие файлы (скрипты MVG и MSL, SVG, PostScript через Ghostscript, `text:` и
 `@файл`); здесь собрано только нужное сайтам, и политика
@@ -1119,12 +1133,12 @@ pipe.
 | Ещё | текст (FreeType; fontconfig с настройками и шрифтами системы, `/usr/local/etc/fonts`), цветовые профили (lcms2) |
 | Не собрано | SVG, PDF, PostScript (без Ghostscript), RAW, EXR, JPEG 2000, JPEG XL, DjVu, WMF, TIFF, X11, Perl, подгружаемые модули, libxml2 (MSL, URL) |
 | Политика | политика ImageMagick `websafe` с форматами выше: без внешних программ, без `@файл`, без чтения из `/etc` и через `../`, без стандартного ввода; картинки до 20000 точек в ширину и высоту, 1 ГиБ памяти, 120 секунд |
-| Сборка | из портов FreeBSD (freebsd-ports от 04.11.2026), ImageMagick 7.1.2-35 и 6.9.13-60 — раньше портов, ради исправлений безопасности (08.11.2026), с `-O3 -pipe -march=<уровень> -fstack-protector-strong -fno-strict-aliasing`, PIE, RELRO, BIND_NOW; библиотеки из `azsupport` вшиты, из `/usr/local/lib` ничего |
+| Сборка | из портов FreeBSD (freebsd-ports от 04.11.2026), ImageMagick 7.1.2-35 и 6.9.13-60 — раньше портов, ради исправлений безопасности (08.11.2026), с `-O3 -pipe -march=<уровень> -fstack-protector-strong -fno-strict-aliasing`, PIE, RELRO, BIND_NOW; библиотеки из `azbsd` вшиты, из `/usr/local/lib` ничего |
 
-На сервере с репозиторием azsupport:
+На сервере с репозиторием azbsd:
 
 ```sh
-pkg install -r azsupport ImageMagick6 ImageMagick7
+pkg install -r azbsd ImageMagick6 ImageMagick7
 convert6 -version
 magick -version
 ```
@@ -1174,17 +1188,17 @@ push.
 то, что веткам стоит взять. Каждая находка открывает одно issue с меткой `upstream`
 ([эти issue](https://github.com/azsupport/php-src/issues?q=label%3Aupstream)); само
 ничего не применяется. За чем он следит — в
-[`freebsd/upstream.conf`](freebsd/upstream.conf), а для пакетов azsupport — в файлах
+[`freebsd/upstream.conf`](freebsd/upstream.conf), а для пакетов azbsd — в файлах
 [azsupport/ports](https://github.com/azsupport/ports), который их собирает:
-[`azsupport/azsupport/files/deps.conf`](https://github.com/azsupport/ports/blob/main/azsupport/azsupport/files/deps.conf) (библиотеки `azsupport` и curl),
+[`azbsd/azbsd/files/deps.conf`](https://github.com/azsupport/ports/blob/main/azbsd/azbsd/files/deps.conf) (библиотеки `azbsd` и curl),
 [`multimedia/ffmpeg/files/ffmpeg.conf`](https://github.com/azsupport/ports/blob/main/multimedia/ffmpeg/files/ffmpeg.conf) и
 [`graphics/ImageMagick7/files/imagemagick.conf`](https://github.com/azsupport/ports/blob/main/graphics/ImageMagick7/files/imagemagick.conf)
 (workflow берёт для них клон azsupport/ports). Новый релиз curl, его
-библиотек, PCRE2 и библиотек и программ azsupport берётся, когда он есть в порту FreeBSD; раньше порта —
+библиотек, PCRE2 и библиотек и программ azbsd берётся, когда он есть в порту FreeBSD; раньше порта —
 только если закрывает уязвимость, которая нас касается, или нашу ошибку (правило от
 04.11.2026). Каждое issue о релизе пишет, что называют заметки к релизу (CVE и GHSA,
 для релизов на GitHub), и остаётся открытым, пока версии нет в порту. Такая
-библиотека или программа azsupport тогда собирается из файла релиза апстрима с патчами
+библиотека или программа azbsd тогда собирается из файла релиза апстрима с патчами
 порта (строка `take` в её файле, патчи проверяет
 [`tools/deps-take-check.sh`](https://github.com/azsupport/ports/blob/main/tools/deps-take-check.sh) из azsupport/ports). Порты отслеживаются ради
 патчей сборки и нужного для FreeBSD. Новый релиз расширения PECL берётся
@@ -1192,12 +1206,12 @@ push.
 
 | Что ищет | Чего |
 |---|---|
-| Новые релизы | расширений PECL (`Makefile.pecl` их портов в azsupport/ports; теги репозиториев и PECL, сверяя с версиями PHP, которые поддерживает каждый релиз), curl, библиотек curl, PCRE2, библиотек `azsupport`, FFmpeg, ImageMagick 6 и 7 (теги репозиториев или каталог релизов) |
-| Коммиты портов FreeBSD, которые меняют патчи или сборку | их портов, `lang/php8x` и портов из файлов azsupport, FFmpeg и ImageMagick в azsupport/ports (после их коммита портов) |
-| Порт, в котором теперь есть версия строки `take` | библиотек и программ azsupport: строку можно убрать |
+| Новые релизы | расширений PECL (`Makefile.pecl` их портов в azsupport/ports; теги репозиториев и PECL, сверяя с версиями PHP, которые поддерживает каждый релиз), curl, библиотек curl, PCRE2, библиотек `azbsd`, FFmpeg, ImageMagick 6 и 7 (теги репозиториев или каталог релизов) |
+| Коммиты портов FreeBSD, которые меняют патчи или сборку | их портов, `lang/php8x` и портов из файлов azbsd, FFmpeg и ImageMagick в azsupport/ports (после их коммита портов) |
+| Порт, в котором теперь есть версия строки `take` | библиотек и программ azbsd: строку можно убрать |
 | Файлы релизов в distinfo порта, которых нет в бандле | портов curl и его библиотек (не пока бандл впереди порта) |
 | Конец security-поддержки, начиная за 60 дней до него | веток, которые собираются из тегов php-src (8.2 — 31.12.2026), с отметкой, есть ли у бэкпортов Remi Collet ветка, на которую можно перейти |
-| Коммиты Gentoo и OpenBSD (их патчи) | портов azsupport/ports, библиотек azsupport, PHP 8.x и расширений PECL (строки `gentoo` и `openbsd`, после дня их разбора) |
+| Коммиты Gentoo и OpenBSD (их патчи) | портов azsupport/ports, библиотек azbsd, PHP 8.x и расширений PECL (строки `gentoo` и `openbsd`, после дня их разбора) |
 | Бюллетени Debian (DSA, DLA) и Extended LTS от Freexian (ELA); загрузки в Debian unstable пакетов, у которых нет живого апстрима (unzip, zip, libgd, libmcrypt, libxslt, t1lib, vsftpd, 3proxy) | того же, а для веток PHP — php7.0, php7.3, php7.4 (ELTS), php8.2, php8.4 Debian (строки `debian`) |
 | Загрузки PHP в PPA Ондржея Сури и в Ubuntu с их changelog: исправления, которые они переносят в ветки без поддержки апстрима | 5.6, 7.4, 8.1 … 8.6 у Сури, php8.1 Ubuntu 22.04, php8.3 Ubuntu 24.04, php8.5 Ubuntu 26.04 (строки `sury` и `ubuntu`) |
 | CVE в NVD, где названа библиотека без апстрима | t1lib (строки `cve`) |
@@ -1269,7 +1283,7 @@ fine-grained personal access token для этого репозитория (о�
 - Бэкпорты безопасности для веток без поддержки: Remi Collet,
   [remicollet/php-src-security](https://github.com/remicollet/php-src-security).
 - Патчи портов FreeBSD: мейнтейнеры портов FreeBSD, BSD-2-Clause.
-- Пакеты azsupport: у каждой программы и библиотеки своя лицензия, она в пакете
-  (`/usr/local/share/licenses/<пакет>/`, `/usr/local/azsupport/LICENSES/`); FFmpeg с x264 —
+- Пакеты azbsd: у каждой программы и библиотеки своя лицензия, она в пакете
+  (`/usr/local/share/licenses/<пакет>/`, `/usr/local/azbsd/LICENSES/`); FFmpeg с x264 —
   GPL версии 2 или новее.
 - Инструменты в этой ветке: BSD-2-Clause, см. [LICENSE](LICENSE).

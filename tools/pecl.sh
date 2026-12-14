@@ -4,10 +4,10 @@
 # The release tarballs have no PECL extension in ext/: each is a port of its own in
 # https://github.com/azsupport/ports, built from the archive of its release on GitHub, so that
 # a new release of one builds again only its packages. A build of PHP with PECL extensions
-# inside it (tools/azsupport-ports.sh, the config.installed.sh of tools/config-check.sh, a
+# inside it (tools/azbsd-ports.sh, the config.installed.sh of tools/config-check.sh, a
 # ./configure by hand) takes them from the same place as the packages: the port of the
 # extension for the version of PHP, <category>/phpXY-<name>, its Makefile.pecl
-# (AZSUPPORT_PECL_NAME, AZBSD_PECL_NAME since 13.12.2026; DISTVERSION, GH_ACCOUNT,
+# (AZBSD_PECL_NAME, AZSUPPORT_PECL_NAME before 13.12.2026; DISTVERSION, GH_ACCOUNT,
 # GH_PROJECT, GH_TAGNAME: the archive
 # https://codeload.github.com/<account>/<project>/tar.gz/<tag>), its distinfo (the SHA-256
 # and the size of that archive) and its files/patch-* (the patches of the extension, for
@@ -87,7 +87,7 @@ pecl_opt_name() {   # option -> "+name" (on), "-name" (off) or nothing
 }
 
 # options: the options of a configure script (between './configure' and "$@", unquoted as
-# tools/azsupport-ports.sh reads them) and the arguments, one per line
+# tools/azbsd-ports.sh reads them) and the arguments, one per line
 script_options() {
     awk -v q="'" '
         $0 == q "./configure" q " \\" { in_opts = 1; next }
@@ -132,7 +132,7 @@ ports_tree() {   # the tree of azsupport/ports to read: PECL_PORTS, else its arc
     fi
     ref="${PECL_PORTS_REF:-main}"
     u="https://codeload.github.com/azsupport/ports/tar.gz/$ref"
-    f="$work/azsupport-ports-$(printf '%s' "$ref" | tr '/' '-').tar.gz"
+    f="$work/azbsd-ports-$(printf '%s' "$ref" | tr '/' '-').tar.gz"
     say "fetching the ports $u" >&2
     dl "$u" "$f.part" || fail "cannot fetch $u (the ports, where the PECL extensions are)"
     mv "$f.part" "$f"
@@ -142,9 +142,8 @@ ports_tree() {   # the tree of azsupport/ports to read: PECL_PORTS, else its arc
     echo "$d"
 }
 
-# pecl_name <Makefile.pecl>: the name of its extension, AZBSD_PECL_NAME (the ports since
-# 13.12.2026), else AZSUPPORT_PECL_NAME (the ports before, as a PECL_PORTS_REF of before
-# names them)
+# pecl_name <Makefile.pecl>: the name of its extension, AZBSD_PECL_NAME (since 13.12.2026), else
+# AZSUPPORT_PECL_NAME (the ports before, as a PECL_PORTS_REF of before names them)
 pecl_name() {
     _pn="$(mkval "$1" AZBSD_PECL_NAME)"
     [ -n "$_pn" ] || _pn="$(mkval "$1" AZSUPPORT_PECL_NAME)"
@@ -174,9 +173,9 @@ fetch_names() {
     todo=""
     for n in "$@"; do
         if [ -f "ext/$n/config.m4" ] || [ -f "ext/$n/config0.m4" ] || [ -f "ext/$n/config9.m4" ]; then
-            # the mark of pecl.sh in ext/<name>: .azsupport-pecl, .azbsd-pecl since 13.12.2026
-            if [ -f "ext/$n/.azsupport-pecl" ]; then say "$n: ext/$n is there already ($(cat "ext/$n/.azsupport-pecl"))"
-            elif [ -f "ext/$n/.azbsd-pecl" ]; then say "$n: ext/$n is there already ($(cat "ext/$n/.azbsd-pecl"))"
+            # the mark of pecl.sh in ext/<name>: .azbsd-pecl, .azsupport-pecl before 13.12.2026
+            if [ -f "ext/$n/.azbsd-pecl" ]; then say "$n: ext/$n is there already ($(cat "ext/$n/.azbsd-pecl"))"
+            elif [ -f "ext/$n/.azsupport-pecl" ]; then say "$n: ext/$n is there already ($(cat "ext/$n/.azsupport-pecl"))"
             else say "$n: ext/$n is part of PHP $xy itself"; fi
         else
             todo="$todo $n"
@@ -186,7 +185,7 @@ fetch_names() {
     tree="$(ports_tree)" || exit 1
     for n in $todo; do
         p="$(port_of "$tree" "$short" "$n")" ||
-            fail "$n: azsupport/ports has no port of it for PHP $xy (no */php$short-*/Makefile.pecl with AZSUPPORT_PECL_NAME=$n at ${PECL_PORTS:-${PECL_PORTS_REF:-main}})"
+            fail "$n: azsupport/ports has no port of it for PHP $xy (no */php$short-*/Makefile.pecl with AZBSD_PECL_NAME=$n at ${PECL_PORTS:-${PECL_PORTS_REF:-main}})"
         set -- $(port_facts "$p")
         [ $# -eq 8 ] || fail "$n: ${p#"$tree"/}: no version, archive or sum in its Makefile.pecl and distinfo"
         ver="$2"; acct="$3"; proj="$4"; tag="$5"; file="$6"; want="$7"; wsize="$8"
@@ -216,7 +215,7 @@ fetch_names() {
             say "$n: applied ${pf#"$tree"/}"
         done
         find "ext/$n" \( -name '*.orig' -o -name '*.rej' \) -exec rm -f {} + 2> /dev/null
-        echo "$n $ver $file sha256 $want, ${p#"$tree"/}, azsupport/ports ${PECL_PORTS_REF:-main}" > "ext/$n/.azsupport-pecl"
+        echo "$n $ver $file sha256 $want, ${p#"$tree"/}, azsupport/ports ${PECL_PORTS_REF:-main}" > "ext/$n/.azbsd-pecl"
     done
 }
 

@@ -141,10 +141,10 @@ if [ -z "$ports" ]; then
     }
 fi
 pcommit="$(git -C "$ports" rev-parse HEAD 2>/dev/null || echo '?')"
-# the port of the libraries: azsupport/azsupport, azbsd/azbsd in the ports since 13.12.2026
-# (the rows of the libraries keep their key azsupport:<name>, that of the table)
-lib_port=azsupport/azsupport
-[ -f "$ports/$lib_port/files/deps.conf" ] || lib_port=azbsd/azbsd
+# the port of the libraries: azbsd/azbsd since 13.12.2026, azsupport/azsupport in the ports of
+# before (the rows of the libraries keep their key azsupport:<name>, that of the table)
+lib_port=azbsd/azbsd
+[ -f "$ports/$lib_port/files/deps.conf" ] || lib_port=azsupport/azsupport
 deps="$ports/$lib_port/files/deps.conf"
 cdeps="$ports/$lib_port/files/curl-deps.conf"
 

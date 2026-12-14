@@ -13,7 +13,7 @@
 #   or else sbin/php-fpm or bin/php-cgi is used), or one of those binaries.
 #   --pkg instead writes the options for a hand build that replaces the PHP
 #   installed as packages (lang/phpXY, phpXY-* extensions, the Apache module mod_phpXY,
-#   apache24-phpXY in the repository azsupport): the port
+#   apache24-phpXY in the repository azbsd): the port
 #   options of phpXY, one option per extension package (for the PECL ones
 #   with the features "php --ri" of the package PHP shows: lz4/zstd of redis, SASL
 #   and JSON of memcached, ...), the layout of our packages (/usr/local, bin/phpXY)
@@ -46,7 +46,7 @@
 #   CFLAGS='-O3 -pipe -march=<of /etc/make.conf> -fstack-protector-strong -fno-strict-aliasing'
 #   CXXFLAGS=<the same; -std=c++17 first only for intl when c++ defaults to an older standard>
 #   LIBS='-lpthread'
-# and no LDFLAGS (the static libraries of /usr/local/azsupport/static add their own), whatever the old build had: the
+# and no LDFLAGS (the static libraries of /usr/local/azbsd/static add their own), whatever the old build had: the
 # CFLAGS, CXXFLAGS, LDFLAGS, LIBS, CPPFLAGS, CC, CXX, CPP of config.nice and every
 # NAME=value option of the installed build (the environment of its configure run,
 # which autoconf records: PHP 5.6 keeps CFLAGS and the like there, the ports leave
@@ -85,11 +85,11 @@
 # ./configure it checks that each is built in, and stops with the reason when one is
 # not. Without PECL options nothing more is needed than cc and make.
 # The static libraries PHP is built against are those of the static tree of the
-# package azsupport, /usr/local/azsupport/static (static/bin/pkg-config, the list of
-# versions at the root: /usr/local/azsupport/share/doc/azsupport/VERSIONS); the
-# shared libraries at the root (/usr/local/azsupport/lib) are for the packages of
+# package azbsd, /usr/local/azbsd/static (static/bin/pkg-config, the list of
+# versions at the root: /usr/local/azbsd/share/doc/azbsd/VERSIONS); the
+# shared libraries at the root (/usr/local/azbsd/lib) are for the packages of
 # pkg mode, never for these builds. PHPDEPS=<dir> names another tree; the root
-# /usr/local/azsupport given as PHPDEPS is taken as its static tree, the report
+# /usr/local/azbsd given as PHPDEPS is taken as its static tree, the report
 # says so.
 #
 # Exit status: 0 same options, 1 different (or no config.nice to compare with),
@@ -126,38 +126,48 @@ pecl_helper() {
 }
 mk_conf="${MAKE_CONF:-/etc/make.conf}"
 
-# The static libraries PHP is built against: those of /usr/local/azsupport/static, the
-# static tree of the package azsupport (with its libcurl, the curl of PHP, and ImageMagick
-# 7 of the package ImageMagick7: the repository azsupport of azsupport/ports;
-# its list of versions at the root of azsupport, share/doc/azsupport/VERSIONS, one for
+# The static libraries PHP is built against: those of /usr/local/azbsd/static, the
+# static tree of the package azbsd (with its libcurl, the curl of PHP, and ImageMagick
+# 7 of the package ImageMagick7: the repository azbsd of azsupport/ports;
+# its list of versions at the root of azbsd, share/doc/azbsd/VERSIONS, one for
 # the static and the shared tree), when the root has that list and the tree its
 # bin/pkg-config; else /usr/local/phpdeps of before (the release
 # phpdeps-fbsd<major>-latest; VERSIONS). PHPDEPS names another directory. The shared
-# libraries at the root of azsupport (lib/*.so, the packages of pkg mode) are never
+# libraries at the root of azbsd (lib/*.so, the packages of pkg mode) are never
 # taken: with libfoo.so next to libfoo.a the linker takes the .so, and their headers
 # are not those of the OpenSSL of the static tree. When the static libraries are
 # there, the options of the libraries they have point there, pkg-config is their
 # wrapper (them first, static link lines) and LDFLAGS put them first and keep their
 # symbols hidden, so that php, php-fpm and libphp.so need no library of
-# /usr/local/lib (deps_opts).
-azsupport_root=/usr/local/azsupport
+# /usr/local/lib (deps_opts). A server not moved to azbsd yet has the tree of the package
+# azsupport, its name before 13.12.2026: /usr/local/azsupport/static, with
+# share/doc/azsupport/VERSIONS (the list of a root is share/doc/<its name>/VERSIONS), taken
+# when there is no /usr/local/azbsd/static, and said.
+azbsd_root=/usr/local/azbsd
+azbsd_before=/usr/local/azsupport
+phpdeps_note=""
 if [ -z "${PHPDEPS:-}" ]; then
-    PHPDEPS="$azsupport_root/static"
-    if [ ! -f "$azsupport_root/share/doc/azsupport/VERSIONS" ] || [ ! -x "$PHPDEPS/bin/pkg-config" ]; then
-        [ -f /usr/local/phpdeps/VERSIONS ] && PHPDEPS=/usr/local/phpdeps
+    PHPDEPS="$azbsd_root/static"
+    if [ ! -f "$azbsd_root/share/doc/azbsd/VERSIONS" ] || [ ! -x "$PHPDEPS/bin/pkg-config" ]; then
+        if [ -f "$azbsd_before/share/doc/azsupport/VERSIONS" ] && [ -x "$azbsd_before/static/bin/pkg-config" ]; then
+            PHPDEPS="$azbsd_before/static"
+            phpdeps_note="no static tree $azbsd_root/static (the package azbsd): that of the package azsupport of before 13.12.2026, $PHPDEPS, is taken"
+        elif [ -f /usr/local/phpdeps/VERSIONS ]; then
+            PHPDEPS=/usr/local/phpdeps
+        fi
     fi
 fi
 PHPDEPS="${PHPDEPS%/}"
-# the root of azsupport given (its bin/pkg-config is the one of the shared libraries):
+# the root of azbsd given (its bin/pkg-config is the one of the shared libraries):
 # its static tree
-phpdeps_note=""
-if [ -x "$PHPDEPS/static/bin/pkg-config" ] && [ -f "$PHPDEPS/share/doc/azsupport/VERSIONS" ]; then
-    phpdeps_note="PHPDEPS=$PHPDEPS is the root of azsupport, whose shared libraries are for the packages of pkg mode: its static tree $PHPDEPS/static is taken"
+if [ -x "$PHPDEPS/static/bin/pkg-config" ] && [ -f "$PHPDEPS/share/doc/${PHPDEPS##*/}/VERSIONS" ]; then
+    phpdeps_note="PHPDEPS=$PHPDEPS is the root of ${PHPDEPS##*/}, whose shared libraries are for the packages of pkg mode: its static tree $PHPDEPS/static is taken"
     PHPDEPS="$PHPDEPS/static"
 fi
-# the list of versions: at the root of azsupport for its static tree, else in the tree
-# itself (/usr/local/phpdeps of before: VERSIONS)
-DEPS_VERSIONS="${PHPDEPS%/static}/share/doc/azsupport/VERSIONS"
+# the list of versions: at the root of azbsd (or azsupport) for its static tree, else in
+# the tree itself (/usr/local/phpdeps of before: VERSIONS)
+_r="${PHPDEPS%/static}"
+DEPS_VERSIONS="$_r/share/doc/${_r##*/}/VERSIONS"
 [ -f "$DEPS_VERSIONS" ] || DEPS_VERSIONS="$PHPDEPS/VERSIONS"
 deps_there() { [ -f "$DEPS_VERSIONS" ] && [ -x "$PHPDEPS/bin/pkg-config" ]; }
 
@@ -230,7 +240,7 @@ cpu_lacks() {
 # PKG_CONFIG_PATH in the environment lines of file $2 and pkg-config; else the
 # base system.
 ossl_incdir() {
-    # with the static libraries of /usr/local/azsupport/static installed, their OpenSSL (see deps_opts)
+    # with the static libraries of /usr/local/azbsd/static installed, their OpenSSL (see deps_opts)
     if deps_there; then
         echo "$PHPDEPS/include"; return
     fi
@@ -295,7 +305,7 @@ ossl_opts() {
 # curl_note.
 curl_note=""
 curl_opts() {
-    # with the static libraries of /usr/local/azsupport/static installed, their libcurl (deps_opts)
+    # with the static libraries of /usr/local/azbsd/static installed, their libcurl (deps_opts)
     deps_there && return 0
     [ -f ext/curl/build-libcurl.sh ] && [ -f ext/curl/libcurl/include/curl/curlver.h ] || return 0
     co="$(grep -E -m 1 '^--with-curl(=|$)' "$1")" || return 0
@@ -539,7 +549,7 @@ deps_opts() {
     bwarn=""
     if [ -n "$blevel" ]; then
         blacks="$(cpu_lacks "$blevel")"
-        [ -n "$blacks" ] && bwarn="; WARNING: the libraries are built for -march=$blevel and this CPU lacks $blacks, so PHP built against them stops with \"Illegal instruction\" here: take the packages of a lower level (the repository azsupport of the level of this CPU, x86-64-v3 or x86-64-v2: sh azsupport-ports.sh --repo)"
+        [ -n "$blacks" ] && bwarn="; WARNING: the libraries are built for -march=$blevel and this CPU lacks $blacks, so PHP built against them stops with \"Illegal instruction\" here: take the packages of a lower level (the repository azbsd of the level of this CPU, x86-64-v3 or x86-64-v2: sh azbsd-ports.sh --repo)"
     fi
     deps_note="${phpdeps_note:+$phpdeps_note; }the libraries come from the static tree $PHPDEPS ($(head -n 1 "$DEPS_VERSIONS" | sed 's/, built.*//')): static, linked into PHP${sasl}${still:+; still from pkg: $still}${bwarn}; check after make install: ldd of bin/php*, sbin/php-fpm* | grep /usr/local/lib"
 }
@@ -549,7 +559,7 @@ deps_opts() {
 # (NAME='value' lines), run from inside the PHP source tree; prints the note.
 if [ "${1:-}" = "--deps-rewrite" ]; then
     [ $# -eq 3 ] || { echo "config-check: --deps-rewrite <options file> <env file>" >&2; exit 2; }
-    deps_there || { echo "config-check: no static libraries in $PHPDEPS: $([ -f "$DEPS_VERSIONS" ] || printf 'no %s; ' "$DEPS_VERSIONS")$([ -x "$PHPDEPS/bin/pkg-config" ] || printf 'no %s; ' "$PHPDEPS/bin/pkg-config")azsupport has them in /usr/local/azsupport/static (bin/pkg-config), its list of versions at the root (share/doc/azsupport/VERSIONS)" >&2; exit 2; }
+    deps_there || { echo "config-check: no static libraries in $PHPDEPS: $([ -f "$DEPS_VERSIONS" ] || printf 'no %s; ' "$DEPS_VERSIONS")$([ -x "$PHPDEPS/bin/pkg-config" ] || printf 'no %s; ' "$PHPDEPS/bin/pkg-config")azbsd has them in /usr/local/azbsd/static (bin/pkg-config), its list of versions at the root (share/doc/azbsd/VERSIONS)" >&2; exit 2; }
     touch "$3"
     tmp="$(mktemp -d)" || exit 2
     deps_opts "$2" "$3"
@@ -560,7 +570,7 @@ fi
 
 # --pkg: the ./configure options for a hand build that replaces the PHP installed
 # as FreeBSD packages (lang/phpXY, its phpXY-* extension packages, mod_phpXY or
-# apache24-phpXY of azsupport), in
+# apache24-phpXY of azbsd), in
 # the layout of our hand builds, with the compiler flags of every build.
 if [ "${1:-}" = "--pkg" ]; then
     [ $# -le 2 ] || { sed -n 's/^# \{0,1\}//; 7,10p' "$0" >&2; exit 2; }
@@ -593,7 +603,7 @@ if [ "${1:-}" = "--pkg" ]; then
         7*) fam=7 ;;
         *) fam=8 ;;
     esac
-    # the layout of the packages of tools/azsupport-ports.sh: /usr/local, the version at the
+    # the layout of the packages of tools/azbsd-ports.sh: /usr/local, the version at the
     # end of the programs and in the directories of its own (bin/php84, etc/php84)
     prefix=/usr/local
     layout="--prefix=$prefix --program-suffix=$short --sysconfdir=$prefix/etc/php$short --libdir=$prefix/lib/php$short --includedir=$prefix/include/php$short --datadir=$prefix/share/php$short --mandir=$prefix/share/man"
@@ -605,7 +615,7 @@ if [ "${1:-}" = "--pkg" ]; then
     "$pkg" query '%Ok %Ov' "$want" > "$tmp/core" 2>/dev/null
     opt() { grep -qx "$1 $2" "$tmp/core"; }
     "$pkg" query '%dn' "$want" > "$tmp/deps" 2>/dev/null
-    # the Apache module: mod_phpXY of the FreeBSD packages, apache24-phpXY of azsupport
+    # the Apache module: mod_phpXY of the FreeBSD packages, apache24-phpXY of azbsd
     # (its package of www/mod_phpXY)
     modphp="$("$pkg" query -g '%n' "mod_php$short" "apache24-php$short" 2>/dev/null | head -n 1)"
     intl=""
@@ -691,7 +701,7 @@ pecl-openswoole | pecl-excimer | pecl-gmagick | pecl-mcrypt | pecl-ssh2)
     opt FPM on && add --enable-fpm --with-fpm-user=www --with-fpm-group=www --localstatedir=/var
     # One build makes one SAPI module (./configure: "You can build only one SAPI
     # module"). The ports build the embed library (EMBED of phpXY) and the Apache
-    # module (mod_phpXY, apache24-phpXY of azsupport) separately; with it installed the
+    # module (mod_phpXY, apache24-phpXY of azbsd) separately; with it installed the
     # Apache module stays.
     if opt EMBED on; then
         if [ -n "$modphp" ]; then
@@ -829,7 +839,7 @@ pecl-openswoole | pecl-excimer | pecl-gmagick | pecl-mcrypt | pecl-ssh2)
         echo "  - make install puts the Apache module where $modphp has it: run pkg delete $modphp first,"
         echo "    or the next pkg upgrade writes the package's module over it."
     fi
-    opt FPM on && echo "  - php-fpm goes to $prefix/sbin/php-fpm$short; the rc.d script of the package php$short of azsupport-ports.sh is php_fpm$short."
+    opt FPM on && echo "  - php-fpm goes to $prefix/sbin/php-fpm$short; the rc.d script of the package php$short of azbsd-ports.sh is php_fpm$short."
     set -- "$want"
     [ -n "$modphp" ] && set -- "$@" "$modphp"
     while IFS= read -r p; do set -- "$@" "$p"; done < "$tmp/ext_pkgs"
