@@ -141,6 +141,7 @@ Usage: python3 tools/upstream-check.py [--dry-run] [--repo OWNER/NAME]
 """
 
 import argparse
+import atexit
 import datetime
 import email.utils
 import glob
@@ -3087,7 +3088,12 @@ def main():
              "are not checked this time" % PORTS_DIR)
     if not args.dry_run and not args.repo:
         ap.error("--repo (or $GITHUB_REPOSITORY) is needed unless --dry-run")
-    workdir = args.workdir or tempfile.mkdtemp(prefix="upstream-check-")
+    workdir = args.workdir
+    if not workdir:
+        # a work directory of its own goes away at the end: the self-hosted runners of this repository keep
+        # /tmp between the jobs, and each run left about half a gigabyte there
+        workdir = tempfile.mkdtemp(prefix="upstream-check-")
+        atexit.register(shutil.rmtree, workdir, True)
     os.makedirs(workdir, exist_ok=True)
 
     issues = None
