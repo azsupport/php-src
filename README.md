@@ -651,7 +651,7 @@ sh config.menu.sh
 | The choices | saved the way the ports save theirs, in `/var/db/azbsd-ports/phpXY.options` (when there are none, those of `azsupport-ports.sh`, its name until 13.12.2026, in `/var/db/azsupport-ports`, else those of `php-menu.sh`, its name before 04.11.2026, in `/var/db/php-menu` are read), and the start of the next run (`--reset` starts over) |
 | At the end | the packages the choices need |
 | Without dialogs | `sh azbsd-ports.sh --batch +GD -CGI` writes the script; an item of a screen of its own turns on its extension too (`+PDO_MYSQL`: PDO); `--batch --build` also builds the package, `--batch --build --install` installs it |
-| `--repo` | `sh azbsd-ports.sh --repo` writes `/usr/local/etc/pkg/repos/azbsd.conf` for the x86-64 level of the CPU (with the public key `freebsd/azbsd.pub`, when there is one, in `/usr/local/etc/pkg/keys/azbsd.pub`: the signature of the catalog is checked) and updates the catalog of azbsd; a repository azsupport of before 13.12.2026 it turns off (`enabled: no` in `azsupport.conf`); while the release of the level is not there, it writes nothing |
+| `--repo` | `sh azbsd-ports.sh --repo` writes `/usr/local/etc/pkg/repos/azbsd.conf` for the FreeBSD of the server (by the variables of pkg, `azbsd${VERSION_MAJOR}.${VERSION_MINOR}-amd64v<N>`) and the x86-64 level of the CPU (with the public key `freebsd/azbsd.pub`, when there is one, in `/usr/local/etc/pkg/keys/azbsd.pub`: the signature of the catalog is checked), `PKG_RWHICH_DATABASE = NO` into `/usr/local/etc/pkg.conf` when it has no such line, and updates the catalog of azbsd; a repository azsupport of before 13.12.2026 it turns off (`enabled: no` in `azsupport.conf`); while the release of that FreeBSD and level is not there, it writes nothing |
 | `--list` | `sh azbsd-ports.sh --list` shows the items, the paths, their state and the templates |
 
 **Templates.** The menu first asks where to start: what it found (the saved choices,
@@ -1037,15 +1037,22 @@ Until then this fork built them itself (the workflows `azsupport.yml` and `azsup
 | `curl`, `ffmpeg`, `ImageMagick6`, `ImageMagick7`, `GraphicsMagick`, `mc`, `yt-dlp` | the programs, in the place of the packages of the ports: [FFmpeg](#ffmpeg-for-the-video-sites), [ImageMagick 6 and 7](#imagemagick-6-and-7-for-the-video-sites), [mc](https://github.com/azsupport/ports#the-packages) (Midnight Commander with SFTP, no X11 and no translations; zip, 7z, rar and ISO open with `tar` of the base system) |
 | `phpXY`, `apache24-phpXY`, `phpXY-<module>` | the PHP of this fork as the ports have it: the core (CLI, php-fpm, phpize), the Apache module and one package per module (`php74-gd`, `php74-redis`, ...), the versions side by side |
 
-On a server, as root, `azbsd-ports.sh --repo` writes the repository for the level of its
-CPU and updates its catalog: x86-64-v3 (the release `azbsd-15-amd64v3` of
-azsupport/ports) when `cc -march=native` has AVX2, BMI2, FMA, F16C, LZCNT and MOVBE,
-else x86-64-v2 (`azbsd-15-amd64v2`); x86-64-v4 (`azbsd-15-amd64v4`) when it also
-has AVX512F, AVX512BW, AVX512CD, AVX512DQ and AVX512VL and that release is there (it is
-built only on request and not published yet, so x86-64-v3 until then), with the public
-key; it says the level it took and why, and the SHA-256 of the key. While the release
-of the level is not there, it writes nothing and says so. The packages then go in with
-`pkg install -r azbsd`, or through the menu of `sh azbsd-ports.sh`:
+On a server, as root, `azbsd-ports.sh --repo` writes the repository for the FreeBSD of the
+server and the level of its CPU and updates its catalog: x86-64-v3 (on FreeBSD 15.1 the
+release `azbsd15.1-amd64v3` of azsupport/ports) when `cc -march=native` has AVX2, BMI2,
+FMA, F16C, LZCNT and MOVBE, else x86-64-v2 (`azbsd15.1-amd64v2`); x86-64-v4
+(`azbsd15.1-amd64v4`) when it also has AVX512F, AVX512BW, AVX512CD, AVX512DQ and AVX512VL
+and that release is there (it is built only on request and not published yet, so
+x86-64-v3 until then), with the public key. Its url names the FreeBSD by the variables of
+pkg, `azbsd${VERSION_MAJOR}.${VERSION_MINOR}-amd64v3`, the line of the README of
+azsupport/ports: pkg fills them in with the version of the server, so that after an upgrade
+of FreeBSD it reads the release of the new version. With it `PKG_RWHICH_DATABASE = NO` goes
+into `/usr/local/etc/pkg.conf` (when it has no such line): pkg 2.9 then does not fetch, at
+each update of a catalog, the list of the files of all its packages, which only
+`pkg rwhich` reads. It says the release, the level it took and why, and the SHA-256 of the
+key. While the release of the FreeBSD of the server and its level is not there, it writes
+nothing and says so. The packages then go in with `pkg install -r azbsd`, or through the
+menu of `sh azbsd-ports.sh`:
 
 ```sh
 fetch https://github.com/azsupport/php-src/releases/download/azbsd-ports/azbsd-ports.sh
@@ -1063,8 +1070,9 @@ releases `azsupport-fbsd15-amd64v3` and `-v2` (`azsupport-fbsd15-amd64-v3` and `
 before 07.12.2026), and the script was `azsupport-ports.sh`, the file of the release
 `azsupport-ports`; the releases of those names stay as they were and are published no
 more. On a server of azsupport the menu and a build of PHP move the repository to azbsd
-once the release of its level is there: `azbsd.conf` with the url of
-`azbsd-15-amd64v<N>` and the key `azbsd.pub`, `enabled: no` in `azsupport.conf` (the way
+once the release of its FreeBSD and level is there: `azbsd.conf` with the url of
+`azbsd${VERSION_MAJOR}.${VERSION_MINOR}-amd64v<N>` and the key `azbsd.pub`,
+`PKG_RWHICH_DATABASE = NO` in `pkg.conf`, `enabled: no` in `azsupport.conf` (the way
 back: `enabled: yes` there, `rm /usr/local/etc/pkg/repos/azbsd.conf`,
 `pkg update -f -r azsupport`) and `pkg update -f -r azbsd`; `--repo` writes `azbsd.conf`
 and turns `azsupport.conf` off the same way. The url of a snapshot
@@ -1074,6 +1082,11 @@ of azsupport then move with `pkg upgrade -r azbsd`, and `pkg delete azsupport` r
 ([README of azsupport/ports](https://github.com/azsupport/ports#a-server-of-the-repository-azsupport)).
 The choices saved by `azsupport-ports.sh` (`/var/db/azsupport-ports`) are read when
 `/var/db/azbsd-ports` has none.
+
+From 13.12.2026 to 14.12.2026 the releases were `azbsd-15-amd64v3` and `azbsd-15-amd64v2`,
+without the minor version of FreeBSD; they stay as they were and are published no more. A
+server whose `azbsd.conf` names them takes the url of now from `--repo`, or by the sed of the
+[README of azsupport/ports](https://github.com/azsupport/ports#a-server-of-the-names-before-14122026).
 
 The catalog is signed with the key of aZ. `azbsd-ports.sh --repo` takes its public key
 [`freebsd/azbsd.pub`](freebsd/azbsd.pub) (the same key as `keys/azbsd.pub` of

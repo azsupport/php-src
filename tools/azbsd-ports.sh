@@ -52,9 +52,13 @@
 #                                   also build the package phpXY-static (and
 #                                   install it)
 #   sh azbsd-ports.sh --repo               write /usr/local/etc/pkg/repos/azbsd.conf (the
-#                                   repository of the x86-64 level of this CPU,
-#                                   with the public key) and pkg update -r azbsd; it
-#                                   says the level and why, and the SHA-256 of the key;
+#                                   repository of the FreeBSD of this server, by
+#                                   the variables of pkg, and of the x86-64 level
+#                                   of this CPU, with the public key), the line
+#                                   PKG_RWHICH_DATABASE = NO into
+#                                   /usr/local/etc/pkg.conf when it has none, and
+#                                   pkg update -r azbsd; it says the release, the
+#                                   level and why, and the SHA-256 of the key;
 #                                   a repository azsupport of before 13.12.2026 is
 #                                   turned off (enabled: no in azsupport.conf)
 #   sh azbsd-ports.sh --list               the items of the branch, with their state, the
@@ -1449,6 +1453,10 @@ AZBSD_REPO_CONF="${AZBSD_REPO_CONF:-/usr/local/etc/pkg/repos/azbsd.conf}"
 AZBSD_REPO_KEY="${AZBSD_REPO_KEY:-/usr/local/etc/pkg/keys/azbsd.pub}"
 work="${AZBSD_PORTS_WORK:-/var/tmp/azbsd-ports}"
 say() { echo "azbsd-ports: $*"; }
+# the FreeBSD of this server (15.1) as pkg fills in ${VERSION_MAJOR}.${VERSION_MINOR} in the
+# url of a repository, and as the releases of azsupport/ports name it: the version of the
+# userland (freebsd-version -u; uname -r without it)
+os_version() { _ov="$(freebsd-version -u 2>/dev/null || uname -r)"; echo "${_ov%%-*}"; }
 # the x86-64 level of the repository azbsd for this CPU (cc -march=native; the packages are
 # built for x86-64-v3 and -v2, and for x86-64-v4 on aZ's word only): x86-64-v3 with
 # AVX2, BMI2, FMA, F16C, LZCNT and MOVBE, else x86-64-v2; x86-64-v4 with AVX512F,
@@ -1481,7 +1489,7 @@ cpu_level_find() {
         printf '%s\n' "$_f" | grep -q "^#define __${_x}__ 1" || _m="$_m $_x"
     done
     [ -z "$_m" ] || return 0
-    _u="$AZBSD_REPO_URL/releases/download/azbsd-$(uname -r | cut -d. -f1)-amd64v4${AZBSD_CANDIDATE:+-candidate}"
+    _u="$AZBSD_REPO_URL/releases/download/azbsd$(os_version)-amd64v4${AZBSD_CANDIDATE:+-candidate}"
     if mkdir -p "$work" 2>/dev/null && fetch -q -o "$work/meta-v4.conf" "$_u/meta.conf" 2>/dev/null; then
         cpu_level_v=v4
         cpu_level_why="this CPU has AVX2, BMI2, FMA, F16C, LZCNT, MOVBE, AVX512F, AVX512BW, AVX512CD, AVX512DQ and AVX512VL (cc -march=native): the packages of x86-64-v4"
@@ -1494,29 +1502,52 @@ cpu_level() { cpu_level_find; echo "$cpu_level_v"; }
 # key_sha256 <file>: its SHA-256 (sha256 of FreeBSD, else sha256sum)
 key_sha256() { sha256 -q "$1" 2>/dev/null || sha256sum "$1" 2>/dev/null | cut -d ' ' -f 1; }
 # the url of the repository of the packages of /usr/local/azbsd for this FreeBSD and
-# this CPU into repo_url_v: the files of the release azbsd-<major>-amd64v<level> of
-# azsupport/ports (AZBSD_CANDIDATE=1: the candidate). The releases of the names before
-# 13.12.2026 (azsupport-fbsd<major>-amd64v<level>, -amd64-v<level> before 07.12.2026) have
-# the packages of those names (azsupport, /usr/local/azsupport) and are never taken here:
-# until the release of this level is there (its meta.conf does not download),
-# repo_url_why says so and nothing is written. Like cpu_level_find: call it outside
-# $(...) first
-repo_url_v="" repo_url_why=""
+# this CPU into repo_url_v: the files of the release azbsd<major>.<minor>-amd64v<level> of
+# azsupport/ports (AZBSD_CANDIDATE=1: the candidate), the FreeBSD named by the variables of
+# pkg, azbsd${VERSION_MAJOR}.${VERSION_MINOR}-amd64v<level> (since 14.12.2026; the README
+# of azsupport/ports, "A server and the repository azbsd"): pkg fills them in with the
+# FreeBSD of the server, so that after an upgrade of FreeBSD it reads the release of the new
+# version. The release pkg reads here into repo_url_rel (azbsd15.1-amd64v3). The releases of
+# the names before (azbsd-<major>-amd64v<level> of 13.12-14.12.2026, which stay as they were
+# and are published no more; azsupport-fbsd<major>-amd64v<level>, -amd64-v<level> before
+# 07.12.2026, with the packages of those names, azsupport in /usr/local/azsupport) are never
+# taken here: until the release of this FreeBSD and level is there (its meta.conf does not
+# download), repo_url_why says so and nothing is written. Like cpu_level_find: call it
+# outside $(...) first
+repo_url_v="" repo_url_why="" repo_url_rel=""
 repo_url_find() {
     [ -z "$repo_url_v" ] || return 0
-    repo_url_v="$AZBSD_REPO_URL/releases/download/azbsd-$(uname -r | cut -d. -f1)-amd64$(cpu_level)${AZBSD_CANDIDATE:+-candidate}"
-    fetch -q -o /dev/null "$repo_url_v/meta.conf" 2>/dev/null ||
-        repo_url_why="${repo_url_v##*/} is not there yet ($AZBSD_REPO_URL/releases/tag/${repo_url_v##*/} has no meta.conf): nothing is written until it is published"
+    _ru_l="$(cpu_level)${AZBSD_CANDIDATE:+-candidate}"
+    repo_url_v="$AZBSD_REPO_URL/releases/download/azbsd\${VERSION_MAJOR}.\${VERSION_MINOR}-amd64$_ru_l"
+    repo_url_rel="azbsd$(os_version)-amd64$_ru_l"
+    fetch -q -o /dev/null "$AZBSD_REPO_URL/releases/download/$repo_url_rel/meta.conf" 2>/dev/null ||
+        repo_url_why="$repo_url_rel, the release of FreeBSD $(os_version) for x86-64-$(cpu_level), is not there ($AZBSD_REPO_URL/releases/tag/$repo_url_rel has no meta.conf): nothing is written until it is published"
 }
 repo_url() { repo_url_find; echo "$repo_url_v"; }
-# the repository azbsd of $AZBSD_REPO_CONF (repo_url); with the public key of the
-# repository in $AZBSD_REPO_KEY pkg checks the signature of its catalog with it
+# the repository azbsd of $AZBSD_REPO_CONF (repo_url), the line of the README of
+# azsupport/ports; with the public key of the repository in $AZBSD_REPO_KEY pkg checks the
+# signature of its catalog with it
 repo_conf() {
     _rc_u="$(repo_url)"
     if [ -s "$AZBSD_REPO_KEY" ]; then
-        printf 'azbsd: {\n    url: "%s",\n    signature_type: "pubkey",\n    pubkey: "%s",\n    priority: 100,\n    enabled: yes\n}\n' "$_rc_u" "$AZBSD_REPO_KEY"
+        printf 'azbsd: { url: "%s", signature_type: "pubkey", pubkey: "%s", priority: 100, enabled: yes }\n' "$_rc_u" "$AZBSD_REPO_KEY"
     else
-        printf 'azbsd: {\n    url: "%s",\n    signature_type: "none",\n    priority: 100,\n    enabled: yes\n}\n' "$_rc_u"
+        printf 'azbsd: { url: "%s", signature_type: "none", priority: 100, enabled: yes }\n' "$_rc_u"
+    fi
+}
+# repo_rwhich: the line PKG_RWHICH_DATABASE = NO; into $AZBSD_PKG_CONF, as the README of
+# azsupport/ports adds it with the repository: pkg 2.9 then does not fetch, at each update of
+# the catalog of a repository, the list of all the files of its packages, nor compress it with
+# zstd at level 19 (a minute or two for FreeBSD-ports); only pkg rwhich reads it. A line
+# PKG_RWHICH_DATABASE there already stays as it is
+AZBSD_PKG_CONF="${AZBSD_PKG_CONF:-/usr/local/etc/pkg.conf}"
+repo_rwhich() {
+    if grep -qs '^PKG_RWHICH_DATABASE' "$AZBSD_PKG_CONF"; then
+        say "$AZBSD_PKG_CONF has $(grep '^PKG_RWHICH_DATABASE' "$AZBSD_PKG_CONF" | head -n 1): left as it is"
+    elif echo 'PKG_RWHICH_DATABASE = NO;' >> "$AZBSD_PKG_CONF"; then
+        say "$AZBSD_PKG_CONF: PKG_RWHICH_DATABASE = NO; added (pkg update fetches no list of the files of all the packages, which only pkg rwhich reads)"
+    else
+        say "cannot write $AZBSD_PKG_CONF: PKG_RWHICH_DATABASE = NO; not added"
     fi
 }
 # the repository azsupport, the name before 13.12.2026 of the repository azbsd: its file
@@ -1540,28 +1571,31 @@ repo_before_off() {
 }
 # repo_migrate: a server of the repository azsupport of before 13.12.2026 (azsupport.conf,
 # enabled, with the url of the release azsupport-fbsd<major>-amd64v<N>, or -amd64-v<N> of
-# before 07.12.2026, or their -candidate) moves to azbsd once the release
-# azbsd-<major>-amd64v<N> of its level is there (the README of azsupport/ports, "A server
-# of the repository azsupport"): the key azbsd.pub
-# (repo_key), azbsd.conf with the url of that release (an azbsd.conf there already stays as
-# it is), azsupport.conf with enabled: no (repo_before_off), pkg update -f -r azbsd and its
-# catalog checked by pkg rquery (pkg update leaves with 0 after "Invalid signature, removing
-# repository."). The packages are not touched: pkg upgrade -r azbsd moves them, then pkg
-# delete azsupport (it says so). A url of a snapshot (<release>-<YYMMDDHHMM>,
+# before 07.12.2026, or their -candidate) moves to azbsd once the release of its FreeBSD and
+# level, azbsd<major>.<minor>-amd64v<N>, is there (the README of azsupport/ports, "A server
+# of the repository azsupport"): the key azbsd.pub (repo_key), azbsd.conf with the url of
+# that release by the variables of pkg, azbsd${VERSION_MAJOR}.${VERSION_MINOR}-amd64v<N>, and
+# the line PKG_RWHICH_DATABASE = NO in pkg.conf (repo_rwhich; an azbsd.conf there already
+# stays as it is), azsupport.conf with enabled: no (repo_before_off), pkg update -f -r azbsd
+# and its catalog checked by pkg rquery (pkg update leaves with 0 after "Invalid signature,
+# removing repository."). The packages are not touched: pkg upgrade -r azbsd moves them, then
+# pkg delete azsupport (it says so). A url of a snapshot (<release>-<YYMMDDHHMM>,
 # <release>-<YYYYMMDD>-<HHMM>) is a choice: left as it is. Status 0: no repository azsupport
 # enabled, or moved; 1: one that stays, and why is said.
 repo_migrate() {
     repo_before_on || return 0
     _rm_u="$(sed -n 's/.*url[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$AZBSD_REPO_CONF_BEFORE" | head -n 1)"
     _rm_o="${_rm_u##*/}"
-    _rm_n="$(printf '%s\n' "$_rm_o" | sed -n 's#^azsupport-fbsd\([0-9][0-9]*\)-amd64-\{0,1\}\(v[0-9]\)\(-candidate\)\{0,1\}$#azbsd-\1-amd64\2\3#p')"
-    if [ -z "$_rm_n" ]; then
+    # its level, and -candidate: v3 of azsupport-fbsd15-amd64v3 and of azsupport-fbsd15-amd64-v3
+    _rm_l="$(printf '%s\n' "$_rm_o" | sed -n 's#^azsupport-fbsd[0-9][0-9]*-amd64-\{0,1\}\(v[0-9]\)\(-candidate\)\{0,1\}$#\1\2#p')"
+    if [ -z "$_rm_l" ]; then
         say "$AZBSD_REPO_CONF_BEFORE: the repository azsupport of before 13.12.2026, its url ${_rm_u:-none} not that of a release (a snapshot is a choice): left as it is; the move to azbsd by hand: the README of azsupport/ports, \"A server of the repository azsupport\""
         return 1
     fi
-    _rm_nu="${_rm_u%/*}/$_rm_n"
-    if ! fetch -q -o /dev/null "$_rm_nu/meta.conf" 2>/dev/null; then
-        say "$AZBSD_REPO_CONF_BEFORE: the repository azsupport of before 13.12.2026 ($_rm_o); $_rm_n is not there yet ($_rm_nu/meta.conf does not download): left as it is"
+    _rm_n="azbsd$(os_version)-amd64$_rm_l"
+    _rm_nu="${_rm_u%/*}/azbsd\${VERSION_MAJOR}.\${VERSION_MINOR}-amd64$_rm_l"
+    if ! fetch -q -o /dev/null "${_rm_u%/*}/$_rm_n/meta.conf" 2>/dev/null; then
+        say "$AZBSD_REPO_CONF_BEFORE: the repository azsupport of before 13.12.2026 ($_rm_o); $_rm_n, the release of FreeBSD $(os_version), is not there (${_rm_u%/*}/$_rm_n/meta.conf does not download): left as it is"
         return 1
     fi
     [ "$(id -u)" = 0 ] || { say "$AZBSD_REPO_CONF_BEFORE: the repository azsupport of before 13.12.2026 ($_rm_o) moves to azbsd, $_rm_n: as root"; return 1; }
@@ -1570,9 +1604,11 @@ repo_migrate() {
         say "$AZBSD_REPO_CONF is there already: left as it is"
     else
         repo_key || true
-        repo_url_v="$_rm_nu" repo_url_why=""
+        repo_url_v="$_rm_nu" repo_url_why="" repo_url_rel="$_rm_n"
         { mkdir -p "$(dirname "$AZBSD_REPO_CONF")" && repo_conf > "$AZBSD_REPO_CONF"; } || { say "cannot write $AZBSD_REPO_CONF"; return 1; }
         say "wrote $AZBSD_REPO_CONF:"; cat "$AZBSD_REPO_CONF"
+        say "pkg reads $_rm_n there on this FreeBSD $(os_version) (\${VERSION_MAJOR}.\${VERSION_MINOR}), after an upgrade of FreeBSD the release of the new version"
+        repo_rwhich
     fi
     repo_before_off || return 1
     pkg update -f -r azbsd > /dev/null 2>&1
@@ -1635,8 +1671,10 @@ if [ -n "$repo" ]; then
     mkdir -p "$(dirname "$AZBSD_REPO_CONF")" || exit 2
     repo_conf > "$AZBSD_REPO_CONF" || exit 2
     say "wrote $AZBSD_REPO_CONF:"; cat "$AZBSD_REPO_CONF"
+    say "pkg reads $repo_url_rel there on this FreeBSD $(os_version) (\${VERSION_MAJOR}.\${VERSION_MINOR}), after an upgrade of FreeBSD the release of the new version"
     if [ -s "$AZBSD_REPO_KEY" ]; then say "pkg checks the signature of the catalog of azbsd with $AZBSD_REPO_KEY, SHA-256 $(key_sha256 "$AZBSD_REPO_KEY") (the README of https://github.com/azsupport/ports names it)"
     else say "the repository azbsd is without the check of the signature: no $AZBSD_REPO_KEY"; fi
+    repo_rwhich
     if repo_before_on; then
         repo_before_off || exit 1
         say "the packages of azsupport move to azbsd with pkg upgrade -r azbsd, then pkg delete azsupport (the README of azsupport/ports, \"A server of the repository azsupport\")"
@@ -1938,11 +1976,12 @@ azbsd_packages_menu() {
         cpu_level_find
         repo_url_find
         [ -z "$repo_url_why" ] || die "$repo_url_why"
-        dlg --title "The repository azbsd" --yesno "There is no repository azbsd ($AZBSD_REPO_CONF). Write it, for this CPU (x86-64-$(cpu_level))?${repo_url_why:+ ($repo_url_why)}
+        dlg --title "The repository azbsd" --yesno "There is no repository azbsd ($AZBSD_REPO_CONF). Write it, for this CPU (x86-64-$(cpu_level)) and this FreeBSD $(os_version), the release $repo_url_rel (pkg fills in \${VERSION_MAJOR}.\${VERSION_MINOR}: after an upgrade of FreeBSD, the release of the new version)?
 
 $(repo_conf)" 0 0 || die "no repository azbsd: sh azbsd-ports.sh --repo writes it"
         repo_key
         mkdir -p "$(dirname "$AZBSD_REPO_CONF")" && repo_conf > "$AZBSD_REPO_CONF" || die "cannot write $AZBSD_REPO_CONF"
+        repo_rwhich
     fi
     pkg update -r azbsd > /dev/null 2>&1 || say "pkg update -r azbsd failed: the list of the repository may be old"
     mt="$(mktemp -d)" || exit 2

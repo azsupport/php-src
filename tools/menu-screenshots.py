@@ -234,7 +234,7 @@ def main():
     os.chmod(os.path.join(fake, 'pkg'), 0o755)
     azconf = os.path.join(work, 'azbsd.conf')
     with open(azconf, 'w') as f:
-        f.write('azbsd: { url: "https://github.com/azsupport/ports/releases/download/azbsd-15-amd64v3", '
+        f.write('azbsd: { url: "https://github.com/azsupport/ports/releases/download/azbsd${VERSION_MAJOR}.${VERSION_MINOR}-amd64v3", '
                 'signature_type: "none", priority: 100, enabled: yes }\n')
     mkconf = os.path.join(work, 'make.conf')
     with open(mkconf, 'w') as f:

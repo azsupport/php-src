@@ -646,7 +646,7 @@ sh config.menu.sh
 | Выбор | сохраняется так же, как его сохраняют порты, — в `/var/db/azbsd-ports/phpXY.options` (если своего нет, читается выбор `azsupport-ports.sh`, как скрипт назывался до 13.12.2026, из `/var/db/azsupport-ports`, иначе выбор `php-menu.sh`, как он назывался до 04.11.2026, из `/var/db/php-menu`) — и становится началом следующего запуска (`--reset` начинает заново) |
 | В конце | пакеты, которые нужны выбору |
 | Без диалогов | `sh azbsd-ports.sh --batch +GD -CGI` пишет скрипт; пункт со своего экрана включает и своё расширение (`+PDO_MYSQL` — PDO); `--batch --build` ещё и собирает пакет, `--batch --build --install` и ставит его |
-| `--repo` | `sh azbsd-ports.sh --repo` пишет `/usr/local/etc/pkg/repos/azbsd.conf` под уровень x86-64 процессора (с открытым ключом `freebsd/azbsd.pub`, если он есть, в `/usr/local/etc/pkg/keys/azbsd.pub`: подпись каталога проверяется) и обновляет каталог azbsd; репозиторий azsupport до 13.12.2026 он выключает (`enabled: no` в `azsupport.conf`); пока релиза уровня нет, ничего не пишет |
+| `--repo` | `sh azbsd-ports.sh --repo` пишет `/usr/local/etc/pkg/repos/azbsd.conf` под версию FreeBSD сервера (переменными pkg, `azbsd${VERSION_MAJOR}.${VERSION_MINOR}-amd64v<N>`) и уровень x86-64 процессора (с открытым ключом `freebsd/azbsd.pub`, если он есть, в `/usr/local/etc/pkg/keys/azbsd.pub`: подпись каталога проверяется), `PKG_RWHICH_DATABASE = NO` в `/usr/local/etc/pkg.conf`, если такой строки там нет, и обновляет каталог azbsd; репозиторий azsupport до 13.12.2026 он выключает (`enabled: no` в `azsupport.conf`); пока релиза этой FreeBSD и уровня нет, ничего не пишет |
 | `--list` | `sh azbsd-ports.sh --list` показывает пункты, пути, их состояние и шаблоны |
 
 **Шаблоны.** Сначала меню спрашивает, с чего начать: с того, что оно нашло (сохранённый
@@ -1017,14 +1017,20 @@ php-src несёт старую PCRE с известными ошибками б
 | `curl`, `ffmpeg`, `ImageMagick6`, `ImageMagick7`, `GraphicsMagick`, `mc`, `yt-dlp` | программы, вместо пакетов портов: [FFmpeg](#ffmpeg-для-видеосайтов), [ImageMagick 6 и 7](#imagemagick-6-и-7-для-видеосайтов), [mc](https://github.com/azsupport/ports/blob/main/README.ru.md#пакеты) (Midnight Commander с SFTP, без X11 и переводов; zip, 7z, rar и ISO открывает через `tar` базы) |
 | `phpXY`, `apache24-phpXY`, `phpXY-<модуль>` | PHP этого форка так, как он в портах: ядро (CLI, php-fpm, phpize), модуль Apache и по пакету на модуль (`php74-gd`, `php74-redis`, …), версии рядом |
 
-На сервере от root `azbsd-ports.sh --repo` записывает репозиторий под уровень его
-процессора и обновляет его каталог: x86-64-v3 (релиз `azbsd-15-amd64v3` из
-azsupport/ports), если `cc -march=native` знает у процессора AVX2, BMI2, FMA, F16C,
-LZCNT и MOVBE, иначе x86-64-v2 (`azbsd-15-amd64v2`); x86-64-v4
-(`azbsd-15-amd64v4`) — если ещё и AVX512F, AVX512BW, AVX512CD, AVX512DQ и AVX512VL и
+На сервере от root `azbsd-ports.sh --repo` записывает репозиторий под версию FreeBSD сервера
+и уровень его процессора и обновляет его каталог: x86-64-v3 (на FreeBSD 15.1 — релиз
+`azbsd15.1-amd64v3` из azsupport/ports), если `cc -march=native` знает у процессора AVX2,
+BMI2, FMA, F16C, LZCNT и MOVBE, иначе x86-64-v2 (`azbsd15.1-amd64v2`); x86-64-v4
+(`azbsd15.1-amd64v4`) — если ещё и AVX512F, AVX512BW, AVX512CD, AVX512DQ и AVX512VL и
 этот релиз есть (собирается только по запросу и пока не опубликован, так что до тех пор
-x86-64-v3), с открытым ключом; он пишет, какой уровень взял и почему, и SHA-256 ключа.
-Пока релиза уровня нет, он ничего не пишет и говорит об этом.
+x86-64-v3), с открытым ключом. Его url называет FreeBSD переменными pkg,
+`azbsd${VERSION_MAJOR}.${VERSION_MINOR}-amd64v3`, — строка README azsupport/ports: pkg
+подставляет в них версию сервера, и после обновления FreeBSD читает релиз новой версии.
+Вместе с ним в `/usr/local/etc/pkg.conf` идёт `PKG_RWHICH_DATABASE = NO` (если такой строки
+там нет): pkg 2.9 тогда не качает при каждом обновлении каталога список файлов всех его
+пакетов, который читает только `pkg rwhich`. Он пишет релиз, какой уровень взял и почему, и
+SHA-256 ключа. Пока релиза версии FreeBSD сервера и его уровня нет, он ничего не пишет и
+говорит об этом.
 Дальше пакеты ставятся через `pkg install -r azbsd` или через меню `sh azbsd-ports.sh`:
 
 ```sh
@@ -1042,7 +1048,8 @@ pkg install -r azbsd php84 apache24-php84 php84-opcache php84-gd php84-mbstring 
 и `-v2` (до 07.12.2026 — `azsupport-fbsd15-amd64-v3` и `-v2`), а скрипт — `azsupport-ports.sh`,
 файл релиза `azsupport-ports`; релизы этих имён остаются как были и больше не публикуются.
 На сервере azsupport меню и сборка PHP переводят репозиторий на azbsd, когда релиз его
-уровня есть: `azbsd.conf` с url `azbsd-15-amd64v<N>` и ключом `azbsd.pub`, `enabled: no` в
+версии FreeBSD и уровня есть: `azbsd.conf` с url `azbsd${VERSION_MAJOR}.${VERSION_MINOR}-amd64v<N>`
+и ключом `azbsd.pub`, `PKG_RWHICH_DATABASE = NO` в `pkg.conf`, `enabled: no` в
 `azsupport.conf` (обратно — `enabled: yes` там, `rm /usr/local/etc/pkg/repos/azbsd.conf`,
 `pkg update -f -r azsupport`) и `pkg update -f -r azbsd`; `--repo` пишет `azbsd.conf` и так же
 выключает `azsupport.conf`. url снимка (`<релиз>-<ГГММДДЧЧММ>`, `<релиз>-<ГГГГММДД>-<ЧЧММ>`)
@@ -1051,6 +1058,11 @@ pkg install -r azbsd php84 apache24-php84 php84-opcache php84-gd php84-mbstring 
 ([README azsupport/ports](https://github.com/azsupport/ports/blob/main/README.ru.md#сервер-репозитория-azsupport)).
 Выбор, сохранённый `azsupport-ports.sh` (`/var/db/azsupport-ports`), читается, если в
 `/var/db/azbsd-ports` своего нет.
+
+С 13.12.2026 по 14.12.2026 релизы назывались `azbsd-15-amd64v3` и `azbsd-15-amd64v2`, без
+минорной версии FreeBSD; они остаются как были и больше не публикуются. Сервер, чей
+`azbsd.conf` называет их, получает нынешний url от `--repo` или sed из
+[README azsupport/ports](https://github.com/azsupport/ports/blob/main/README.ru.md#сервер-с-именами-до-14122026).
 
 Каталог подписан ключом aZ. `azbsd-ports.sh --repo` берёт его открытый ключ
 [`freebsd/azbsd.pub`](freebsd/azbsd.pub) (тот же ключ, что `keys/azbsd.pub` в azsupport/ports;
