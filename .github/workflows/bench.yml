@@ -135,6 +135,7 @@ jobs:
           release: '15.1'
           envs: 'BENCH_VERSION BENCH_REPEAT BENCH_VARIANTS BENCH_TESTS BENCH_EMBED BENCH_FLAGS BENCH_GCC_REPO BENCH_MODULES'
           prepare: |
+            printf '%s\n' 'PKG_RWHICH_DATABASE = NO;' >> /usr/local/etc/pkg.conf
             mkdir -p bench-results
             sh tools/bench.sh --deps > bench-results/deps.log 2>&1 || true
           run: |
