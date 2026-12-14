@@ -1,7 +1,8 @@
 name: delete releases
 # Delete releases of builds with their tags: a session of Claude may not delete
 # releases. Only the tags of builds (azsupport-fbsd*, ffmpeg-fbsd*, imagemagick-fbsd*,
-# phpdeps-fbsd*); never freebsd-* (the tarballs of the branches) or azbsd-ports.
+# phpdeps-fbsd*) and those of the repository az, the name before 25.11.2026 (az-*: aZ
+# 14.12.2026 «Удаляй», «да»); never freebsd-* (the tarballs of the branches) or azbsd-ports.
 # Started by hand: Actions, "delete releases", "Run workflow", or gh api.
 on:
   workflow_dispatch:
@@ -26,7 +27,7 @@ jobs:
           rc=0
           for t in $TAGS; do
             case "$t" in
-              azsupport-fbsd*|ffmpeg-fbsd*|imagemagick-fbsd*|phpdeps-fbsd*) ;;
+              azsupport-fbsd*|ffmpeg-fbsd*|imagemagick-fbsd*|phpdeps-fbsd*|az-*) ;;
               *) echo "::error::$t: not a release of a build, left as it is"; rc=1; continue ;;
             esac
             if gh release delete "$t" --repo "$GITHUB_REPOSITORY" --cleanup-tag -y; then
