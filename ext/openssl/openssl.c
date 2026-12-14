@@ -3276,6 +3276,23 @@ PHP_FUNCTION(openssl_csr_get_public_key)
 	X509_REQ_free(csr);
 #endif
 
+	/* OpenSSL 3 keeps the key that was assigned to the request, private part
+	 * included, and X509_REQ_dup() copies it with the request: the duplicate
+	 * above gives the public part alone with OpenSSL 1.1 only. A round trip
+	 * through PEM keeps the public part whatever the library, as PHP 8.1 and
+	 * later do (php_openssl_extract_public_key()). */
+	if (tpubkey) {
+		EVP_PKEY *pub_only = NULL;
+		BIO *bio = BIO_new(BIO_s_mem());
+
+		if (bio && PEM_write_bio_PUBKEY(bio, tpubkey)) {
+			pub_only = PEM_read_bio_PUBKEY(bio, NULL, NULL, NULL);
+		}
+		BIO_free(bio);
+		EVP_PKEY_free(tpubkey);
+		tpubkey = pub_only;
+	}
+
 	if (tpubkey == NULL) {
 		RETURN_FALSE;
 	}

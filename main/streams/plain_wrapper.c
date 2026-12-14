@@ -1144,14 +1144,14 @@ static int php_plain_files_rename(php_stream_wrapper *wrapper, const char *url_f
 					 */
 					if (VCWD_CHOWN(url_to, sb.st_uid, sb.st_gid)) {
 						php_error_docref2(NULL TSRMLS_CC, url_from, url_to, E_WARNING, "%s", strerror(errno));
-						if (errno == EPERM) {
+						if (errno != EPERM) {
 							success = 0;
 						}
 					}
 					if (success) {
 						if (VCWD_CHMOD(url_to, sb.st_mode)) {
 							php_error_docref2(NULL TSRMLS_CC, url_from, url_to, E_WARNING, "%s", strerror(errno));
-							if (errno == EPERM) {
+							if (errno != EPERM) {
 								success = 0;
 							}
 						}
