@@ -259,6 +259,7 @@ has not closed in a release; each patch names its source in its `Origin:` line:
 |---|---|---|
 | 7.4, 8.1 to 8.6 | `backport-mysqlnd-greet-scramble.patch` | mysqlnd: a greeting of the server that ended inside the second part of the scramble gave the bytes after the packet to the scramble (an over-read, open in php-src too); our check of 5.6, with the stricter bound of php-src [pull request 26018](https://github.com/php/php-src/pull/26018) (open), and two fake server tests |
 | 5.6, 8.2 to 8.6 | `backport-zz-soap-gh25628-dtd-node.patch` | SOAP, GH-25628: the DTD that the fix of GHSA-4646-p932-gw34 keeps in the document was taken for the element it is named after (the Envelope of a request, a WSDL, a schema); php-src [7d0baa8ae0](https://github.com/php/php-src/commit/7d0baa8ae035620eee1b1f6187b3668cbfa3ac62) of 30.11.2026 (8.6: in php-8.6.1RC1, not in 8.6.0), in Remi Collet's 7.4 and 8.1, not in his 5.6 |
+| 5.6 | `backport-rename-exdev-eperm-ours.patch` | bug #77630 as the branch of Remi carries it (0c78ce21f9): `rename()` between file systems failed when `chown()` or `chmod()` of the copy failed with EPERM (a process that is not root, a source file of a group it is not in) and went on at the other errors, the other way round against php-src; the conditions of php-src (14.12.2026) |
 
 **The commits.** Every branch is upstream plus these commits, in this order:
 
