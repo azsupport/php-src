@@ -1086,7 +1086,23 @@ AS_CASE([$host_alias], [[i[3456]86-*-linux-* | x86_64-*-linux-*]],
       LDFLAGS=$save_LDFLAGS])
     AS_VAR_IF([php_cv_have_max_page_size], [yes],
       [EXTRA_LDFLAGS_PROGRAM="$EXTRA_LDFLAGS_PROGRAM -Wl,-zmax-page-size=2097152"])
-  ])
+  ])],
+  [[x86_64-*-freebsd* | amd64-*-freebsd*]],
+  [dnl azsupport/php-src: on FreeBSD too the programs of PHP are loaded at a 2 MB
+  dnl boundary, for opcache.huge_code_pages (the whole 2 MB blocks of their
+  dnl code are the same at every start, and free address space follows the
+  dnl block the code ends in).
+  AC_CACHE_CHECK([linker support for -zmax-page-size=2097152],
+    [php_cv_have_max_page_size], [
+    save_LDFLAGS=$LDFLAGS
+    LDFLAGS="$LDFLAGS -Wl,-zmax-page-size=2097152"
+    AC_RUN_IFELSE([AC_LANG_PROGRAM()],
+      [php_cv_have_max_page_size=yes],
+      [php_cv_have_max_page_size=no],
+      [php_cv_have_max_page_size=no])
+    LDFLAGS=$save_LDFLAGS])
+  AS_VAR_IF([php_cv_have_max_page_size], [yes],
+    [EXTRA_LDFLAGS_PROGRAM="$EXTRA_LDFLAGS_PROGRAM -Wl,-zmax-page-size=2097152"])
 ])
 
 enable_shared=yes
