@@ -568,7 +568,7 @@ dnl Fix for these systems is already included in GCC 7, but not on GCC 6.
 dnl
 dnl At least some versions of FreeBSD seem to have buggy ifunc support, see
 dnl bug #77284. Conservatively don't use ifuncs on FreeBSD.
-AS_CASE([$host_alias], [*-*-*android*|*-*-*uclibc*|*-*-*musl*|*freebsd*|*openbsd*], [true], [
+AS_CASE([$host_alias], [*-*-*android*|*-*-*uclibc*|*-*-*musl*|*openbsd*], [true], [
   AX_GCC_FUNC_ATTRIBUTE([ifunc])
   AX_GCC_FUNC_ATTRIBUTE([target])
 ])
@@ -1076,6 +1076,27 @@ case $host_alias in
         else
             AC_MSG_RESULT([no])
         fi
+    fi
+    ;;
+  x86_64-*-freebsd* | amd64-*-freebsd*)
+    dnl azsupport/php-src: on FreeBSD too the programs of PHP are loaded at a 2 MB
+    dnl boundary, for opcache.huge_code_pages (the whole 2 MB blocks of their
+    dnl code are the same at every start, and free address space follows the
+    dnl block the code ends in).
+    AC_MSG_CHECKING(linker support for -zmax-page-size=2097152)
+    save_LDFLAGS=$LDFLAGS
+    LDFLAGS="$LDFLAGS -Wl,-zmax-page-size=2097152"
+    AC_RUN_IFELSE(
+        [AC_LANG_PROGRAM()],
+        [ac_cv_max_page_size=yes],
+        [ac_cv_max_page_size=no],
+        [ac_cv_max_page_size=no])
+    LDFLAGS=$save_LDFLAGS
+    if test "$ac_cv_max_page_size" = "yes"; then
+        AC_MSG_RESULT([yes])
+        EXTRA_LDFLAGS_PROGRAM="$EXTRA_LDFLAGS_PROGRAM -Wl,-zmax-page-size=2097152"
+    else
+        AC_MSG_RESULT([no])
     fi
     ;;
 esac
