@@ -202,6 +202,45 @@ def ok(cmd, cwd=None):
     return subprocess.run(cmd, cwd=cwd, capture_output=True).returncode == 0
 
 
+# GitHub turns "#<n>", "GH-<n>", "<owner>/<repo>#<n>" and the URL of an issue or a pull request
+# in the text of an issue into a reference, and the issue or pull request it names shows "azsupport
+# mentioned this" on its page: in this fork a number that no issue of the fork has is that of
+# php/php-src, so the "(#1282)" of an upstream commit subject quoted here names php/php-src#1282
+# (15.12.2026). A "@<name>" notifies that account. unlink_refs makes the text of an issue say the same
+# without that: "GH 1282", "# 1282", "nginx/nginx GH 1943", the URL through redirect.github.com
+# (GitHub's way to link without a backlink), "`@name`"; code spans and code blocks (diffs) stay as
+# they are, GitHub links nothing there.
+_GH_URL = re.compile(r"^(https?://)(?:www\.)?github\.com/(?=[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]+/"
+                     r"(?:issues|pull|pulls|discussions)/\d)")
+_REF = re.compile(r"(?P<url>https?://[^\s<>\"`()]+)"
+                  r"|(?P<repo>[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]+)#(?=\d)"
+                  r"|(?<![A-Za-z0-9])(?P<gh>[Gg][Hh])-(?=\d)"
+                  r"|(?<!&)(?P<hash>#)(?=\d)"
+                  r"|(?<![\w@./+`-])@(?P<at>[A-Za-z0-9][A-Za-z0-9-]{0,38})(?![\w@-])")
+_CODE = re.compile(r"^(```|~~~)[^\n]*\n.*?^\1[ \t]*$|(`+)(?!`).+?(?<!`)\2(?!`)", re.M | re.S)
+
+
+def unlink_refs(text, markdown=True):
+    """text (an issue: markdown; a title: markdown=False) without references and mentions."""
+    code = [(m.start(), m.end()) for m in _CODE.finditer(text)] if markdown else []
+
+    def one(m):
+        if any(a <= m.start() < b for a, b in code):
+            return m.group(0)
+        if m.group("url"):
+            return _GH_URL.sub(r"\1redirect.github.com/", m.group(0))
+        if m.group("repo"):
+            return m.group("repo") + " GH "
+        if m.group("gh"):
+            return m.group("gh") + " "
+        if m.group("hash"):
+            # "# 5" at the start of a line of markdown would be a heading: "\# 5" there
+            return "\\# " if markdown and (m.start() == 0 or text[m.start() - 1] == "\n") else "# "
+        return "`@%s`" % m.group("at") if markdown else m.group(0)
+
+    return _REF.sub(one, text)
+
+
 def conf_file(name):
     """The path of a conf file: freebsd/<name>, or that of a bundle in the checkout of
     azsupport/ports (PORTS_CONF)."""
@@ -3141,6 +3180,10 @@ def main():
         findings += more
         checked |= checked_more
 
+    # no reference to an issue or pull request elsewhere, no mention (unlink_refs); the cap keeps the body
+    # with what sync() adds under the 65536 characters GitHub takes
+    for f in findings:
+        f["title"], f["body"] = unlink_refs(f["title"], markdown=False), unlink_refs(f["body"])[:BODY_LIMIT + 4000]
     summary = ["- %s" % f["title"] for f in findings] or ["- nothing new"]
     print("\n".join(summary))
     if os.environ.get("GITHUB_STEP_SUMMARY"):
