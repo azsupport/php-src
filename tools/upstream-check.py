@@ -104,7 +104,10 @@ release of the extension, of any line, is for that PHP: its package.xml or compo
 gives a range with an upper bound that reaches it, or, with no upper bound, the CI of
 its repository at the tag tests that PHP (.github/workflows). "archive" rows, an archive
 whose name stays while its content changes with each release (the loaders of ionCube for
-FreeBSD): an issue when one of its members matches the pattern of the row.
+FreeBSD): an issue when one of its members matches the pattern of the row. "files" rows, the
+files of a directory that carry no version (the dictionaries of the lemmatizers of Manticore
+Search): an issue when its index has a file dated after the date of the row or one of a new
+name, or a file of the distinfo of the port has another size or SHA-256 there.
 
 Default versions. The "default" rows of freebsd/upstream.conf: PYTHON_DEFAULT and
 PERL5_DEFAULT of Mk/bsd.default-versions.mk of freebsd-ports main against the
@@ -2981,6 +2984,107 @@ def check_archives():
                          "body": "\n".join(lines)})
     return findings, checked
 
+# a row of an autoindex page (nginx): the name, its date, its size
+AUTOINDEX_ROW = re.compile(r'<a href="([^"?/][^"]*)">[^<]*</a>\s+(\d{2}-[A-Za-z]{3}-\d{4} \d{2}:\d{2})\s+(\d+|-)')
+
+
+def distinfo_files(port):
+    """The files of the distinfo of a port of azsupport/ports (PORTS_DIR): {name: (size, sha256)}, the name
+    without DIST_SUBDIR; None when the port has no distinfo (not in the tree yet)."""
+    path = os.path.join(PORTS_DIR, port, "distinfo")
+    if not os.path.isfile(path):
+        return None
+    files = {}
+    with open(path) as f:
+        for line in f:
+            m = re.match(r"(SHA256|SIZE) \((.+)\) = (\S+)$", line.strip())
+            if m:
+                files.setdefault(m.group(2).rsplit("/", 1)[-1], {})[m.group(1)] = m.group(3)
+    return {n: (int(v.get("SIZE", -1)), v.get("SHA256", "")) for n, v in files.items()}
+
+
+def check_files():
+    """files rows: "files <name> <url of a directory> <date> <ours>", the files of a directory of an upstream that
+    carry no version (the dictionaries of the lemmatizers of Manticore Search: repository/morphology/ of
+    repo.manticoresearch.com, de.pak.tgz and the others, for textproc/manticore-lemmatizer): an issue when the index
+    of the directory (an autoindex page: name, date, size) has a file dated after <date> or a name whose stem (the
+    part before its first dot: de of de.pak.tar.xz) no file of the distinfo of <ours> has (a new file of it), or
+    when a file of that distinfo, fetched from the directory, is not there or has another size or SHA-256 (the
+    same name, another content). After the review (a new version of <ours>: the date of its newest file, YYMMDD),
+    move <date>."""
+    findings, checked = [], set()
+    for row in conf("upstream.conf"):
+        if row[0] != "files":
+            continue
+        if len(row) < 5:
+            warn("files: a row needs <name> <url of a directory> <date> <ours>: %s" % " ".join(row))
+            continue
+        name, url, since, ours = row[1], row[2], row[3], row[4]
+        if not url.endswith("/"):
+            warn("files %s: the url of a directory ends in /: %s" % (name, url))
+            continue
+        try:
+            since_day = datetime.datetime.strptime(since, "%Y-%m-%d").date()
+        except ValueError:
+            warn("files %s: the date is YYYY-MM-DD: %s" % (name, since))
+            continue
+        ours_files = distinfo_files(ours)
+        if not ours_files:
+            warn("files %s: no distinfo of %s in %s: not checked" % (name, ours, PORTS_DIR))
+            continue
+        try:
+            index = http_bytes(url, timeout=60)
+        except RuntimeError as e:
+            warn("files %s: %s" % (name, e))
+            continue
+        if index is None:
+            warn("files %s: %s is not there (HTTP 404)" % (name, url))
+            continue
+        listed = {}
+        for m in AUTOINDEX_ROW.finditer(index.decode("utf-8", "replace")):
+            listed[urllib.parse.unquote(m.group(1))] = (
+                datetime.datetime.strptime(m.group(2), "%d-%b-%Y %H:%M"), m.group(3))
+        if not listed:
+            warn("files %s: no file in the index of %s (not an autoindex page?)" % (name, url))
+            continue
+        stems = {n.split(".", 1)[0] for n in ours_files}
+        newer = sorted(n for n, (d, _s) in listed.items() if d.date() > since_day)
+        new_stems = sorted(n for n in listed if n.split(".", 1)[0] not in stems)
+        changed, failed = [], False
+        for n, (size, sha) in sorted(ours_files.items()):
+            try:
+                body = http_bytes(url + urllib.parse.quote(n), timeout=600)
+            except RuntimeError as e:
+                warn("files %s: %s: %s" % (name, n, e))
+                failed = True
+                continue
+            if body is None:
+                changed.append("`%s`: not there (HTTP 404)" % n)
+                continue
+            got = hashlib.sha256(body).hexdigest()
+            if len(body) != size or got != sha:
+                changed.append("`%s`: %d bytes, SHA-256 `%s` (the distinfo: %d bytes, `%s`)" % (n, len(body), got, size, sha))
+        if failed:
+            continue
+        checked.add("files:%s" % name)
+        if not (newer or new_stems or changed):
+            continue
+        lines = ["The files of [%s](%s), which carry no version, against the row `files %s` of "
+                 "`freebsd/upstream.conf` (%s) and the distinfo of %s:" % (url, url, name, since, ours), ""]
+        lines += ["- dated after %s: %s" % (since, ", ".join(
+            "`%s` (%s, %s bytes)" % (n, listed[n][0].strftime("%d.%m.%Y %H:%M"), listed[n][1]) for n in newer))] if newer else []
+        lines += ["- not of the files of %s (a new one): %s" % (ours, ", ".join("`%s`" % n for n in new_stems))] if new_stems else []
+        lines += ["- %s" % c for c in changed]
+        lines += ["", "Take them into %s: its distinfo, its version (the date of its newest file, YYMMDD) and its "
+                      "DIST_SUBDIR; then move the date of the row. Not wanted: close this issue, the check does not "
+                      "reopen it." % ours]
+        findings.append({"key": "files:%s:%s" % (name, hashlib.sha256(("%s|%s|%s" % (newer, new_stems, changed)).encode()).hexdigest()[:12]),
+                         "kind": "release",
+                         "title": "%s: the files of %s changed (for %s)" % (name, url.rstrip("/").rsplit("/", 1)[-1], ours),
+                         "body": "\n".join(lines)})
+    return findings, checked
+
+
 def port_finding(git, port, rev, kept, commits, moved, base):
     lines = []
     if moved:
@@ -3164,6 +3268,7 @@ def main():
         ("suse", check_suse),
         ("support", lambda: check_support(workdir)),
         ("archives", check_archives),
+        ("files", check_files),
     )
     only = set(re.split(r"[\s,]+", args.only.strip())) if args.only and args.only.strip() else None
     if only and only - {n for n, _c in checks}:
