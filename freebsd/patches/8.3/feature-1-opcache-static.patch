@@ -1,10 +1,10 @@
-Description: OPcache built into PHP instead of opcache.so, as PHP 8.5 always does: the module registers the zend_extension in its MINIT, and the startup of the zend_extension registers the INI entries after its globals, in the order opcache.so has. No zend_extension line is needed; zend_extension=opcache.so is skipped quietly, also when an old opcache.so is still in extension_dir. Without the option opcache.so is built as before. Not with ZTS and the JIT: before PHP 8.5 the JIT reaches thread-local data in a way that works only from opcache.so, so configure stops (add --disable-opcache-jit, or build opcache.so). With OPcache built in, opcache.huge_code_pages is ignored with one warning at startup (ini_get and phpinfo still show the configured value), since remapping the code of the PHP binary would remap the remapping code too and crash.
+Description: OPcache built into PHP instead of opcache.so, as PHP 8.5 always does: the module registers the zend_extension in its MINIT, and the startup of the zend_extension registers the INI entries after its globals, in the order opcache.so has. No zend_extension line is needed; zend_extension=opcache.so is skipped quietly, also when an old opcache.so is still in extension_dir. Without the option opcache.so is built as before. Not with ZTS and the JIT: before PHP 8.5 the JIT reaches thread-local data in a way that works only from opcache.so, so configure stops (add --disable-opcache-jit, or build opcache.so). With OPcache built in, opcache.huge_code_pages works on FreeBSD 13 and later as with opcache.so (compat-opcache-huge-code-pages.patch: its swap of the mapping is safe for the code that runs); elsewhere it is ignored with one warning at startup (ini_get and phpinfo still show the configured value), since the move of php-src before 8.5 would remap the remapping code too and crash.
 Option: --enable-opcache-static
 Origin: azsupport; the approach of php/php-src 7b4c14dc (PHP 8.5, "Make OPcache non-optional"), kept behind COMPILE_DL_OPCACHE so that the opcache.so build is unchanged
-Note: the upstream fix of opcache.huge_code_pages for an OPcache built in (PHP 8.5, php/php-src#19388: accel_remap_huge_pages in a section of its own, .remap_stub, and only .text remapped) is not backported: it could not be tested on FreeBSD here.
+Note: the upstream fix of opcache.huge_code_pages for an OPcache built in (PHP 8.5, php/php-src#19388: accel_remap_huge_pages in a section of its own, .remap_stub, and only .text remapped) is not backported: FreeBSD has its own move (compat-opcache-huge-code-pages.patch).
 
 diff --git a/ext/opcache/ZendAccelerator.c b/ext/opcache/ZendAccelerator.c
-index 935560414..5f62e9cfa 100644
+index 0541bf5..846f0bd 100644
 --- a/ext/opcache/ZendAccelerator.c
 +++ b/ext/opcache/ZendAccelerator.c
 @@ -95,7 +95,13 @@ typedef int gid_t;
@@ -21,7 +21,7 @@ index 935560414..5f62e9cfa 100644
  
  #ifndef ZTS
  zend_accel_globals accel_globals;
-@@ -3120,6 +3126,13 @@ static void accel_move_code_to_huge_pages(void)
+@@ -3286,6 +3292,13 @@ static void accel_move_code_to_huge_pages(void)
  # endif /* defined(MAP_HUGETLB) || defined(MADV_HUGEPAGE) */
  #endif /* HAVE_HUGE_CODE_PAGES */
  
@@ -35,7 +35,7 @@ index 935560414..5f62e9cfa 100644
  static int accel_startup(zend_extension *extension)
  {
  #ifdef ZTS
-@@ -3138,11 +3151,16 @@ static int accel_startup(zend_extension *extension)
+@@ -3304,11 +3317,16 @@ static int accel_startup(zend_extension *extension)
  # endif
  #endif
  
@@ -52,23 +52,25 @@ index 935560414..5f62e9cfa 100644
  
  #ifdef ZEND_WIN32
  	if (UNEXPECTED(accel_gen_uname_id() == FAILURE)) {
-@@ -3157,7 +3175,15 @@ static int accel_startup(zend_extension *extension)
+@@ -3323,7 +3341,17 @@ static int accel_startup(zend_extension *extension)
  	     strcmp(sapi_module.name, "cli-server") == 0 ||
  		 strcmp(sapi_module.name, "cgi-fcgi") == 0 ||
  		 strcmp(sapi_module.name, "fpm-fcgi") == 0)) {
-+#ifdef COMPILE_DL_OPCACHE
++#if defined(COMPILE_DL_OPCACHE) || defined(ACCEL_HUGE_CODE_PAGES_SWAP)
  		accel_move_code_to_huge_pages();
 +#else
 +		/* OPcache built into PHP (--enable-opcache-static, azsupport/php-src):
 +		 * remapping the code of the PHP binary would remap this code too and
-+		 * crash; fixed in PHP 8.5 by php/php-src#19388, not in this branch */
++		 * crash; fixed in PHP 8.5 by php/php-src#19388, not in this branch.
++		 * The swap of FreeBSD (ACCEL_HUGE_CODE_PAGES_SWAP) is safe for the
++		 * code that runs and is used above. */
 +		(void) accel_move_code_to_huge_pages;
 +		zend_error(E_WARNING, ACCELERATOR_PRODUCT_NAME ": opcache.huge_code_pages is ignored: OPcache is built into PHP (--enable-opcache-static); the upstream fix of php/php-src#19388 is not in this branch");
 +#endif
  	}
  #endif
  
-@@ -4904,7 +4930,11 @@ static zend_result accel_finish_startup(void)
+@@ -5070,7 +5098,11 @@ static zend_result accel_finish_startup(void)
  #endif /* ZEND_WIN32 */
  }
  
@@ -81,7 +83,7 @@ index 935560414..5f62e9cfa 100644
  	PHP_VERSION,							/* version */
  	"Zend Technologies",					/* author */
 diff --git a/ext/opcache/ZendAccelerator.h b/ext/opcache/ZendAccelerator.h
-index a10ae41aa..b5f4f1a76 100644
+index a10ae41..b5f4f1a 100644
 --- a/ext/opcache/ZendAccelerator.h
 +++ b/ext/opcache/ZendAccelerator.h
 @@ -310,6 +310,7 @@ extern const char *zps_api_failure_reason;
@@ -93,7 +95,7 @@ index a10ae41aa..b5f4f1a76 100644
  zend_result  accel_activate(INIT_FUNC_ARGS);
  zend_result accel_post_deactivate(void);
 diff --git a/ext/opcache/config.m4 b/ext/opcache/config.m4
-index 6561406d5..c546221ea 100644
+index 6561406..c546221 100644
 --- a/ext/opcache/config.m4
 +++ b/ext/opcache/config.m4
 @@ -24,10 +24,24 @@ PHP_ARG_WITH([capstone],,
@@ -146,7 +148,7 @@ index 6561406d5..c546221ea 100644
    PHP_ADD_EXTENSION_DEP(opcache, pcre)
  
 diff --git a/ext/opcache/zend_accelerator_module.c b/ext/opcache/zend_accelerator_module.c
-index 90936929f..23811f29a 100644
+index 9093692..23811f2 100644
 --- a/ext/opcache/zend_accelerator_module.c
 +++ b/ext/opcache/zend_accelerator_module.c
 @@ -408,11 +408,27 @@ static ZEND_MINIT_FUNCTION(zend_accelerator)
@@ -203,7 +205,7 @@ index 90936929f..23811f29a 100644
  /* {{{ Get the scripts which are accelerated by ZendAccelerator */
  static int accelerator_get_scripts(zval *return_value)
 diff --git a/ext/opcache/zend_accelerator_module.h b/ext/opcache/zend_accelerator_module.h
-index 656336eeb..b6e11cc02 100644
+index 656336e..b6e11cc 100644
 --- a/ext/opcache/zend_accelerator_module.h
 +++ b/ext/opcache/zend_accelerator_module.h
 @@ -22,7 +22,15 @@
@@ -223,7 +225,7 @@ index 656336eeb..b6e11cc02 100644
  void zend_accel_override_file_functions(void);
  
 diff --git a/main/php_ini.c b/main/php_ini.c
-index 925438c90..d658e37f7 100644
+index 925438c..d658e37 100644
 --- a/main/php_ini.c
 +++ b/main/php_ini.c
 @@ -330,6 +330,19 @@ static void php_load_zend_extension_cb(void *arg)
