@@ -12,8 +12,12 @@
 #      release) is built and released again;
 #   3. rebuild freebsd/<target> = upstream
 #        + one commit applying the curated FreeBSD ports patches
-#        + commits for our build compatibility patches, interim security
-#          backports, bundled curl and PCRE, and the build options of this fork
+#        + commits for our build compatibility patches, the security backports
+#          (for a version that is end-of-life upstream, from its last release tag:
+#          the fixes that came after it, the numbered series backport-NNN-*.patch
+#          with the origin of each in its head; freebsd/remi.conf names Remi
+#          Collet's branch of the version, one of their sources), bundled curl
+#          and PCRE, and the build options of this fork
 #          (freebsd/patches/<target>/feature-*.patch); no PECL extension: each is
 #          a port of its own in azsupport/ports, and tools/pecl.sh puts them into
 #          ext/ for a build of PHP with them inside
@@ -67,6 +71,9 @@ curl_dir="$main_dir/freebsd/curl"
 # PCRE instead of the copy upstream bundles: release, import scripts, test fixes.
 pcre_conf="$main_dir/freebsd/pcre.conf"
 pcre_dir="$main_dir/freebsd/pcre"
+# Remi Collet's security branches, a source of the fixes of the end-of-life versions (the
+# README and the release notes name the one of the target; not part of the build).
+remi_conf="$main_dir/freebsd/remi.conf"
 gh_repo="${GH_REPO:-${GITHUB_REPOSITORY:-azsupport/php-src}}"
 dist_dir="${DIST_DIR:-$(pwd)/.sync-dist}"
 local_only=0 force=0 release=1 check_only=0 notes_only=0
@@ -77,7 +84,7 @@ while [ $# -gt 0 ]; do
         --force) force=1 ;;
         --no-release) release=0 ;;
         --notes) notes_only=1; release=0 ;;
-        -*) echo "sync: unknown option $1" >&2; exit 2 ;;
+        -*) printf '%s\n' "sync: unknown option $1" >&2; exit 2 ;;
         *) break ;;
     esac
     shift
@@ -95,7 +102,7 @@ export GIT_COMMITTER_EMAIL="${GIT_COMMITTER_EMAIL:-$GIT_AUTHOR_EMAIL}"
 today="$(date -u +%y%m%d)"
 today_human="$(date -u +%d.%m.%Y)"
 
-# Interim backports applied to the target being processed (one path per line).
+# The backports applied to the target being processed (one path per line).
 bp_list="$(mktemp)"
 trap 'rm -f "$bp_list"' EXIT
 
@@ -175,7 +182,7 @@ patchset_of() {
         if has_pcre; then
             for f in "$pcre_dir"/*; do if [ -f "$f" ]; then cat "$f"; fi; done
         fi
-        echo "$target $url $ref $port $portrev layout=$layout_version"
+        printf '%s\n' "$target $url $ref $port $portrev layout=$layout_version"
     } | sha256_of
 }
 
@@ -214,7 +221,11 @@ upstream_info() {
     case "$up_ref" in
         refs/tags/*)
             up_name="${up_ref#refs/tags/}"
-            summary="Official PHP $php_ver release ([php/php-src](https://github.com/php/php-src), tag \`$up_name\`) plus a few FreeBSD ports patches, for building PHP by hand on FreeBSD."
+            if has_series; then
+                summary="PHP $target is end-of-life upstream. This branch is its last official release ([php/php-src](https://github.com/php/php-src), tag \`$up_name\`) with the security fixes that came after it, as patches of this fork, each with its origin: the commits of php-src, adapted where the old code needs it, and the fixes of the branches that went on with PHP $target$(remi_among); plus a few FreeBSD ports patches, for building PHP $target by hand on FreeBSD."
+            else
+                summary="Official PHP $php_ver release ([php/php-src](https://github.com/php/php-src), tag \`$up_name\`) plus a few FreeBSD ports patches, for building PHP by hand on FreeBSD."
+            fi
             ;;
         *)
             up_name="${up_ref#refs/heads/}"
@@ -268,11 +279,86 @@ feature_notes() {   # $1: line prefix; build options of this fork for the target
 }
 has_features() { for p in "$patch_dir"/feature-*.patch; do [ -f "$p" ] && return 0; done; return 1; }
 
-backports_notes() {   # $1: line prefix
+backports_notes() {   # $1: line prefix; $2: "series" (the numbered series only) or "other" (the rest)
     while IFS= read -r p; do
+        case "${2:-}" in
+            series) is_series "$p" || continue
+                    printf '%s- `%s`: %s (%s)\n' "$1" "$(series_number "$p")" \
+                        "$(sed -n 's/^Description: //p' "$p" | head -1)" "$(sed -n 's/^Origin: //p' "$p" | head -1)"
+                    continue ;;
+            other) if is_series "$p"; then continue; fi ;;
+        esac
         printf '%s- %s (%s)\n' "$1" \
             "$(sed -n 's/^Description: //p' "$p" | head -1)" "$(sed -n 's/^Origin: //p' "$p" | head -1)"
     done < "$bp_list"
+}
+
+# The security fixes that came after the last release of a PHP version that is end-of-life
+# upstream: the numbered series freebsd/patches/<target>/backport-NNN-*.patch, made from the
+# commits of php-src and of the branches that went on with that version (Remi Collet's security
+# backports among them, freebsd/remi.conf), each with its origin in its head: the php-src commit
+# and who adapted it, or who wrote it. Applied in the commit "Backport security fixes", before
+# the other backports of the target.
+is_series() { case "${1##*/}" in backport-[0-9][0-9][0-9]-*) return 0 ;; esac; return 1; }
+series_number() { n="${1##*/backport-}"; printf '%s' "${n%%-*}"; }
+has_series() {
+    while IFS= read -r p; do if is_series "$p"; then return 0; fi; done < "$bp_list"
+    return 1
+}
+has_other_backports() {
+    while IFS= read -r p; do if ! is_series "$p"; then return 0; fi; done < "$bp_list"
+    return 1
+}
+series_count() { grep -c '/backport-[0-9][0-9][0-9]-[^/]*$' "$bp_list" || true; }
+
+# Remi Collet's security branch of the target in freebsd/remi.conf, as a markdown link; empty
+# when the target has none.
+remi_link() {
+    if [ -f "$remi_conf" ]; then
+        awk -v t="$target" '!/^[[:space:]]*#/ && $1 == t { print $2, $3; exit }' "$remi_conf" | while read -r u b; do
+            w="${u%.git}"
+            printf '[%s `%s`](%s/tree/%s)' "${w#https://github.com/}" "$b" "$w" "$b"
+        done
+    fi
+}
+remi_among() {   # ", Remi Collet's community security backports (<link>) among them", or nothing
+    rl="$(remi_link)"
+    if [ -n "$rl" ]; then printf ", Remi Collet's community security backports (%s) among them" "$rl"; fi
+}
+
+# The series in short, for the release notes (their text takes up to 125000 characters, and the
+# list of 5.6 with descriptions and origins is two thirds of that): a line per patch with its
+# identifiers (the bug, GHSA, GitHub issue or CVE its description starts with, and the CVE and
+# GHSA ids named further on), the patches without one on a line of their own.
+series_short() {   # $1: line prefix
+    while IFS= read -r p; do
+        is_series "$p" || continue
+        printf '%s\t%s\n' "$(series_number "$p")" "$(sed -n 's/^Description: //p' "$p" | head -1)"
+    done < "$bp_list" | awk -F '\t' -v pfx="$1" '
+        function ids(s,    out, x) {
+            out = ""
+            while (match(s, /CVE-[0-9][0-9][0-9][0-9]-[0-9]+|GHSA-[0-9a-z][0-9a-z][0-9a-z][0-9a-z]-[0-9a-z][0-9a-z][0-9a-z][0-9a-z]-[0-9a-z][0-9a-z][0-9a-z][0-9a-z]/)) {
+                x = substr(s, RSTART, RLENGTH)
+                if (index(", " out ", ", ", " x ", ") == 0) out = out (out == "" ? "" : ", ") x
+                s = substr(s, RSTART + RLENGTH)
+            }
+            return out
+        }
+        {
+            d = $2
+            i = index(d, ": ")
+            h = i > 0 ? substr(d, 1, i - 1) : ""
+            if (h !~ /^([Bb]ug #|GHSA-|CVE-|GH-)/) h = ""
+            if (h != "") {
+                n = split(ids(substr(d, i + 2)), more, ", ")
+                also = ""
+                for (k = 1; k <= n; k++) if (index(h, more[k]) == 0) also = also (also == "" ? "" : ", ") more[k]
+                x = h (also == "" ? "" : "; also " also)
+            } else x = ids(d)
+            if (x == "") other = other (other == "" ? "" : ", ") "`" $1 "`"
+            else printf "%s- `%s` %s\n", pfx, $1, x
+        }
+        END { if (other != "") printf "%s- no CVE, GHSA or bug number (hardening, tests, build): %s\n", pfx, other }'
 }
 
 # curl for --with-curl=bundled (freebsd/curl.conf): "version url sha256" of the target.
@@ -296,11 +382,11 @@ curl_notes() {   # $1: line prefix
 # after 'if test "$PHP_CURL" != "no"; then').
 curl_bundle() {
     if [ -e ext/curl/libcurl ] || [ -e ext/curl/deps ] || [ ! -f ext/curl/config.m4 ]; then
-        echo "sync: $target: ext/curl/libcurl or ext/curl/deps exists or ext/curl/config.m4 is missing" >&2
+        printf '%s\n' "sync: $target: ext/curl/libcurl or ext/curl/deps exists or ext/curl/config.m4 is missing" >&2
         return 1
     fi
     if ! sh "$main_dir/tools/curl-sources.sh" "$target" ext/curl; then
-        echo "sync: $target: tools/curl-sources.sh failed" >&2
+        printf '%s\n' "sync: $target: tools/curl-sources.sh failed" >&2
         return 1
     fi
     cp "$curl_dir/build-libcurl.sh" ext/curl/build-libcurl.sh
@@ -311,7 +397,7 @@ curl_bundle() {
                 done = 1
             }
             END { exit !done }' ext/curl/config.m4 > ext/curl/config.m4.new; then
-        echo "sync: $target: no place for the curl hook in ext/curl/config.m4" >&2
+        printf '%s\n' "sync: $target: no place for the curl hook in ext/curl/config.m4" >&2
         return 1
     fi
     # PHP 5.6 adds -L and a run path for the library dir of curl: not for the
@@ -339,8 +425,8 @@ has_pcre() { [ -n "$(pcre_entry)" ]; }
 # "PCRE 8.45 ext/pcre/pcrelib devel/pcre --with-pcre-regex=DIR import-pcre1.sh" for a version
 pcre_kind() {
     case "$1" in
-        8.*) echo "PCRE ext/pcre/pcrelib devel/pcre --with-pcre-regex=DIR import-pcre1.sh" ;;
-        *) echo "PCRE2 ext/pcre/pcre2lib devel/pcre2 --with-external-pcre import-pcre2.sh" ;;
+        8.*) printf '%s\n' "PCRE ext/pcre/pcrelib devel/pcre --with-pcre-regex=DIR import-pcre1.sh" ;;
+        *) printf '%s\n' "PCRE2 ext/pcre/pcre2lib devel/pcre2 --with-external-pcre import-pcre2.sh" ;;
     esac
 }
 pcre_notes() {   # $1: line prefix
@@ -369,12 +455,12 @@ pcre_bundle() {
         if ! curl -fsSL --retry 3 -o "$tb" "$pu" &&
             ! curl -fsSL --retry 3 -o "$tb" "https://distcache.freebsd.org/ports-distfiles/${pu##*/}" &&
             ! curl -fsSL --retry 3 -o "$tb" "http://distcache.freebsd.org/ports-distfiles/${pu##*/}"; then
-            echo "sync: $target: cannot download PCRE $pv ($pu)" >&2
+            printf '%s\n' "sync: $target: cannot download PCRE $pv ($pu)" >&2
             return 1
         fi
     fi
     if [ "$(sha256_of < "$tb")" != "$ps" ]; then
-        echo "sync: $target: PCRE $pv: SHA-256 mismatch ($pu)" >&2
+        printf '%s\n' "sync: $target: PCRE $pv: SHA-256 mismatch ($pu)" >&2
         return 1
     fi
     if [ -f "$pdir/pcre2.h" ]; then
@@ -386,7 +472,7 @@ pcre_bundle() {
     tar -xf "$tb" -C "$pt"
     psrc="$(find "$pt" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
     if ! sh "$pimp" . "$psrc" >&2; then
-        echo "sync: $target: ${pimp##*/} failed for PCRE $pv" >&2
+        printf '%s\n' "sync: $target: ${pimp##*/} failed for PCRE $pv" >&2
         rm -rf "$pt"
         return 1
     fi
@@ -395,12 +481,12 @@ pcre_bundle() {
     # the tree): one that no longer applies fails the build, so that it gets reviewed
     lp="$pcre_dir/pcre-$pv.patch"
     if [ -f "$lp" ] && ! patch -p1 -N -s -f < "$lp"; then
-        echo "sync: $target: ${lp##*/} does not apply" >&2
+        printf '%s\n' "sync: $target: ${lp##*/} does not apply" >&2
         return 1
     fi
     tp="$pcre_dir/tests-$target.patch"
     if [ -f "$tp" ] && ! patch -p1 -N -s -f < "$tp"; then
-        echo "sync: $target: ${tp##*/} does not apply" >&2
+        printf '%s\n' "sync: $target: ${tp##*/} does not apply" >&2
         return 1
     fi
 }
@@ -449,7 +535,15 @@ EOF
 > The upstream \`.github/\` CI configuration is removed so that php-src CI does not
 > run in this fork. Provided as is, without warranty, by [aZBSD.com](https://azbsd.com) and [aZsupport.com](https://azsupport.com).
 EOF
-    if [ -s "$bp_list" ]; then
+    if has_series; then
+        printf '\n> [!NOTE]\n> **Security fixes after the release** (commit "Backport security fixes"): PHP %s is end-of-life upstream, and these are the fixes that came after `%s`, %s patches `freebsd/patches/%s/backport-NNN-*.patch` from php-src and the branches that went on with PHP %s%s, each with its origin:\n>\n' \
+            "$target" "$up_name" "$(series_count)" "$target" "$target" "$(remi_among)"
+        backports_notes "> " series
+        if has_other_backports; then
+            printf '>\n> **Further security fixes** (the same commit), from php-src, the distributions and azsupport, each with its origin:\n>\n'
+            backports_notes "> " other
+        fi
+    elif [ -s "$bp_list" ]; then
         cat <<EOF
 
 > [!WARNING]
@@ -480,7 +574,7 @@ make_commits() {
     cd "$wt"
     for p in "$patch_dir"/patch-*; do
         if ! patch -p0 -N -s -f < "$p"; then
-            echo "sync: $target: ${p##*/} does not apply" >&2
+            printf '%s\n' "sync: $target: ${p##*/} does not apply" >&2
             return 1
         fi
     done
@@ -488,14 +582,14 @@ make_commits() {
     git rm -r -q --ignore-unmatch .github
     git add -u
     {
-        echo "Apply curated FreeBSD ports patches"
-        echo
-        echo "From freebsd-ports lang/$port at $portrev:"
-        for p in "$patch_dir"/patch-*; do echo "- ${p##*/}"; done
-        echo
-        echo "Also removes the upstream .github/ directory so that php-src CI does"
-        echo "not run in this fork."
-        if [ -n "${EXTRA_TRAILERS:-}" ]; then echo; printf '%s\n' "$EXTRA_TRAILERS"; fi
+        printf '%s\n' "Apply curated FreeBSD ports patches"
+        printf '\n'
+        printf '%s\n' "From freebsd-ports lang/$port at $portrev:"
+        for p in "$patch_dir"/patch-*; do printf '%s\n' "- ${p##*/}"; done
+        printf '\n'
+        printf '%s\n' "Also removes the upstream .github/ directory so that php-src CI does"
+        printf '%s\n' "not run in this fork."
+        if [ -n "${EXTRA_TRAILERS:-}" ]; then printf '\n'; printf '%s\n' "$EXTRA_TRAILERS"; fi
     } | unlink_refs | git commit -q -F -
 
     # Build compatibility patches (-p1, git format): always applied; one that no
@@ -504,21 +598,21 @@ make_commits() {
         for p in "$patch_dir"/compat-*.patch; do
             [ -f "$p" ] || continue
             if ! patch -p1 -N -s -f < "$p"; then
-                echo "sync: $target: ${p##*/} does not apply" >&2
+                printf '%s\n' "sync: $target: ${p##*/} does not apply" >&2
                 return 1
             fi
             add_patch_files "$p"
         done
         git add -u
         {
-            echo "Apply build compatibility patches"
-            echo
+            printf '%s\n' "Apply build compatibility patches"
+            printf '\n'
             for p in "$patch_dir"/compat-*.patch; do
                 [ -f "$p" ] || continue
-                echo "- ${p##*/}: $(sed -n 's/^Description: //p' "$p" | head -1)"
-                echo "  Origin: $(sed -n 's/^Origin: //p' "$p" | head -1)"
+                printf '%s\n' "- ${p##*/}: $(sed -n 's/^Description: //p' "$p" | head -1)"
+                printf '%s\n' "  Origin: $(sed -n 's/^Origin: //p' "$p" | head -1)"
             done
-            if [ -n "${EXTRA_TRAILERS:-}" ]; then echo; printf '%s\n' "$EXTRA_TRAILERS"; fi
+            if [ -n "${EXTRA_TRAILERS:-}" ]; then printf '\n'; printf '%s\n' "$EXTRA_TRAILERS"; fi
         } | unlink_refs | git commit -q -F -
     fi
 
@@ -528,27 +622,44 @@ make_commits() {
     for p in "$patch_dir"/backport-*.patch; do
         [ -f "$p" ] || continue
         if patch -p1 -R --dry-run -s -f < "$p" >/dev/null 2>&1; then
-            echo "sync: $target: ${p##*/} is already upstream, skipped" >&2
+            printf '%s\n' "sync: $target: ${p##*/} is already upstream, skipped" >&2
             continue
         fi
         if ! patch -p1 -N -s -f < "$p"; then
-            echo "sync: $target: ${p##*/} does not apply" >&2
+            printf '%s\n' "sync: $target: ${p##*/} does not apply" >&2
             return 1
         fi
         add_patch_files "$p"
-        echo "$p" >> "$bp_list"
+        printf '%s\n' "$p" >> "$bp_list"
     done
     if [ -s "$bp_list" ]; then
         git add -u
         {
-            echo "Backport security fixes"
-            echo
-            echo "Interim backports carried until the upstream branch has its own fix:"
+            printf '%s\n' "Backport security fixes"
+            printf '\n'
+            if has_series; then
+                printf '%s\n' "PHP $target is end-of-life upstream. The security fixes that came after" \
+                    "${up_ref#refs/tags/}, from php-src and the branches that went on with PHP $target," \
+                    "each patch with its origin:"
+                kind=series
+            else
+                printf '%s\n' "Interim backports carried until the upstream branch has its own fix:"
+                kind=all
+            fi
             while IFS= read -r p; do
-                echo "- ${p##*/}: $(sed -n 's/^Description: //p' "$p" | head -1)"
-                echo "  Origin: $(sed -n 's/^Origin: //p' "$p" | head -1)"
+                if [ "$kind" = series ] && ! is_series "$p"; then continue; fi
+                printf '%s\n' "- ${p##*/}: $(sed -n 's/^Description: //p' "$p" | head -1)" \
+                    "  Origin: $(sed -n 's/^Origin: //p' "$p" | head -1)"
             done < "$bp_list"
-            if [ -n "${EXTRA_TRAILERS:-}" ]; then echo; printf '%s\n' "$EXTRA_TRAILERS"; fi
+            if [ "$kind" = series ] && has_other_backports; then
+                printf '\n%s\n' "Further security fixes, from php-src, the distributions and azsupport:"
+                while IFS= read -r p; do
+                    if is_series "$p"; then continue; fi
+                    printf '%s\n' "- ${p##*/}: $(sed -n 's/^Description: //p' "$p" | head -1)" \
+                        "  Origin: $(sed -n 's/^Origin: //p' "$p" | head -1)"
+                done < "$bp_list"
+            fi
+            if [ -n "${EXTRA_TRAILERS:-}" ]; then printf '\n'; printf '%s\n' "$EXTRA_TRAILERS"; fi
         } | unlink_refs | git commit -q -F -
     fi
     # curl (freebsd/curl.conf) in ext/curl/libcurl, built into PHP only with
@@ -557,27 +668,27 @@ make_commits() {
         curl_bundle || return 1
         git add -A -f ext/curl
         curl_entry | while read -r v u s; do
-            echo "Bundle curl $v for --with-curl=bundled"
-            echo
-            echo "ext/curl/libcurl: the curl $v release tarball, $u"
-            echo "(SHA-256 $s)."
+            printf '%s\n' "Bundle curl $v for --with-curl=bundled"
+            printf '\n'
+            printf '%s\n' "ext/curl/libcurl: the curl $v release tarball, $u"
+            printf '%s\n' "(SHA-256 $s)."
             if [ -f "$curl_dir/curl-$v.patch" ]; then
-                echo "Patch curl-$v.patch: $(sed -n 's/^Description: //p' "$curl_dir/curl-$v.patch" | head -1)"
-                echo "  Origin: $(sed -n 's/^Origin: //p' "$curl_dir/curl-$v.patch" | head -1)"
+                printf '%s\n' "Patch curl-$v.patch: $(sed -n 's/^Description: //p' "$curl_dir/curl-$v.patch" | head -1)"
+                printf '%s\n' "  Origin: $(sed -n 's/^Origin: //p' "$curl_dir/curl-$v.patch" | head -1)"
             fi
-            echo
-            echo "ext/curl/deps: the libraries curl needs, their upstream release files"
-            echo "(freebsd/curl-deps.conf, with their SHA-256):"
+            printf '\n'
+            printf '%s\n' "ext/curl/deps: the libraries curl needs, their upstream release files"
+            printf '%s\n' "(freebsd/curl-deps.conf, with their SHA-256):"
             awk '!/^#/ && NF >= 7 { printf "  %s %s (%s): %s\n", $1, $2, $3, $7 }' "$curl_deps_conf"
-            echo "libpsl/src/suffixes_dafsa.h is made from psl-list (its built-in list, no"
-            echo "file looked for at run time), libpsl/fuzz is left out (tools/curl-sources.sh)."
-            echo
-            echo "ext/curl/build-libcurl.sh builds them and curl static and position"
-            echo "independent, with only cc and make, curl with the OpenSSL of the PHP build;"
-            echo "libcurl.a takes the libraries in with their symbols local. ext/curl/config.m4"
-            echo "runs it for --with-curl=bundled and links the result into PHP without"
-            echo "exporting its symbols. Plain --with-curl still uses the libcurl of the system."
-            if [ -n "${EXTRA_TRAILERS:-}" ]; then echo; printf '%s\n' "$EXTRA_TRAILERS"; fi
+            printf '%s\n' "libpsl/src/suffixes_dafsa.h is made from psl-list (its built-in list, no"
+            printf '%s\n' "file looked for at run time), libpsl/fuzz is left out (tools/curl-sources.sh)."
+            printf '\n'
+            printf '%s\n' "ext/curl/build-libcurl.sh builds them and curl static and position"
+            printf '%s\n' "independent, with only cc and make, curl with the OpenSSL of the PHP build;"
+            printf '%s\n' "libcurl.a takes the libraries in with their symbols local. ext/curl/config.m4"
+            printf '%s\n' "runs it for --with-curl=bundled and links the result into PHP without"
+            printf '%s\n' "exporting its symbols. Plain --with-curl still uses the libcurl of the system."
+            if [ -n "${EXTRA_TRAILERS:-}" ]; then printf '\n'; printf '%s\n' "$EXTRA_TRAILERS"; fi
         done | unlink_refs | git commit -q -F -
     fi
     # PCRE (freebsd/pcre.conf) in ext/pcre/pcre2lib (5.6: ext/pcre/pcrelib) instead
@@ -588,28 +699,28 @@ make_commits() {
         git add -A -f ext/pcre main/php_compat.h
         pcre_entry | while read -r v u s; do
             set -- $(pcre_kind "$v")
-            echo "Bundle PCRE: $1 $v instead of $pcre_old"
-            echo
-            echo "$2: the $1 $v release tarball, $u"
-            echo "(SHA-256 $s, the same as in freebsd-ports $3), imported with"
-            echo "freebsd/pcre/$5 of azsupport/php-src: the library sources as php-src"
-            echo "imports them, PHP's own config.h (plus the defaults of the release it"
-            echo "lacks) and the list of compilation units in ext/pcre/config0.m4."
-            echo "main/php_compat.h renames every function of the library to php_pcre*,"
-            echo "so a PCRE library that another module loads into the same process (the"
-            echo "libpcre2 of Apache, for mod_php) stays separate. $4 still"
-            echo "takes the library of the system."
+            printf '%s\n' "Bundle PCRE: $1 $v instead of $pcre_old"
+            printf '\n'
+            printf '%s\n' "$2: the $1 $v release tarball, $u"
+            printf '%s\n' "(SHA-256 $s, the same as in freebsd-ports $3), imported with"
+            printf '%s\n' "freebsd/pcre/$5 of azsupport/php-src: the library sources as php-src"
+            printf '%s\n' "imports them, PHP's own config.h (plus the defaults of the release it"
+            printf '%s\n' "lacks) and the list of compilation units in ext/pcre/config0.m4."
+            printf '%s\n' "main/php_compat.h renames every function of the library to php_pcre*,"
+            printf '%s\n' "so a PCRE library that another module loads into the same process (the"
+            printf '%s\n' "libpcre2 of Apache, for mod_php) stays separate. $4 still"
+            printf '%s\n' "takes the library of the system."
             if [ -f "$pcre_dir/pcre-$v.patch" ]; then
-                echo
-                echo "pcre-$v.patch: $(sed -n 's/^Description: //p' "$pcre_dir/pcre-$v.patch" | head -1)"
-                echo "  Origin: $(sed -n 's/^Origin: //p' "$pcre_dir/pcre-$v.patch" | head -1)"
+                printf '\n'
+                printf '%s\n' "pcre-$v.patch: $(sed -n 's/^Description: //p' "$pcre_dir/pcre-$v.patch" | head -1)"
+                printf '%s\n' "  Origin: $(sed -n 's/^Origin: //p' "$pcre_dir/pcre-$v.patch" | head -1)"
             fi
             if [ -f "$pcre_dir/tests-$target.patch" ]; then
-                echo
-                echo "tests-$target.patch: $(sed -n 's/^Description: //p' "$pcre_dir/tests-$target.patch" | head -1)"
-                echo "  Origin: $(sed -n 's/^Origin: //p' "$pcre_dir/tests-$target.patch" | head -1)"
+                printf '\n'
+                printf '%s\n' "tests-$target.patch: $(sed -n 's/^Description: //p' "$pcre_dir/tests-$target.patch" | head -1)"
+                printf '%s\n' "  Origin: $(sed -n 's/^Origin: //p' "$pcre_dir/tests-$target.patch" | head -1)"
             fi
-            if [ -n "${EXTRA_TRAILERS:-}" ]; then echo; printf '%s\n' "$EXTRA_TRAILERS"; fi
+            if [ -n "${EXTRA_TRAILERS:-}" ]; then printf '\n'; printf '%s\n' "$EXTRA_TRAILERS"; fi
         done | unlink_refs | git commit -q -F -
     fi
     # Build options of this fork (-p1, git format), each off unless its configure
@@ -619,22 +730,22 @@ make_commits() {
         for p in "$patch_dir"/feature-*.patch; do
             [ -f "$p" ] || continue
             if ! patch -p1 -N -s -f < "$p"; then
-                echo "sync: $target: ${p##*/} does not apply" >&2
+                printf '%s\n' "sync: $target: ${p##*/} does not apply" >&2
                 return 1
             fi
             add_patch_files "$p"
         done
         git add -u
         {
-            echo "Add the build options of this fork"
-            echo
-            echo "Off unless their configure option is given:"
+            printf '%s\n' "Add the build options of this fork"
+            printf '\n'
+            printf '%s\n' "Off unless their configure option is given:"
             for p in "$patch_dir"/feature-*.patch; do
                 [ -f "$p" ] || continue
-                echo "- $(sed -n 's/^Option: //p' "$p" | head -1) (${p##*/}):"
-                echo "  $(sed -n 's/^Description: //p' "$p" | head -1)"
+                printf '%s\n' "- $(sed -n 's/^Option: //p' "$p" | head -1) (${p##*/}):"
+                printf '%s\n' "  $(sed -n 's/^Description: //p' "$p" | head -1)"
             done
-            if [ -n "${EXTRA_TRAILERS:-}" ]; then echo; printf '%s\n' "$EXTRA_TRAILERS"; fi
+            if [ -n "${EXTRA_TRAILERS:-}" ]; then printf '\n'; printf '%s\n' "$EXTRA_TRAILERS"; fi
         } | unlink_refs | git commit -q -F -
     fi
     # Build id in the `php -v` banner only. PHP_VERSION is left at the upstream
@@ -646,7 +757,7 @@ make_commits() {
     # GNU sed, never on the FreeBSD servers.)
     [ -f configure.ac ] && vfile=configure.ac || vfile=configure.in
     sed -i "/^echo \"#define PHP_VERSION_ID /a echo '#define PHP_FORK_BUILD \"$fork_build\"' >> php_version.h.new" "$vfile"
-    [ "$(grep -c 'PHP_FORK_BUILD' "$vfile")" = 1 ] || { echo "sync: $target: could not add PHP_FORK_BUILD to $vfile" >&2; return 1; }
+    [ "$(grep -c 'PHP_FORK_BUILD' "$vfile")" = 1 ] || { printf '%s\n' "sync: $target: could not add PHP_FORK_BUILD to $vfile" >&2; return 1; }
     # The banner lives in main/main.c (8.2+, shared by every SAPI) or, before that,
     # in sapi/cli/php_cli.c; 8.5 prints the build date with one %s ("(built: %s)").
     # "$ver_banner" is empty if neither carries the string.
@@ -667,19 +778,19 @@ make_commits() {
     git add -u
     {
         if [ -n "$ver_banner" ]; then
-            echo "Show the build id in the php -v banner: $php_ver (fork: $fork_build)"
-            echo
-            echo "php -v prints e.g. 'PHP $php_ver (cli) (built: ...) (fork: $fork_build)'."
-            echo "PHP_VERSION stays $php_ver, so phpversion() and version checks are"
-            echo "unchanged; the id (build date and upstream commit) rides in the banner"
-            echo "via string-literal concatenation of the new PHP_FORK_BUILD macro"
-            echo "(emitted into main/php_version.h by $vfile) in $ver_banner."
+            printf '%s\n' "Show the build id in the php -v banner: $php_ver (fork: $fork_build)"
+            printf '\n'
+            printf '%s\n' "php -v prints e.g. 'PHP $php_ver (cli) (built: ...) (fork: $fork_build)'."
+            printf '%s\n' "PHP_VERSION stays $php_ver, so phpversion() and version checks are"
+            printf '%s\n' "unchanged; the id (build date and upstream commit) rides in the banner"
+            printf '%s\n' "via string-literal concatenation of the new PHP_FORK_BUILD macro"
+            printf '%s\n' "(emitted into main/php_version.h by $vfile) in $ver_banner."
         else
-            echo "Emit the PHP_FORK_BUILD macro: $fork_build"
-            echo
-            echo "The banner string was not found, so php -v is left unchanged."
+            printf '%s\n' "Emit the PHP_FORK_BUILD macro: $fork_build"
+            printf '\n'
+            printf '%s\n' "The banner string was not found, so php -v is left unchanged."
         fi
-        if [ -n "${EXTRA_TRAILERS:-}" ]; then echo; printf '%s\n' "$EXTRA_TRAILERS"; fi
+        if [ -n "${EXTRA_TRAILERS:-}" ]; then printf '\n'; printf '%s\n' "$EXTRA_TRAILERS"; fi
     } | unlink_refs | git commit -q -F -
 
     readme_header > README.md.new
@@ -687,13 +798,13 @@ make_commits() {
     mv README.md.new README.md
     git add README.md
     {
-        echo "README: describe the freebsd/$target branch"
-        echo
-        echo "Upstream-Ref: $url $up_ref"
-        echo "Upstream-Commit: $up_commit"
-        echo "Patchset: $patchset"
-        echo "Fork-Build: $fork_build"
-        while IFS= read -r p; do echo "Backport: ${p##*/}"; done < "$bp_list"
+        printf '%s\n' "README: describe the freebsd/$target branch"
+        printf '\n'
+        printf '%s\n' "Upstream-Ref: $url $up_ref"
+        printf '%s\n' "Upstream-Commit: $up_commit"
+        printf '%s\n' "Patchset: $patchset"
+        printf '%s\n' "Fork-Build: $fork_build"
+        while IFS= read -r p; do printf '%s\n' "Backport: ${p##*/}"; done < "$bp_list"
         if [ -n "${EXTRA_TRAILERS:-}" ]; then printf '%s\n' "$EXTRA_TRAILERS"; fi
     } | git commit -q -F -
 }
@@ -722,7 +833,15 @@ release_notes() {
         printf '\n### Build compatibility patches\n\nBy azsupport (commit "Apply build compatibility patches"):\n\n'
         compat_notes ""
     fi
-    if [ -s "$bp_list" ]; then
+    if has_series; then
+        printf '\n### Security fixes after the release\n\nPHP %s is end-of-life upstream: %s patches carry the fixes that came after `%s` (commit "Backport security fixes"), from php-src and the branches that went on with PHP %s%s, each with its origin in its head. All of them with their descriptions and origins: [README.md of the branch commit](https://github.com/%s/blob/%s/README.md). By identifier:\n\n' \
+            "$target" "$(series_count)" "$up_name" "$target" "$(remi_among)" "$gh_repo" "$new_tip"
+        series_short ""
+        if has_other_backports; then
+            printf '\n### Further security fixes\n\nFrom php-src, the distributions and azsupport (the same commit), each with its origin:\n\n'
+            backports_notes "" other
+        fi
+    elif [ -s "$bp_list" ]; then
         printf '\n### Interim security backports\n\nBy azsupport, carried only until the upstream branch has its own fix; not reviewed upstream:\n\n'
         backports_notes ""
     fi
