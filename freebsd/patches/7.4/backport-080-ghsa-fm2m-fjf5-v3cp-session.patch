@@ -1,0 +1,21 @@
+Description: GHSA-fm2m-fjf5-v3cp (CVE-2026-126714): RCE via corrupted session file
+Origin: php-src commit e2d3cee9ad4b0b739f4a8ebe6a69c938399b7da6 (Ilija Tovilo, 19.11.2026, PHP-8.2)
+Via: remicollet/php-src-security PHP-7.4-security-backports cb09392cbf (Ondřej Surý, 17.11.2026)
+
+diff --git a/ext/session/mod_files.c b/ext/session/mod_files.c
+index cb8138e60a..b9f5427e97 100644
+--- a/ext/session/mod_files.c
++++ b/ext/session/mod_files.c
+@@ -240,9 +240,9 @@ static int ps_files_write(ps_files *data, zend_string *key, zend_string *val)
+ 		return FAILURE;
+ 	}
+ 
+-	/* Truncate file if the amount of new data is smaller than the existing data set. */
+-	if (ZSTR_LEN(val) < data->st_size) {
+-		php_ignore_value(ftruncate(data->fd, 0));
++	if (ftruncate(data->fd, 0) != 0) {
++		php_error_docref(NULL, E_WARNING, "ftruncate() failed: %s (%d)", strerror(errno), errno);
++		return FAILURE;
+ 	}
+ 
+ #if defined(HAVE_PWRITE)

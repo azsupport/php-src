@@ -1,0 +1,20 @@
+Description: run-tests.php: XFAIL can be given in a SKIPIF section
+Origin: php-src commit 5cee9dfe9a479c15d08f66a4baca83ed4e7ed288 (Nikita Popov, 10.01.2017, PHP-7.1)
+Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 693e938d98 (Christoph M. Becker, 11.07.2019)
+
+diff --git a/run-tests.php b/run-tests.php
+index 0949d50c88..7dab5aba1f 100755
+--- a/run-tests.php
++++ b/run-tests.php
+@@ -1553,6 +1553,11 @@ function run_test($php, $file, $env)
+ 					$info = " (warn: $m[1])";
+ 				}
+ 			}
++
++			if (!strncasecmp('xfail', ltrim($output), 5)) {
++				// Pretend we have an XFAIL section
++				$section_text['XFAIL'] = trim(substr(ltrim($output), 5));
++			}
+ 		}
+ 	}
+ 	

@@ -1,0 +1,129 @@
+Description: GHSA-85c2-q967-79q5 (CVE-2026-6722): [soap] Fix stale SOAP_GLOBAL(ref_map) pointer with Apache Map; its tests adapted to PHP 5.6 in the branch of Remi Collet
+Origin: php-src commit aee3b3ac9b816b0def1c462695b483b49a83148e (Ilija Tovilo, 06.05.2026, PHP-8.2), adapted to PHP 5.6 by Ondřej Surý in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (5aa85925c1); and remicollet/php-src-security PHP-5.6-security-backports-openssl11 commits e8c4d3e63f (Ondřej Surý, 21.10.2026), d53300be07 (Ondřej Surý, 21.10.2026)
+Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 5aa85925c1 (Ondřej Surý, 20.11.2026), e8c4d3e63f (Ondřej Surý, 20.11.2026), d53300be07 (Ondřej Surý, 20.11.2026)
+
+diff --git a/ext/soap/php_encoding.c b/ext/soap/php_encoding.c
+index 40e87f238e..57d23c2c4e 100644
+--- a/ext/soap/php_encoding.c
++++ b/ext/soap/php_encoding.c
+@@ -383,6 +383,11 @@ static zend_bool soap_check_xml_ref(zval **data, xmlNodePtr node TSRMLS_DC)
+ 				return 1;
+ 			}
+ 		} else {
++			/* Hold a reference, the value may be released (e.g. a duplicate Apache Map key)
++			   while it is still reachable through href. Only decoding stores zvals in the
++			   map, encoding stores xmlNodePtr, so the destructor is set here. */
++			Z_ADDREF_PP(data);
++			SOAP_GLOBAL(ref_map)->pDestructor = ZVAL_PTR_DTOR;
+ 			zend_hash_index_update(SOAP_GLOBAL(ref_map), (ulong)node, (void**)data, sizeof(zval*), NULL);
+ 		}
+ 	}
+diff --git a/ext/soap/php_packet_soap.c b/ext/soap/php_packet_soap.c
+index 2bcb042c69..42c91167f5 100644
+--- a/ext/soap/php_packet_soap.c
++++ b/ext/soap/php_packet_soap.c
+@@ -387,8 +387,10 @@ int parse_packet_soap(zval *this_ptr, char *buffer, int buffer_size, sdlFunction
+ 			tmp = *(zval**)tmp;
+ 			Z_ADDREF_P(tmp);
+ 			zval_dtor(return_value);
+-			*return_value = *tmp;
+-			FREE_ZVAL(tmp);
++			/* tmp may still be referenced from SOAP_GLOBAL(ref_map), so it must not be freed here */
++			ZVAL_COPY_VALUE(return_value, tmp);
++			zval_copy_ctor(return_value);
++			zval_ptr_dtor(&tmp);
+ 		}
+ 	}
+ 
+diff --git a/ext/soap/tests/GHSA-85c2-q967-79q5.phpt b/ext/soap/tests/GHSA-85c2-q967-79q5.phpt
+new file mode 100644
+index 0000000000..8bcac26ad1
+--- /dev/null
++++ b/ext/soap/tests/GHSA-85c2-q967-79q5.phpt
+@@ -0,0 +1,61 @@
++--TEST--
++GHSA-85c2-q967-79q5: Stale SOAP_GLOBAL(ref_map) pointer with Apache Map
++--CREDITS--
++brettgervasoni
++--EXTENSIONS--
++soap
++--FILE--
++<?php
++
++class Handler {
++    public function test(...$args) {
++        $GLOBALS['result'] = $args;
++    }
++}
++
++$envelope = <<<'XML'
++<?xml version="1.0" encoding="UTF-8"?>
++<soapenv:Envelope
++    xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/"
++    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
++    xmlns:xsd="http://www.w3.org/2001/XMLSchema">
++
++    <soapenv:Body>
++        <test>
++            <map xsi:type="apache:Map" xmlns:apache="http://xml.apache.org/xml-soap">
++                <item>
++                    <key>foo</key>
++                    <value id="stale"><object>bar</object></value>
++                </item>
++                <item>
++                    <key>foo</key>
++                    <value>baz</value>
++                </item>
++            </map>
++            <stale href="#stale"/>
++        </test>
++    </soapenv:Body>
++</soapenv:Envelope>
++XML;
++
++$s = new SoapServer(null, ['uri' => 'urn:a']);
++$s->setClass(Handler::class);
++$s->handle($envelope);
++var_dump($result);
++
++?>
++--EXPECTF--
++<?xml version="1.0" encoding="UTF-8"?>
++<SOAP-ENV:Envelope xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ns1="urn:a" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:SOAP-ENC="http://schemas.xmlsoap.org/soap/encoding/" SOAP-ENV:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><SOAP-ENV:Body><ns1:testResponse><return xsi:nil="true"/></ns1:testResponse></SOAP-ENV:Body></SOAP-ENV:Envelope>
++array(2) {
++  [0]=>
++  array(1) {
++    ["foo"]=>
++    string(3) "baz"
++  }
++  [1]=>
++  object(stdClass)#%d (1) {
++    ["object"]=>
++    string(3) "bar"
++  }
++}
+diff --git a/ext/soap/tests/interop/Round3/GroupE/r3_groupE_list_006w.phpt b/ext/soap/tests/interop/Round3/GroupE/r3_groupE_list_006w.phpt
+index 3549f45234..9726f848e3 100644
+--- a/ext/soap/tests/interop/Round3/GroupE/r3_groupE_list_006w.phpt
++++ b/ext/soap/tests/interop/Round3/GroupE/r3_groupE_list_006w.phpt
+@@ -33,7 +33,7 @@ function SOAPList($s, $i, $c) {
+   ["varString"]=>
+   string(4) "arg1"
+   ["child"]=>
+-  &object(stdClass)#%d (3) {
++  object(stdClass)#%d (3) {
+     ["varInt"]=>
+     int(2)
+     ["varString"]=>
+diff --git a/ext/soap/tests/soap_qname_crash.phpt b/ext/soap/tests/soap_qname_crash.phpt
+index 7a1bf02602..85ab9049c2 100644
+--- a/ext/soap/tests/soap_qname_crash.phpt
++++ b/ext/soap/tests/soap_qname_crash.phpt
+@@ -5,6 +5,7 @@
+ --SKIPIF--
+ <?php
+ if (PHP_INT_SIZE != 8) die("skip: 64-bit only");
++if (PHP_MAJOR_VERSION < 7) die("skip: strings longer than 2GB are not supported");
+ ?>
+ --INI--
+ memory_limit=8G

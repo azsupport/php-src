@@ -1,0 +1,28 @@
+Description: GHSA-wm6j-2649-pv75 (CVE-2026-7259): its test only (the code of 7.4 is not affected)
+Origin: php-src commit 79a054eae016c56409432e69aebc8ca908a88838 (vi3tL0u1s, 06.05.2026, PHP-8.2), adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (270ef4b743)
+Via: remicollet/php-src-security PHP-7.4-security-backports 270ef4b743 (Remi Collet, 12.05.2026)
+
+diff --git a/Zend/tests/GHSA-wm6j-2649-pv75.phpt b/Zend/tests/GHSA-wm6j-2649-pv75.phpt
+new file mode 100644
+index 0000000000..acb947de09
+--- /dev/null
++++ b/Zend/tests/GHSA-wm6j-2649-pv75.phpt
+@@ -0,0 +1,18 @@
++--TEST--
++GHSA-wm6j-2649-pv75: Null pointer dereference in php_mb_check_encoding() via mb_ereg_search_init()
++--CREDITS--
++vi3tL0u1s
++--EXTENSIONS--
++mbstring
++--SKIPIF--
++<?php
++if (!function_exists('mb_regex_encoding')) die('skip No mbregex support');
++?>
++--FILE--
++<?php
++// iso-8859-11 is supported by Oniguruma but not by mbfl
++mb_regex_encoding('iso-8859-11');
++mb_ereg_search_init('x');
++?>
++--EXPECTF--
++Warning: mb_ereg_search_init(): Invalid encoding "ISO-8859-11" in %s

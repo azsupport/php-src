@@ -1,0 +1,79 @@
+Description: GHSA-jqcx-ccgc-xwhv (CVE-2023-3824): Fix buffer mismanagement in phar_dir_read()
+Origin: php-src commit 80316123f3e9dcce8ac419bd9dd43546e2ccb5ef (Niels Dossche, 31.07.2023, PHP-8.0), adapted to PHP 5.6 by Remi Collet in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (fffb2ff352); and remicollet/php-src-security PHP-5.6-security-backports-openssl11 commit 488ae97660 (Jan Ehrhardt, 05.08.2023)
+Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 fffb2ff352 (Remi Collet, 02.08.2023), 488ae97660 (Remi Collet, 06.08.2023)
+
+diff --git a/ext/phar/dirstream.c b/ext/phar/dirstream.c
+index f843501b58..bd706b5827 100644
+--- a/ext/phar/dirstream.c
++++ b/ext/phar/dirstream.c
+@@ -92,26 +92,31 @@ static int phar_dir_seek(php_stream *stream, off_t offset, int whence, off_t *ne
+  */
+ static size_t phar_dir_read(php_stream *stream, char *buf, size_t count TSRMLS_DC) /* {{{ */
+ {
+-	size_t to_read;
+ 	HashTable *data = (HashTable *)stream->abstract;
+ 	char *str_key;
+ 	uint keylen;
+ 	ulong unused;
++	php_stream_dirent *dirent;
++
++	if (count != sizeof(php_stream_dirent)) {
++		return -1;
++	}
+ 
+ 	if (HASH_KEY_NON_EXISTENT == zend_hash_get_current_key_ex(data, &str_key, &keylen, &unused, 0, NULL)) {
+ 		return 0;
+ 	}
+ 
+ 	zend_hash_move_forward(data);
+-	to_read = MIN(keylen, count);
+ 
+-	if (to_read == 0 || count < keylen) {
++	dirent = (php_stream_dirent *) buf;
++
++	if (sizeof(dirent->d_name) <= keylen) {
+ 		return 0;
+ 	}
+ 
+-	memset(buf, 0, sizeof(php_stream_dirent));
+-	memcpy(((php_stream_dirent *) buf)->d_name, str_key, to_read);
+-	((php_stream_dirent *) buf)->d_name[to_read + 1] = '\0';
++	memset(dirent, 0, sizeof(php_stream_dirent));
++	memcpy(dirent->d_name, str_key, keylen);
++	dirent->d_name[keylen] = '\0';
+ 
+ 	return sizeof(php_stream_dirent);
+ }
+diff --git a/ext/phar/tests/GHSA-jqcx-ccgc-xwhv.phpt b/ext/phar/tests/GHSA-jqcx-ccgc-xwhv.phpt
+new file mode 100644
+index 0000000000..4e12f05fb6
+--- /dev/null
++++ b/ext/phar/tests/GHSA-jqcx-ccgc-xwhv.phpt
+@@ -0,0 +1,27 @@
++--TEST--
++GHSA-jqcx-ccgc-xwhv (Buffer overflow and overread in phar_dir_read())
++--SKIPIF--
++<?php if (!extension_loaded("phar")) die("skip"); ?>
++--INI--
++phar.readonly=0
++--FILE--
++<?php
++$phar = new Phar(__DIR__. '/GHSA-jqcx-ccgc-xwhv.phar');
++$phar->startBuffering();
++$phar->addFromString(str_repeat('A', PHP_MAXPATHLEN - 1), 'This is the content of file 1.');
++$phar->addFromString(str_repeat('B', PHP_MAXPATHLEN - 1).'C', 'This is the content of file 2.');
++$phar->stopBuffering();
++
++$handle = opendir('phar://' . __DIR__ . '/GHSA-jqcx-ccgc-xwhv.phar');
++var_dump(strlen(readdir($handle)));
++// Must not be a string of length PHP_MAXPATHLEN+1
++var_dump(readdir($handle));
++closedir($handle);
++?>
++--CLEAN--
++<?php
++unlink(__DIR__. '/GHSA-jqcx-ccgc-xwhv.phar');
++?>
++--EXPECTF--
++int(%d)
++bool(false)

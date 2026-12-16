@@ -1,0 +1,19 @@
+Description: bug #78069 (CVE-2019-11039): Out-of-bounds read in iconv.c:_php_iconv_mime_decode() due to integer overflow; its tests adapted to PHP 5.6 in the branch of Remi Collet; left out: bug78069.data, binary, which a patch cannot carry, and the test that needs it (bug78069.phpt)
+Origin: php-src commit 7cf7148a8f8f4f55fb04de2a517d740bb6253eac (Stanislav Malyshev, 27.05.2019, PHP-7.1)
+Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 aabd02d6dd (Remi Collet, 28.05.2019), ad08e8b3ce (Remi Collet, 28.05.2019)
+
+diff --git a/ext/iconv/iconv.c b/ext/iconv/iconv.c
+index 335dbd17e9..bbc4b0f5e3 100644
+--- a/ext/iconv/iconv.c
++++ b/ext/iconv/iconv.c
+@@ -1645,7 +1645,9 @@ static php_iconv_err_t _php_iconv_mime_decode(smart_str *pretval, const char *st
+ 							 * we can do at this point. */
+ 							if (*(p1 + 1) == '=') {
+ 								++p1;
+-								--str_left;
++								if (str_left > 1) {
++									--str_left;
++								}
+ 							}
+ 
+ 							err = _php_iconv_appendl(pretval, encoded_word, (size_t)((p1 + 1) - encoded_word), cd_pl);

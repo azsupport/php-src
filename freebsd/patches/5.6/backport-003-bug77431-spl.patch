@@ -1,0 +1,32 @@
+Description: bug #77431: SplFileInfo::__construct() accepts NUL bytes; its tests adapted to PHP 5.6 in the branch of Remi Collet
+Origin: php-src commit 254a5914ad7f9dbdc4f6090229f6b0f4317a695e (Christoph M. Becker, 03.03.2019, PHP-7.1), adapted to PHP 5.6 by Anatol Belski in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (6d9dcae7b2); and remicollet/php-src-security PHP-5.6-security-backports-openssl11 commit dfea88758c (Anatol Belski, 06.03.2019)
+Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 6d9dcae7b2 (Anatol Belski, 06.03.2019), dfea88758c (Anatol Belski, 06.03.2019)
+
+diff --git a/ext/spl/spl_directory.c b/ext/spl/spl_directory.c
+index c08334573e..fbcf892c3d 100644
+--- a/ext/spl/spl_directory.c
++++ b/ext/spl/spl_directory.c
+@@ -1135,7 +1135,7 @@ SPL_METHOD(SplFileInfo, __construct)
+ 
+ 	zend_replace_error_handling(EH_THROW, spl_ce_RuntimeException, &error_handling TSRMLS_CC);
+ 
+-	if (zend_parse_parameters(ZEND_NUM_ARGS() TSRMLS_CC, "s", &path, &len) == FAILURE) {
++	if (zend_parse_parameters(ZEND_NUM_ARGS() TSRMLS_CC, "p", &path, &len) == FAILURE) {
+ 		zend_restore_error_handling(&error_handling TSRMLS_CC);
+ 		return;
+ 	}
+diff --git a/ext/spl/tests/bug77431.phpt b/ext/spl/tests/bug77431.phpt
+new file mode 100644
+index 0000000000..04e4ce2eba
+--- /dev/null
++++ b/ext/spl/tests/bug77431.phpt
+@@ -0,0 +1,9 @@
++--TEST--
++Bug #77431 (SplFileInfo::__construct() accepts NUL bytes)
++--FILE--
++<?php
++new SplFileInfo("bad\0good");
++?>
++--EXPECTF--
++Fatal error: Uncaught exception 'RuntimeException' with message 'SplFileInfo::__construct() expects parameter 1 to be a valid path, string given' in %s:%d
++Stack trace:%A

@@ -1,0 +1,35 @@
+Description: bug #79877: Getimagesize function silently truncates after a null byte
+Origin: php-src commit ff577b04c0d250473a0ef46f8e332960fec3ca2c (Christoph M. Becker, 02.08.2020, PHP-7.2); and remicollet/php-src-security PHP-5.6-security-backports-openssl11 commit bcec8f78b5 (Remi Collet, 04.08.2020)
+Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 5389b1e6bb (Christoph M. Becker, 03.08.2020), bcec8f78b5 (Remi Collet, 04.08.2020)
+
+diff --git a/ext/standard/image.c b/ext/standard/image.c
+index d58d543abd..db64b3a48e 100644
+--- a/ext/standard/image.c
++++ b/ext/standard/image.c
+@@ -1398,6 +1398,11 @@ static void php_getimagesize_from_any(INTERNAL_FUNCTION_PARAMETERS, int mode) {
+ 			return;
+ 	}
+ 
++	if (mode == FROM_PATH && CHECK_NULL_PATH(input, input_len)) {
++		php_error_docref(NULL TSRMLS_CC, E_WARNING, "Invalid path");
++		return;
++	}
++
+ 	if (argc == 2) {
+ 			zval_dtor(*info);
+ 			array_init(*info);
+diff --git a/ext/standard/tests/image/bug79877.phpt b/ext/standard/tests/image/bug79877.phpt
+new file mode 100644
+index 0000000000..92e93e59e5
+--- /dev/null
++++ b/ext/standard/tests/image/bug79877.phpt
+@@ -0,0 +1,9 @@
++--TEST--
++Bug #79877 (getimagesize function silently truncates after a null byte)
++--FILE--
++<?php
++var_dump(getimagesize("/tmp/a.png\0xx"));
++?>
++--EXPECTF--
++Warning: getimagesize(): Invalid path in %s on line %d
++NULL

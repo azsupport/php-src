@@ -1,0 +1,204 @@
+Description: GHSA-3mg3-cr28-46gc (CVE-2026-129292): FPM XSS within status endpoint via user and script; its tests adapted to PHP 5.6 in the branch of Remi Collet
+Origin: php-src commit 37abd0a7f7b444ad8f9fb1b5c7993488b1cf5fb3 (Jakub Zelenka, 19.11.2026, PHP-8.2), adapted to PHP 5.6 by Ondřej Surý in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (1b3cbf1658); and remicollet/php-src-security PHP-5.6-security-backports-openssl11 commit 814ee5033e (Ondřej Surý, 17.11.2026)
+Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 1b3cbf1658 (Ondřej Surý, 20.11.2026), 814ee5033e (Ondřej Surý, 20.11.2026)
+
+diff --git a/sapi/fpm/fpm/fpm_status.c b/sapi/fpm/fpm/fpm_status.c
+index d9a8263089..26ea3714f7 100644
+--- a/sapi/fpm/fpm/fpm_status.c
++++ b/sapi/fpm/fpm/fpm_status.c
+@@ -46,6 +46,22 @@ int fpm_status_init_child(struct fpm_worker_pool_s *wp) /* {{{ */
+ }
+ /* }}} */
+ 
++static char *fpm_status_escape(char *str, int encode, char **tmp TSRMLS_DC)
++{
++	size_t len;
++
++	*tmp = NULL;
++	if (str[0] == '\0') {
++		return NULL;
++	}
++	if (encode) {
++		*tmp = php_escape_html_entities_ex((unsigned char *) str, strlen(str), &len, 1,
++				ENT_DISALLOWED | ENT_HTML_DOC_XML1 | ENT_COMPAT, NULL, /* double_encode */ 1 TSRMLS_CC);
++		return *tmp;
++	}
++	return str;
++}
++
+ int fpm_status_handle_request(TSRMLS_D) /* {{{ */
+ {
+ 	struct fpm_scoreboard_s scoreboard, *scoreboard_p;
+@@ -384,8 +400,10 @@ int fpm_status_handle_request(TSRMLS_D) /* {{{ */
+ 		/* no need to test the var 'full' */
+ 		if (full_syntax) {
+ 			int i, first;
+-			size_t len, len_uri;
+-			char *query_string, *request_uri_string;
++			char *tmp_request_method_string, *tmp_request_uri_string, *tmp_query_string;
++			char *tmp_auth_user_string, *tmp_script_filename_string;
++			char *request_method_string, *request_uri_string, *query_string;
++			char *auth_user_string, *script_filename_string;
+ 			struct timeval duration, now;
+ #ifdef HAVE_FPM_LQ
+ 			float cpu;
+@@ -412,24 +430,11 @@ int fpm_status_handle_request(TSRMLS_D) /* {{{ */
+ 					}
+ 				}
+ 
+-				request_uri_string = NULL;
+-				len_uri = 0;
+-				if (proc.request_uri[0] != '\0') {
+-					if (!encode) {
+-						request_uri_string = proc.request_uri;
+-					} else {
+-						request_uri_string = php_escape_html_entities_ex((unsigned char *)proc.request_uri, strlen(proc.request_uri), &len_uri, 1, ENT_DISALLOWED | ENT_HTML_DOC_XML1 | ENT_COMPAT, NULL, 1 TSRMLS_CC);
+-					}
+-				}
+-				query_string = NULL;
+-				len = 0;
+-				if (proc.query_string[0] != '\0') {
+-					if (!encode) {
+-						query_string = proc.query_string;
+-					} else {
+-						query_string = php_escape_html_entities_ex((unsigned char *)proc.query_string, strlen(proc.query_string), &len, 1, ENT_DISALLOWED | ENT_HTML_DOC_XML1 | ENT_COMPAT, NULL, 1 TSRMLS_CC);
+-					}
+-				}
++				request_method_string = fpm_status_escape(proc.request_method, encode, &tmp_request_method_string TSRMLS_CC);
++				request_uri_string = fpm_status_escape(proc.request_uri, encode, &tmp_request_uri_string TSRMLS_CC);
++				query_string = fpm_status_escape(proc.query_string, encode, &tmp_query_string TSRMLS_CC);
++				auth_user_string = fpm_status_escape(proc.auth_user, encode, &tmp_auth_user_string TSRMLS_CC);
++				script_filename_string = fpm_status_escape(proc.script_filename, encode, &tmp_script_filename_string TSRMLS_CC);
+ 
+ #ifdef HAVE_FPM_LQ
+ 				/* prevent NaN */
+@@ -453,13 +458,13 @@ int fpm_status_handle_request(TSRMLS_D) /* {{{ */
+ 					now_epoch - proc.start_epoch,
+ 					proc.requests,
+ 					duration.tv_sec * 1000000UL + duration.tv_usec,
+-					proc.request_method[0] != '\0' ? proc.request_method : "-",
+-					request_uri_string ? request_uri_string: "-",
++					request_method_string ? request_method_string : "-",
++					request_uri_string ? request_uri_string : "-",
+ 					query_string ? "?" : "",
+ 					query_string ? query_string : "",
+ 					proc.content_length,
+-					proc.auth_user[0] != '\0' ? proc.auth_user : "-",
+-					proc.script_filename[0] != '\0' ? proc.script_filename : "-",
++					auth_user_string ? auth_user_string : "-",
++					script_filename_string ? script_filename_string : "-",
+ #ifdef HAVE_FPM_LQ
+ 					proc.request_stage == FPM_REQUEST_ACCEPTING ? cpu : 0.,
+ #endif
+@@ -467,11 +472,20 @@ int fpm_status_handle_request(TSRMLS_D) /* {{{ */
+ 				PUTS(buffer);
+ 				efree(buffer);
+ 
+-				if (len > 0 && query_string) {
+-					efree(query_string);
++				if (tmp_request_method_string) {
++					efree(tmp_request_method_string);
++				}
++				if (tmp_request_uri_string) {
++					efree(tmp_request_uri_string);
++				}
++				if (tmp_query_string) {
++					efree(tmp_query_string);
++				}
++				if (tmp_auth_user_string) {
++					efree(tmp_auth_user_string);
+ 				}
+-				if (len_uri > 0 && request_uri_string) {
+-					efree(request_uri_string);
++				if (tmp_script_filename_string) {
++					efree(tmp_script_filename_string);
+ 				}
+ 			}
+ 
+diff --git a/sapi/fpm/tests/ghsa-3mg3-cr28-46gc-status-xss.phpt b/sapi/fpm/tests/ghsa-3mg3-cr28-46gc-status-xss.phpt
+new file mode 100644
+index 0000000000..a4bd9ba4d6
+--- /dev/null
++++ b/sapi/fpm/tests/ghsa-3mg3-cr28-46gc-status-xss.phpt
+@@ -0,0 +1,81 @@
++--TEST--
++FPM: GHSA-3mg3-cr28-46gc - status xss via request method, auth user and script filename
++--SKIPIF--
++<?php include "skipif.inc"; ?>
++--FILE--
++<?php
++
++include "include.inc";
++
++$logfile = dirname(__FILE__).'/php-fpm.log.tmp';
++$port = 9000+PHP_INT_SIZE;
++
++$cfg = <<<EOT
++[global]
++error_log = $logfile
++[unconfined]
++listen = 127.0.0.1:$port
++pm.status_path = /status
++pm = static
++pm.max_children = 3
++EOT;
++
++$scriptFilename = dirname(__FILE__) . '/ghsa-3mg3-cr28-46gc-<svg>.php';
++file_put_contents($scriptFilename, "<?php\nusleep(300000);\n");
++
++$fpm = run_fpm($cfg, $tail);
++if (is_resource($fpm)) {
++    fpm_display_log($tail, 2);
++    try {
++        require_once 'fcgi.inc';
++        /* this request is still running when the status page is fetched */
++        $client = new Adoy\FastCGI\Client('127.0.0.1', $port);
++        $id = $client->async_request(array(
++            'GATEWAY_INTERFACE'  => 'FastCGI/1.0',
++            'REQUEST_METHOD'     => '<svg>',
++            'SCRIPT_FILENAME'    => $scriptFilename,
++            'SCRIPT_NAME'        => '/ghsa-3mg3-cr28-46gc-<svg>.php',
++            'QUERY_STRING'       => '',
++            'REQUEST_URI'        => '/ghsa-3mg3-cr28-46gc-<svg>.php',
++            'DOCUMENT_URI'       => '/ghsa-3mg3-cr28-46gc-<svg>.php',
++            'HTTP_AUTHORIZATION' => 'Basic ' . base64_encode('"<svg onload=x>:x'),
++            'SERVER_SOFTWARE'    => 'php/fcgiclient',
++            'REMOTE_ADDR'        => '127.0.0.1',
++            'REMOTE_PORT'        => '9985',
++            'SERVER_ADDR'        => '127.0.0.1',
++            'SERVER_PORT'        => '80',
++            'SERVER_NAME'        => php_uname('n'),
++            'SERVER_PROTOCOL'    => 'HTTP/1.1',
++            'CONTENT_TYPE'       => '',
++            'CONTENT_LENGTH'     => 0
++        ), false);
++        usleep(100000);
++
++        $html = run_request('127.0.0.1', $port, '/status', 'full&html');
++        var_dump(strpos($html, '<svg'));
++        var_dump(substr_count($html, '&lt;svg'));
++
++        $client->wait_for_response($id);
++        echo "Done\n";
++    } catch (Exception $e) {
++        echo "error: ", $e->getMessage(), "\n";
++    }
++
++    proc_terminate($fpm);
++    stream_get_contents($tail);
++    fclose($tail);
++    proc_close($fpm);
++}
++
++?>
++--EXPECTF--
++[%d-%s-%d %d:%d:%d] NOTICE: fpm is running, pid %d
++[%d-%s-%d %d:%d:%d] NOTICE: ready to handle connections
++bool(false)
++int(4)
++Done
++--CLEAN--
++<?php
++    @unlink(dirname(__FILE__).'/php-fpm.log.tmp');
++    @unlink(dirname(__FILE__).'/ghsa-3mg3-cr28-46gc-<svg>.php');
++?>

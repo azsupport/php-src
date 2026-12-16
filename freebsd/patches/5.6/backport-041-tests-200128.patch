@@ -1,0 +1,30 @@
+Description: date tests fixed
+Origin: remicollet/php-src-security PHP-5.6-security-backports-openssl11 commit 52e2d94802 (Christoph M. Becker, 28.01.2020)
+Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 52e2d94802 (Christoph M. Becker, 28.01.2020)
+
+diff --git a/ext/date/tests/gmstrftime_variation21.phpt b/ext/date/tests/gmstrftime_variation21.phpt
+index 26ed157c3f..56b56ccdd1 100644
+--- a/ext/date/tests/gmstrftime_variation21.phpt
++++ b/ext/date/tests/gmstrftime_variation21.phpt
+@@ -18,7 +18,7 @@
+ 
+ // Initialise function arguments not being substituted (if any)
+ $timestamp = gmmktime(8, 8, 8, 8, 8, 2008);
+-setlocale(LC_ALL, "en_US");
++setlocale(LC_ALL, "C");
+ date_default_timezone_set("Asia/Calcutta");
+ 
+ //array of values to iterate over
+diff --git a/ext/date/tests/strftime_variation21.phpt b/ext/date/tests/strftime_variation21.phpt
+index f6aed15eff..4cab43ffad 100644
+--- a/ext/date/tests/strftime_variation21.phpt
++++ b/ext/date/tests/strftime_variation21.phpt
+@@ -17,7 +17,7 @@
+ echo "*** Testing strftime() : usage variation ***\n";
+ 
+ // Initialise function arguments not being substituted (if any)
+-setlocale(LC_ALL, "en_US");
++setlocale(LC_ALL, "C");
+ date_default_timezone_set("Asia/Calcutta");
+ $timestamp = mktime(8, 8, 8, 8, 8, 2008);
+ 

@@ -1,0 +1,28 @@
+Description: GHSA-5hqh-c84r-qjcv (CVE-2024-11236): Integer overflow in the firebird quoter causing OOB writes
+Origin: php-src commit 69c5f68fdc3deed9ebce2cc44b4bf5e0c47cd28f (Niels Dossche, 17.11.2024, PHP-8.1), adapted to PHP 5.6 by Ondřej Surý in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (2e408f2654)
+Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 2e408f2654 (Ondřej Surý, 20.11.2026)
+
+diff --git a/ext/pdo_firebird/firebird_driver.c b/ext/pdo_firebird/firebird_driver.c
+index 84de8affd6..8c6d1a0606 100644
+--- a/ext/pdo_firebird/firebird_driver.c
++++ b/ext/pdo_firebird/firebird_driver.c
+@@ -292,7 +292,7 @@ static long firebird_handle_doer(pdo_dbh_t *dbh, const char *sql, long sql_len T
+ static int firebird_handle_quoter(pdo_dbh_t *dbh, const char *unquoted, int unquotedlen, /* {{{ */
+ 	char **quoted, int *quotedlen, enum pdo_param_type paramtype TSRMLS_DC)
+ {
+-	int qcount = 0;
++	size_t qcount = 0;
+ 	char const *co, *l, *r;
+ 	char *c;
+ 	
+@@ -307,6 +307,10 @@ static int firebird_handle_quoter(pdo_dbh_t *dbh, const char *unquoted, int unqu
+ 	/* count the number of ' characters */
+ 	for (co = unquoted; (co = strchr(co,'\'')); qcount++, co++);
+ 	
++	if (UNEXPECTED((size_t)unquotedlen + 2 > INT_MAX - qcount)) {
++		return 0;
++	}
++
+ 	*quotedlen = unquotedlen + qcount + 2;
+ 	*quoted = c = emalloc(*quotedlen+1);		
+ 	*c++ = '\'';

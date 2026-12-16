@@ -1,0 +1,275 @@
+Description: test fixes of php-src 7.0 to 7.3: pdo_mysql, opcache, stream_socket_enable_crypto
+Origin: php-src commits 1e3ab158432f8d97c3561fdfc17b7e4aa3dbdd60 (Dmitry Stogov, 23.12.2015, PHP-7.1), f738abab859d847fce9b5c6e5b4c102d0f77e819 (Anatol Belski, 28.02.2016, PHP-7.0), 6d61814d0e2115b834b1e6cbc27c6b05299b3e7a (Anatol Belski, 02.07.2018, PHP-7.3), 842bec5b3c539396d6ff9e207ba55f626b42524e (Nikita Popov, 19.09.2018, PHP-7.1), e6a191de1b73c902b631cb8f0f70ed58b81005d4 (Christoph M. Becker, 21.05.2019, PHP-7.2); and remicollet/php-src-security PHP-5.6-security-backports-openssl11 commit 48889a39fe (Christoph M. Becker, 30.08.2019)
+Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 48889a39fe (Christoph M. Becker, 30.08.2019), f0e5818309 (Christoph M. Becker, 30.08.2019), 7d16543359 (Christoph M. Becker, 30.08.2019), e0a50bf925 (Christoph M. Becker, 30.08.2019), b85766df6f (Christoph M. Becker, 30.08.2019), 6f551c7a4c (Christoph M. Becker, 30.08.2019)
+
+diff --git a/ext/opcache/tests/bug66338.phpt b/ext/opcache/tests/bug66338.phpt
+index ed7f8ab475..6553f83f29 100644
+--- a/ext/opcache/tests/bug66338.phpt
++++ b/ext/opcache/tests/bug66338.phpt
+@@ -15,13 +15,13 @@ class Officials { static function getLeader() { return LocalTerms::GOV_LEADER; }
+ 
+ file_put_contents( "$root-clientUS.php", '<?php 
+ 	class LocalTerms { const GOV_LEADER = "Barack Hussein Obama II"; }
+-	require "'.$root.'-Officials.inc";
++	require \''.$root.'-Officials.inc\';
+ 	printf( "The President of the USA is %s\n", Officials::getLeader() );
+ 	' );
+ 
+ file_put_contents( "$root-clientUK.php", '<?php 
+ 	class LocalTerms { const GOV_LEADER = "David William Donald Cameron"; }
+-	require "'.$root.'-Officials.inc";
++	require \''.$root.'-Officials.inc\';
+ 	printf( "The Prime Minister of the UK is %s\n", Officials::getLeader() );
+ 	' );
+ 
+diff --git a/ext/opcache/tests/bug66461.phpt b/ext/opcache/tests/bug66461.phpt
+index 33132abeed..2d09feff58 100644
+--- a/ext/opcache/tests/bug66461.phpt
++++ b/ext/opcache/tests/bug66461.phpt
+@@ -4,6 +4,7 @@
+ opcache.enable=1
+ opcache.enable_cli=1
+ opcache.optimization_level=-1
++opcache.log_verbosity_level=1
+ opcache.file_update_protection=0
+ opcache.interned_strings_buffer=0
+ --SKIPIF--
+diff --git a/ext/opcache/tests/bug67215.phpt b/ext/opcache/tests/bug67215.phpt
+index e9919d1001..01ff34befa 100644
+--- a/ext/opcache/tests/bug67215.phpt
++++ b/ext/opcache/tests/bug67215.phpt
+@@ -11,7 +11,7 @@
+ 
+ $file_c = __DIR__ . "/bug67215.c.php";
+ $file_p = __DIR__ . "/bug67215.p.php";
+-file_put_contents($file_c, "<?php require \"$file_p\"; class c extends p {} ?>");
++file_put_contents($file_c, "<?php require '$file_p'; class c extends p {} ?>");
+ file_put_contents($file_p, '<?php class p { protected $var = ""; } ?>');
+ require $file_c;
+ $a = new c();
+diff --git a/ext/opcache/tests/bug71127.phpt b/ext/opcache/tests/bug71127.phpt
+index 5770aea1fb..0c606097fe 100644
+--- a/ext/opcache/tests/bug71127.phpt
++++ b/ext/opcache/tests/bug71127.phpt
+@@ -3,7 +3,7 @@
+ --INI--
+ opcache.enable=1
+ opcache.enable_cli=1
+-opcache.optimization_level=0xFFFFBFFF
++opcache.optimization_level=0x7FFFBFFF
+ --SKIPIF--
+ <?php if (!extension_loaded('Zend OPcache')) die("skip"); ?>
+ --FILE--
+diff --git a/ext/opcache/tests/revalidate_path_01.phpt b/ext/opcache/tests/revalidate_path_01.phpt
+index cf2ac0d829..8261633334 100644
+--- a/ext/opcache/tests/revalidate_path_01.phpt
++++ b/ext/opcache/tests/revalidate_path_01.phpt
+@@ -25,16 +25,30 @@
+ 	touch($file1);
+ 	touch($file2);
+ }
+-@unlink($link);
+-@symlink($dir1, $link);
++if (substr(PHP_OS, 0, 3) == 'WIN') {
++	@rmdir($link);
++	$ln = str_replace('/', '\\', $link);
++	$d1 = realpath($dir1);
++	`mklink /j $ln $d1`;
++} else {
++	@unlink($link);
++	@symlink($dir1, $link);
++}
+ 
+ include "php_cli_server.inc";
+ //php_cli_server_start('-d opcache.enable=1 -d opcache.enable_cli=1 -d opcache.revalidate_path=1');
+ php_cli_server_start('-d opcache.enable=1 -d opcache.enable_cli=1 -d opcache.revalidate_path=1 -d opcache.file_update_protection=0 -d realpath_cache_size=0');
+ echo file_get_contents('http://' . PHP_CLI_SERVER_ADDRESS . '/main.php');
+ echo file_get_contents('http://' . PHP_CLI_SERVER_ADDRESS . '/main.php');
+-@unlink($link);
+-@symlink($dir2, $link);
++if (substr(PHP_OS, 0, 3) == 'WIN') {
++	@rmdir($link);
++	$ln = str_replace('/', '\\', $link);
++	$d2 = realpath($dir2);
++	`mklink /j $ln $d2`;
++} else {
++	@unlink($link);
++	@symlink($dir2, $link);
++}
+ echo file_get_contents('http://' . PHP_CLI_SERVER_ADDRESS . '/main.php');
+ echo file_get_contents('http://' . PHP_CLI_SERVER_ADDRESS . '/main.php');
+ ?>
+@@ -48,7 +62,11 @@
+ $file2 = "$dir2/index.php";
+ $main = "$dir/main.php";
+ @unlink($main);
+-@unlink($link);
++if (substr(PHP_OS, 0, 3) == 'WIN') {
++	@rmdir($link);
++} else {
++	@unlink($link);
++}
+ @unlink($file1);
+ @unlink($file2);
+ @rmdir($dir1);
+diff --git a/ext/pdo_mysql/tests/pdo_mysql_exec.phpt b/ext/pdo_mysql/tests/pdo_mysql_exec.phpt
+index acd90904f7..983073782e 100644
+--- a/ext/pdo_mysql/tests/pdo_mysql_exec.phpt
++++ b/ext/pdo_mysql/tests/pdo_mysql_exec.phpt
+@@ -75,7 +75,7 @@ function exec_and_count($offset, &$db, $sql, $exp = NULL) {
+ 			exec_and_count(19, $db, 'CREATE PROCEDURE p(OUT ver_param VARCHAR(255)) BEGIN SELECT VERSION() INTO ver_param; END;', 0);
+ 			// we got this far without problems. If there's an issue from now on, its a failure
+ 			$ignore_exception = false;
+-			exec_and_count(20, $db, 'CALL p(@version)', 0);
++			exec_and_count(20, $db, 'CALL p(@version)', 1);
+ 			$stmt = $db->query('SELECT @version AS p_version');
+ 			$tmp = $stmt->fetchAll(PDO::FETCH_ASSOC);
+ 			if (count($tmp) > 1 || !isset($tmp[0]['p_version'])) {
+diff --git a/ext/pdo_mysql/tests/pdo_mysql_stmt_getcolumnmeta.phpt b/ext/pdo_mysql/tests/pdo_mysql_stmt_getcolumnmeta.phpt
+index d2097f1162..a2171278e5 100644
+--- a/ext/pdo_mysql/tests/pdo_mysql_stmt_getcolumnmeta.phpt
++++ b/ext/pdo_mysql/tests/pdo_mysql_stmt_getcolumnmeta.phpt
+@@ -162,37 +162,37 @@ function test_meta(&$db, $offset, $sql_type, $value, $native_type, $pdo_type) {
+ 	test_meta($db, 100, 'INT', -2147483648, 'LONG', ($is_mysqlnd) ? PDO::PARAM_INT : PDO::PARAM_STR);
+ 	test_meta($db, 110, 'INT UNSIGNED', 4294967295, 'LONG', ($is_mysqlnd) ? PDO::PARAM_INT : PDO::PARAM_STR);
+ 
+-	test_meta($db, 120, 'BIGINT', -9223372036854775808, 'LONGLONG', ($is_mysqlnd) ? ((PHP_INT_SIZE == 4) ? PDO::PARAM_STR : PDO::PARAM_INT) : PDO::PARAM_STR);
+-	test_meta($db, 130, 'BIGINT UNSIGNED', 18446744073709551615, 'LONGLONG', ($is_mysqlnd) ? ((PHP_INT_SIZE == 4) ? PDO::PARAM_STR : PDO::PARAM_INT) : PDO::PARAM_STR);
++	test_meta($db, 120, 'BIGINT', '-9223372036854775808', 'LONGLONG', ($is_mysqlnd) ? ((PHP_INT_SIZE == 4) ? PDO::PARAM_STR : PDO::PARAM_INT) : PDO::PARAM_STR);
++	test_meta($db, 130, 'BIGINT UNSIGNED', '18446744073709551615', 'LONGLONG', ($is_mysqlnd) ? ((PHP_INT_SIZE == 4) ? PDO::PARAM_STR : PDO::PARAM_INT) : PDO::PARAM_STR);
+ 
+ 	test_meta($db, 130, 'REAL', -1.01, ($real_as_float) ? 'FLOAT' : 'DOUBLE', PDO::PARAM_STR);
+ 	test_meta($db, 140, 'REAL UNSIGNED', 1.01, ($real_as_float) ? 'FLOAT' : 'DOUBLE', PDO::PARAM_STR);
+-	test_meta($db, 150, 'REAL ZEROFILL', -1.01, ($real_as_float) ? 'FLOAT' : 'DOUBLE', PDO::PARAM_STR);
++	test_meta($db, 150, 'REAL ZEROFILL', 1.01, ($real_as_float) ? 'FLOAT' : 'DOUBLE', PDO::PARAM_STR);
+ 	test_meta($db, 160, 'REAL UNSIGNED ZEROFILL', 1.01, ($real_as_float) ? 'FLOAT' : 'DOUBLE', PDO::PARAM_STR);
+ 
+ 	test_meta($db, 170, 'DOUBLE', -1.01, 'DOUBLE', PDO::PARAM_STR);
+ 	test_meta($db, 180, 'DOUBLE UNSIGNED', 1.01, 'DOUBLE', PDO::PARAM_STR);
+-	test_meta($db, 190, 'DOUBLE ZEROFILL', -1.01, 'DOUBLE', PDO::PARAM_STR);
++	test_meta($db, 190, 'DOUBLE ZEROFILL', 1.01, 'DOUBLE', PDO::PARAM_STR);
+ 	test_meta($db, 200, 'DOUBLE UNSIGNED ZEROFILL', 1.01, 'DOUBLE', PDO::PARAM_STR);
+ 
+ 	test_meta($db, 210, 'FLOAT', -1.01, 'FLOAT', PDO::PARAM_STR);
+ 	test_meta($db, 220, 'FLOAT UNSIGNED', 1.01, 'FLOAT', PDO::PARAM_STR);
+-	test_meta($db, 230, 'FLOAT ZEROFILL', -1.01, 'FLOAT', PDO::PARAM_STR);
++	test_meta($db, 230, 'FLOAT ZEROFILL', 1.01, 'FLOAT', PDO::PARAM_STR);
+ 	test_meta($db, 240, 'FLOAT UNSIGNED ZEROFILL', 1.01, 'FLOAT', PDO::PARAM_STR);
+ 
+ 	test_meta($db, 250, 'DECIMAL', -1.01, array('DECIMAL', 'NEWDECIMAL'), PDO::PARAM_STR);
+ 	test_meta($db, 260, 'DECIMAL UNSIGNED', 1.01, array('DECIMAL', 'NEWDECIMAL'), PDO::PARAM_STR);
+-	test_meta($db, 270, 'DECIMAL ZEROFILL', -1.01, array('DECIMAL', 'NEWDECIMAL'), PDO::PARAM_STR);
++	test_meta($db, 270, 'DECIMAL ZEROFILL', 1.01, array('DECIMAL', 'NEWDECIMAL'), PDO::PARAM_STR);
+ 	test_meta($db, 280, 'DECIMAL UNSIGNED ZEROFILL', 1.01, array('DECIMAL', 'NEWDECIMAL'), PDO::PARAM_STR);
+ 
+ 	test_meta($db, 290, 'NUMERIC', -1.01, array('DECIMAL', 'NEWDECIMAL'), PDO::PARAM_STR);
+ 	test_meta($db, 300, 'NUMERIC UNSIGNED', 1.01, array('DECIMAL', 'NEWDECIMAL'), PDO::PARAM_STR);
+-	test_meta($db, 310, 'NUMERIC ZEROFILL', -1.01, array('DECIMAL', 'NEWDECIMAL'), PDO::PARAM_STR);
++	test_meta($db, 310, 'NUMERIC ZEROFILL', 1.01, array('DECIMAL', 'NEWDECIMAL'), PDO::PARAM_STR);
+ 	test_meta($db, 320, 'NUMERIC UNSIGNED ZEROFILL', 1.01, array('DECIMAL', 'NEWDECIMAL'), PDO::PARAM_STR);
+ 
+ 	test_meta($db, 330, 'DATE', '2008-04-23', array('DATE', 'NEWDATE'), PDO::PARAM_STR);
+ 	test_meta($db, 340, 'TIME', '14:37:00', 'TIME', PDO::PARAM_STR);
+-	test_meta($db, 350, 'TIMESTAMP', time(), 'TIMESTAMP', PDO::PARAM_STR);
++	test_meta($db, 350, 'TIMESTAMP', '2008-03-23 14:38:00', 'TIMESTAMP', PDO::PARAM_STR);
+ 	test_meta($db, 360, 'DATETIME', '2008-03-23 14:38:00', 'DATETIME', PDO::PARAM_STR);
+ 	test_meta($db, 370, 'YEAR', '2008', 'YEAR', ($is_mysqlnd) ? PDO::PARAM_INT : PDO::PARAM_STR);
+ 
+diff --git a/ext/standard/tests/streams/stream_socket_enable_crypto-win32.phpt b/ext/standard/tests/streams/stream_socket_enable_crypto-win32.phpt
+deleted file mode 100644
+index 0f3c6092bf..0000000000
+--- a/ext/standard/tests/streams/stream_socket_enable_crypto-win32.phpt
++++ /dev/null
+@@ -1,69 +0,0 @@
+---TEST--
+-mixed stream_socket_enable_crypto(resource $stream , bool $enable [, int $crypto_type [, resource $session_stream ]] ) ;
+---CREDITS--
+-marcosptf - <marcosptf@yahoo.com.br> - #phparty7 - @phpsp - novatec/2015 - sao paulo - br
+---SKIPIF--
+-<?php
+-if (phpversion() < "5.3.0") { die('SKIP php version so lower.'); }
+-if (!extension_loaded('openssl')) { die('skip ext/openssl required'); }
+-if(substr(PHP_OS, 0, 3) != 'WIN' ) {
+-	die('skip windows only test');
+-}
+-?>
+---FILE--
+-<?php
+-$serverUri = "tcp://127.0.0.1:31854";
+-$sock = stream_socket_server($serverUri, $errno, $errstr);
+-
+-if (is_resource($sock)) {
+-  var_dump(stream_socket_enable_crypto($sock, false));
+-  var_dump(stream_socket_enable_crypto($sock, true));
+-  var_dump(stream_socket_enable_crypto($sock, true, STREAM_CRYPTO_METHOD_SSLv2_CLIENT));
+-  var_dump(stream_socket_enable_crypto($sock, true, STREAM_CRYPTO_METHOD_SSLv3_CLIENT));
+-  var_dump(stream_socket_enable_crypto($sock, true, STREAM_CRYPTO_METHOD_SSLv23_CLIENT));  
+-  var_dump(stream_socket_enable_crypto($sock, true, STREAM_CRYPTO_METHOD_TLS_CLIENT));  
+-  var_dump(stream_socket_enable_crypto($sock, true, STREAM_CRYPTO_METHOD_SSLv2_SERVER));
+-  var_dump(stream_socket_enable_crypto($sock, true, STREAM_CRYPTO_METHOD_SSLv3_SERVER));
+-  var_dump(stream_socket_enable_crypto($sock, true, STREAM_CRYPTO_METHOD_SSLv23_SERVER));
+-  var_dump(stream_socket_enable_crypto($sock, true, STREAM_CRYPTO_METHOD_TLS_SERVER));
+-} else {
+-  die("Test stream_socket_enable_crypto has failed; Unable to connect: {$errstr} ({$errno})");
+-}
+-?>
+---CLEAN--
+-<?php
+-unset($serverUri);
+-unset($sock);
+-unset($errno);
+-unset($errstr);
+-?>
+---EXPECTF--
+-bool(false)
+-
+-Warning: stream_socket_enable_crypto(): When enabling encryption you must specify the crypto type in %s on line %d
+-bool(false)
+-
+-Warning: stream_socket_enable_crypto(): SSLv2 support is not compiled into the OpenSSL library PHP is linked against in %s on line %d
+-bool(false)
+-
+-Warning: stream_socket_enable_crypto(): SSL: A request to send or receive data was disallowed because the socket is not connected and (when sending on a datagram socket using a sendto call) no address was supplied.
+- in %s on line %d
+-bool(false)
+-
+-Warning: stream_socket_enable_crypto(): SSL/TLS already set-up for this stream in %s on line %d
+-bool(false)
+-
+-Warning: stream_socket_enable_crypto(): SSL/TLS already set-up for this stream in %s on line %d
+-bool(false)
+-
+-Warning: stream_socket_enable_crypto(): SSL/TLS already set-up for this stream in %s on line %d
+-bool(false)
+-
+-Warning: stream_socket_enable_crypto(): SSL/TLS already set-up for this stream in %s on line %d
+-bool(false)
+-
+-Warning: stream_socket_enable_crypto(): SSL/TLS already set-up for this stream in %s on line %d
+-bool(false)
+-
+-Warning: stream_socket_enable_crypto(): SSL/TLS already set-up for this stream in %s on line %d
+-bool(false)
+diff --git a/ext/standard/tests/streams/stream_socket_enable_crypto.phpt b/ext/standard/tests/streams/stream_socket_enable_crypto.phpt
+index 0f537f39ea..9d64aa2a51 100644
+--- a/ext/standard/tests/streams/stream_socket_enable_crypto.phpt
++++ b/ext/standard/tests/streams/stream_socket_enable_crypto.phpt
+@@ -6,9 +6,6 @@
+ <?php
+ if (phpversion() < "5.3.0") { die('SKIP php version so lower.'); }
+ if (!extension_loaded('openssl')) { die('skip ext/openssl required'); }
+-if(substr(PHP_OS, 0, 3) == 'WIN' ) {
+-	die('skip not for windows');
+-}
+ ?>
+ --FILE--
+ <?php
+@@ -43,7 +40,7 @@
+ Warning: stream_socket_enable_crypto(): When enabling encryption you must specify the crypto type in %s on line %d
+ bool(false)
+ 
+-Warning: stream_socket_enable_crypto(): SSL: Broken pipe in %s on line %d
++Warning: stream_socket_enable_crypto(): SSL: %a in %s on line %d
+ bool(false)
+ 
+ Warning: stream_socket_enable_crypto(): SSL/TLS already set-up for this stream in %s on line %d

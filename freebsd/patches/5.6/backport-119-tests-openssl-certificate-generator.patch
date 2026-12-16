@@ -1,0 +1,389 @@
+Description: the CertificateGenerator.inc of the openssl tests of PHP 7.2 to 7.4 (sha256, SubjectAltName, a temporary configuration file), for the tests of GHSA-vvx9-73fr-5jjx and GHSA-xr7j-rvgx-xq5p
+Origin: php-src commits 52c2f1126d762385118284cf35b99e02b7ce8afe (Nikita Popov, 17.06.2020, PHP-7.4), c7fe71c8b764b36fdfd5e14f23d0af9e3a194afe (Nikita Popov, 18.06.2020, PHP-7.4), 21a2da23498509fa671a69ae42d4c2cd841ee94d (Nikita Popov, 19.06.2020, PHP-7.4), adapted to PHP 5.6 by Ondřej Surý in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (2a41564c0c); and remicollet/php-src-security PHP-5.6-security-backports-openssl11 commits 90871dca4f (Ondřej Surý, 21.10.2026), ff76ad5eab (Ondřej Surý, 21.10.2026)
+Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 90871dca4f (Ondřej Surý, 20.11.2026), e410ba9d6d (Ondřej Surý, 20.11.2026), 2a41564c0c (Ondřej Surý, 20.11.2026), c3af868519 (Ondřej Surý, 20.11.2026), ff76ad5eab (Ondřej Surý, 20.11.2026)
+
+diff --git a/ext/openssl/tests/CertificateGenerator.inc b/ext/openssl/tests/CertificateGenerator.inc
+new file mode 100644
+index 0000000000..10d743e6f8
+--- /dev/null
++++ b/ext/openssl/tests/CertificateGenerator.inc
+@@ -0,0 +1,154 @@
++<?php
++
++class CertificateGenerator
++{
++    const CONFIG = __DIR__. DIRECTORY_SEPARATOR . 'openssl.cnf';
++
++    /** @var resource */
++    private $ca;
++
++    /** @var resource */
++    private $caKey;
++
++    /** @var resource|null */
++    private $lastCert;
++
++    /** @var resource|null */
++    private $lastKey;
++
++    public function __construct()
++    {
++        if (!extension_loaded('openssl')) {
++            throw new RuntimeException(
++                'openssl extension must be loaded to generate certificates'
++            );
++        }
++        $this->generateCa();
++    }
++
++    /**
++     * @param int|null $keyLength
++     * @return resource
++     */
++    private static function generateKey($keyLength = null)
++    {
++        if (null === $keyLength) {
++            $keyLength = 2048;
++        }
++
++        return openssl_pkey_new([
++            'private_key_bits' => $keyLength,
++            'private_key_type' => OPENSSL_KEYTYPE_RSA,
++            'encrypt_key' => false,
++        ]);
++    }
++
++    private function generateCa()
++    {
++        $this->caKey = self::generateKey();
++        $dn = [
++            'countryName' => 'GB',
++            'stateOrProvinceName' => 'Berkshire',
++            'localityName' => 'Newbury',
++            'organizationName' => 'Example Certificate Authority',
++            'commonName' => 'CA for PHP Tests'
++        ];
++
++        $this->ca = openssl_csr_sign(
++            openssl_csr_new(
++                $dn,
++                $this->caKey,
++                [
++                    'x509_extensions' => 'v3_ca',
++                    'config' => self::CONFIG,
++                ]
++            ),
++            null,
++            $this->caKey,
++            2
++        );
++    }
++
++    public function getCaCert()
++    {
++        $output = '';
++        openssl_x509_export($this->ca, $output);
++
++        return $output;
++    }
++
++    public function saveCaCert($file)
++    {
++        openssl_x509_export_to_file($this->ca, $file);
++    }
++
++    public function saveNewCertAsFileWithKey(
++        $commonNameForCert, $file, $keyLength = null, $subjectAltName = null
++    ) {
++        $dn = [
++            'countryName' => 'BY',
++            'stateOrProvinceName' => 'Minsk',
++            'localityName' => 'Minsk',
++            'organizationName' => 'Example Org',
++        ];
++        if ($commonNameForCert !== null) {
++            $dn['commonName'] = $commonNameForCert;
++        }
++
++        $subjectAltNameConfig =
++            $subjectAltName ? "subjectAltName = $subjectAltName" : "";
++        $configCode = <<<CONFIG
++[ req ]
++distinguished_name = req_distinguished_name
++default_md = sha256
++
++[ req_distinguished_name ]
++
++[ v3_req ]
++basicConstraints = CA:FALSE
++keyUsage = nonRepudiation, digitalSignature, keyEncipherment
++$subjectAltNameConfig
++
++[ usr_cert ]
++basicConstraints = CA:FALSE
++$subjectAltNameConfig
++CONFIG;
++        $configFile = $file . '.cnf';
++        file_put_contents($configFile, $configCode);
++
++        try {
++            $config = [
++                'config' => $configFile,
++                'req_extensions' => 'v3_req',
++                'x509_extensions' => 'usr_cert',
++            ];
++
++            $this->lastKey = self::generateKey($keyLength);
++            $this->lastCert = openssl_csr_sign(
++                openssl_csr_new($dn, $this->lastKey, $config),
++                $this->ca,
++                $this->caKey,
++                /* days */ 2,
++                $config
++            );
++            if (!$this->lastCert) {
++                throw new Exception('Failed to create certificate');
++            }
++
++            $certText = '';
++            openssl_x509_export($this->lastCert, $certText);
++
++            $keyText = '';
++            openssl_pkey_export($this->lastKey, $keyText);
++
++            file_put_contents($file, $certText . PHP_EOL . $keyText);
++        } finally {
++            unlink($configFile);
++        }
++    }
++
++    public function getCertDigest($algo)
++    {
++        return openssl_x509_fingerprint($this->lastCert, $algo);
++    }
++}
+diff --git a/ext/openssl/tests/bug68265.pem b/ext/openssl/tests/bug68265.pem
+deleted file mode 100644
+index 3d9e5bdb5e..0000000000
+--- a/ext/openssl/tests/bug68265.pem
++++ /dev/null
+@@ -1,33 +0,0 @@
+------BEGIN ENCRYPTED PRIVATE KEY-----
+-MIICxjBABgkqhkiG9w0BBQ0wMzAbBgkqhkiG9w0BBQwwDgQIuw/AFD7RWcMCAggA
+-MBQGCCqGSIb3DQMHBAh98F6GmaGn1ASCAoBpzaFxyttEhyh4dhMjarJIqTz24DjO
+-yZnp1K5qthejSYx2P28uUsh+gQOh6F2jbVAq++eAWkTBGuc4pWhhoT7nY8vhf0Y0
+-6yTlVrTxuI/8MNo/lfa0xE/+ZD4B5zp0hQxfij4GTd8l6V/kpXMgiYD1JmIXArm7
+-sucn+9XV3RucsTBpeIJ1nLEDfpbyEWqNfhoyskQ+S3I6HkMgELI9JpsO6OR9fh1Q
+-ttdoYxBU+YjoDYcSWRGkTGrJFeGGhTQzz+L2ijgoqNWDSfrLBoQR1bqNVUuw6gcE
+-9PpA/vpRlxcHbUNNkOWft+4e0tV3I2EqscEcsYeNbd2Ta4yu7f6pk4/Kxn40wrQ8
+-6Ss9GZylghaFth2xppL/vpmGaCC7FqpZRh+NKqjlcBobIkwyRcsQrPHB0CYLPHA4
+-yak/dNTY8L5K8Rtd5XG3+E41CoDF6ssNY0Kw7l9kAn/neDVh+WnQkWIiWPmq210a
+-p4L/uiXRK7aYi+UqKJ5+svayNw2w1dkqpbeejwLq2F1+ek/447JFPVJcvP8Nm7sr
+-04Mcg+ZHusZdjiWEv4W6CBq8o6eF2JdhfpSDgPkHwiZ/EarHfx0vcYIMJhlEQBmk
+-a/XsZPk2wnamKSPfJautO3MIus0M6SniWF6eDA4/AZzSjXV8Vc0unb6lc+Nc8tJa
+-6MU1soTsmki/YraCmQswqpL+kXFZVeHuLowOC5oH+CimQoscmiZ9tBvpnYo6XwEZ
+-S9jZRIBQ77oMku+rlMPfz2FURgVXZpEfrGmxKvA5Vt3ojrYfTwwD2YqZHVcm39zy
+-iKqA1qVt7A2A90ILMAzYnN0VRE4SO3yIDN1ZBp5OOY61AduPrhpaHl81
+------END ENCRYPTED PRIVATE KEY-----
+------BEGIN CERTIFICATE-----
+-MIICdjCCAd+gAwIBAgIJAPbIVRT31Al2MA0GCSqGSIb3DQEBCwUAMFgxCzAJBgNV
+-BAYTAlhYMRUwEwYDVQQHDAxEZWZhdWx0IENpdHkxHDAaBgNVBAoME0RlZmF1bHQg
+-Q29tcGFueSBMdGQxFDASBgNVBAMMC3BocCB0ZXN0IGNhMB4XDTE1MDMwNTA2MTYz
+-MFoXDTI1MDMwMjA2MTYzMFowUjELMAkGA1UEBhMCVVMxCzAJBgNVBAgMAlNDMRUw
+-EwYDVQQHDAxNeXJ0bGUgQmVhY2gxDDAKBgNVBAsMA1BIUDERMA8GA1UEAwwIdGVz
+-dC5jb20wgZ8wDQYJKoZIhvcNAQEBBQADgY0AMIGJAoGBAKp5gxUbKvY5eFwZJti0
+-6d6YBo400Or6M+bLfIMnz5C1WQ7dMfiQpeFLpSIlOIaFqyrqkeeR9k5dsx1K9FOu
+-PAJ4+lmWA4R93RpdJFz8kmQoNu3P59JMATXi8wvNBIrN/Vc08NT0wBRImeyQSVHd
+-UcFIXBEbBM0dQsPKQ1k8n5WDAgMBAAGjTjBMMAkGA1UdEwQCMAAwCwYDVR0PBAQD
+-AgXgMDIGA1UdEQQrMCmCEmRlYnMuYWstb25saW5lLmJlLoITZGVicy5hay1vbmxp
+-bmUubmV0LjANBgkqhkiG9w0BAQsFAAOBgQB8PaLt+IX690UIbHKuko4qAdc5SzWA
+-Vbm3D4StZeFwWQbZbBGFCDn0/0ON0iDv4JUgZnaX84mBDPczN26QG2PJND0Cggmi
+-umylEVYhclPF4RoGcoKd3jT2igzDNyzk/lu+NUtRv/Nj161ds9vb9XiOrEkPn8Ne
+-mzz3wA0D5A65lw==
+------END CERTIFICATE-----
+diff --git a/ext/openssl/tests/bug68265.phpt b/ext/openssl/tests/bug68265.phpt
+index aff9a9e511..02c89e51f2 100644
+--- a/ext/openssl/tests/bug68265.phpt
++++ b/ext/openssl/tests/bug68265.phpt
+@@ -6,12 +6,14 @@
+ if (!function_exists("proc_open")) die("skip no proc_open");
+ --FILE--
+ <?php
++$certFile = __DIR__ . DIRECTORY_SEPARATOR . 'bug68265.pem.tmp';
++$san = 'DNS:debs.ak-online.be., DNS:debs.ak-online.net.';
++
+ $serverCode = <<<'CODE'
+     $serverUri = "ssl://127.0.0.1:64321";
+     $serverFlags = STREAM_SERVER_BIND | STREAM_SERVER_LISTEN;
+     $serverCtx = stream_context_create(['ssl' => [
+-        'local_cert' => __DIR__ . '/bug68265.pem',
+-        'passphrase' => 'elephpant',
++        'local_cert' => '%s',
+     ]]);
+ 
+     $server = stream_socket_server($serverUri, $errno, $errstr, $serverFlags, $serverCtx);
+@@ -19,6 +21,7 @@
+ 
+     stream_socket_accept($server, 30);
+ CODE;
++$serverCode = sprintf($serverCode, $certFile);
+ 
+ $clientCode = <<<'CODE'
+     $serverUri = "ssl://127.0.0.1:64321";
+@@ -34,8 +37,17 @@
+     var_dump(stream_socket_client($serverUri, $errno, $errstr, 1, $clientFlags, $clientCtx));
+ CODE;
+ 
++include 'CertificateGenerator.inc';
++$certificateGenerator = new CertificateGenerator();
++$certificateGenerator->saveNewCertAsFileWithKey('test.com', $certFile, null, $san);
++
+ include 'ServerClientTestCase.inc';
+ ServerClientTestCase::getInstance()->run($clientCode, $serverCode);
++?>
++--CLEAN--
++<?php
++@unlink(__DIR__ . DIRECTORY_SEPARATOR . 'bug68265.pem.tmp');
++?>
+ --EXPECTF--
+ resource(%d) of type (stream)
+ 
+diff --git a/ext/openssl/tests/bug68879.pem b/ext/openssl/tests/bug68879.pem
+deleted file mode 100644
+index 15c6f03998..0000000000
+--- a/ext/openssl/tests/bug68879.pem
++++ /dev/null
+@@ -1,33 +0,0 @@
+------BEGIN ENCRYPTED PRIVATE KEY-----
+-MIICxjBABgkqhkiG9w0BBQ0wMzAbBgkqhkiG9w0BBQwwDgQIuw/AFD7RWcMCAggA
+-MBQGCCqGSIb3DQMHBAh98F6GmaGn1ASCAoBpzaFxyttEhyh4dhMjarJIqTz24DjO
+-yZnp1K5qthejSYx2P28uUsh+gQOh6F2jbVAq++eAWkTBGuc4pWhhoT7nY8vhf0Y0
+-6yTlVrTxuI/8MNo/lfa0xE/+ZD4B5zp0hQxfij4GTd8l6V/kpXMgiYD1JmIXArm7
+-sucn+9XV3RucsTBpeIJ1nLEDfpbyEWqNfhoyskQ+S3I6HkMgELI9JpsO6OR9fh1Q
+-ttdoYxBU+YjoDYcSWRGkTGrJFeGGhTQzz+L2ijgoqNWDSfrLBoQR1bqNVUuw6gcE
+-9PpA/vpRlxcHbUNNkOWft+4e0tV3I2EqscEcsYeNbd2Ta4yu7f6pk4/Kxn40wrQ8
+-6Ss9GZylghaFth2xppL/vpmGaCC7FqpZRh+NKqjlcBobIkwyRcsQrPHB0CYLPHA4
+-yak/dNTY8L5K8Rtd5XG3+E41CoDF6ssNY0Kw7l9kAn/neDVh+WnQkWIiWPmq210a
+-p4L/uiXRK7aYi+UqKJ5+svayNw2w1dkqpbeejwLq2F1+ek/447JFPVJcvP8Nm7sr
+-04Mcg+ZHusZdjiWEv4W6CBq8o6eF2JdhfpSDgPkHwiZ/EarHfx0vcYIMJhlEQBmk
+-a/XsZPk2wnamKSPfJautO3MIus0M6SniWF6eDA4/AZzSjXV8Vc0unb6lc+Nc8tJa
+-6MU1soTsmki/YraCmQswqpL+kXFZVeHuLowOC5oH+CimQoscmiZ9tBvpnYo6XwEZ
+-S9jZRIBQ77oMku+rlMPfz2FURgVXZpEfrGmxKvA5Vt3ojrYfTwwD2YqZHVcm39zy
+-iKqA1qVt7A2A90ILMAzYnN0VRE4SO3yIDN1ZBp5OOY61AduPrhpaHl81
+------END ENCRYPTED PRIVATE KEY-----
+------BEGIN CERTIFICATE-----
+-MIICkTCCAfqgAwIBAgIJAPbIVRT31Al1MA0GCSqGSIb3DQEBCwUAMFgxCzAJBgNV
+-BAYTAlhYMRUwEwYDVQQHDAxEZWZhdWx0IENpdHkxHDAaBgNVBAoME0RlZmF1bHQg
+-Q29tcGFueSBMdGQxFDASBgNVBAMMC3BocCB0ZXN0IGNhMB4XDTE1MDMwNTA0NTQx
+-NVoXDTI1MDMwMjA0NTQxNVowUjELMAkGA1UEBhMCVVMxCzAJBgNVBAgMAlNDMRUw
+-EwYDVQQHDAxNeXJ0bGUgQmVhY2gxDDAKBgNVBAsMA1BIUDERMA8GA1UEAwwIdGVz
+-dC5jb20wgZ8wDQYJKoZIhvcNAQEBBQADgY0AMIGJAoGBAKp5gxUbKvY5eFwZJti0
+-6d6YBo400Or6M+bLfIMnz5C1WQ7dMfiQpeFLpSIlOIaFqyrqkeeR9k5dsx1K9FOu
+-PAJ4+lmWA4R93RpdJFz8kmQoNu3P59JMATXi8wvNBIrN/Vc08NT0wBRImeyQSVHd
+-UcFIXBEbBM0dQsPKQ1k8n5WDAgMBAAGjaTBnMAkGA1UdEwQCMAAwCwYDVR0PBAQD
+-AgXgME0GA1UdEQRGMESCCHRlc3QuY29tggx3d3cudGVzdC5jb22CEnN1YmRvbWFp
+-bi50ZXN0LmNvbYcQAAAAAAAAAAAAAP//CgIAAYcECgIAATANBgkqhkiG9w0BAQsF
+-AAOBgQBZ4TptNXV85gNj3wcB5feWFcwKO8cN4hwnhrbqiHN280r9O/g1CQiLmB4K
+-2txrJt06UNCnvWse7CdvsN14wu6rRGRk/+7M36NBw5ERkAzp5HXgZUWVdMl3YltB
+-PpqbLhGGrkVn7/jW2FdAxfax7qaGDYgC3qcQNfiK6K92SPxV7Q==
+------END CERTIFICATE-----
+diff --git a/ext/openssl/tests/bug68879.phpt b/ext/openssl/tests/bug68879.phpt
+index 2982d00c36..15333be505 100644
+--- a/ext/openssl/tests/bug68879.phpt
++++ b/ext/openssl/tests/bug68879.phpt
+@@ -6,12 +6,14 @@
+ if (!function_exists("proc_open")) die("skip no proc_open");
+ --FILE--
+ <?php
++$certFile = __DIR__ . DIRECTORY_SEPARATOR . 'bug68879.pem.tmp';
++$san = 'DNS:test.com, DNS:www.test.com, DNS:subdomain.test.com, IP:0:0:0:0:0:FFFF:A02:1, IP:10.2.0.1';
++
+ $serverCode = <<<'CODE'
+     $serverUri = "ssl://127.0.0.1:64321";
+     $serverFlags = STREAM_SERVER_BIND | STREAM_SERVER_LISTEN;
+     $serverCtx = stream_context_create(['ssl' => [
+-        'local_cert' => __DIR__ . '/bug68879.pem',
+-        'passphrase' => 'elephpant',
++        'local_cert' => '%s',
+     ]]);
+ 
+     $server = stream_socket_server($serverUri, $errno, $errstr, $serverFlags, $serverCtx);
+@@ -19,6 +21,7 @@
+ 
+     stream_socket_accept($server, 30);
+ CODE;
++$serverCode = sprintf($serverCode, $certFile);
+ 
+ $clientCode = <<<'CODE'
+     $serverUri = "ssl://127.0.0.1:64321";
+@@ -34,8 +37,17 @@
+     var_dump(stream_socket_client($serverUri, $errno, $errstr, 30, $clientFlags, $clientCtx));
+ CODE;
+ 
++include 'CertificateGenerator.inc';
++$certificateGenerator = new CertificateGenerator();
++$certificateGenerator->saveNewCertAsFileWithKey('test.com', $certFile, null, $san);
++
+ include 'ServerClientTestCase.inc';
+ ServerClientTestCase::getInstance()->run($clientCode, $serverCode);
++?>
++--CLEAN--
++<?php
++@unlink(__DIR__ . DIRECTORY_SEPARATOR . 'bug68879.pem.tmp');
++?>
+ --EXPECTF--
+ resource(%d) of type (stream)
+ 
+diff --git a/ext/openssl/tests/san_peer_matching.phpt b/ext/openssl/tests/san_peer_matching.phpt
+index 0e1f30cb64..e5d49582db 100644
+--- a/ext/openssl/tests/san_peer_matching.phpt
++++ b/ext/openssl/tests/san_peer_matching.phpt
+@@ -6,11 +6,14 @@
+ if (!function_exists("proc_open")) die("skip no proc_open");
+ --FILE--
+ <?php
++$certFile = __DIR__ . DIRECTORY_SEPARATOR . 'san_peer_matching.pem.tmp';
++$san = 'DNS:example.org, DNS:www.example.org, DNS:test.example.org';
++
+ $serverCode = <<<'CODE'
+     $serverUri = "ssl://127.0.0.1:64321";
+     $serverFlags = STREAM_SERVER_BIND | STREAM_SERVER_LISTEN;
+     $serverCtx = stream_context_create(['ssl' => [
+-        'local_cert' => __DIR__ . '/san-cert.pem',
++        'local_cert' => '%s',
+     ]]);
+ 
+     $server = stream_socket_server($serverUri, $errno, $errstr, $serverFlags, $serverCtx);
+@@ -19,13 +22,13 @@
+     @stream_socket_accept($server, 1);
+     @stream_socket_accept($server, 1);
+ CODE;
++$serverCode = sprintf($serverCode, $certFile);
+ 
+ $clientCode = <<<'CODE'
+     $serverUri = "ssl://127.0.0.1:64321";
+     $clientFlags = STREAM_CLIENT_CONNECT;
+     $clientCtx = stream_context_create(['ssl' => [
+         'verify_peer' => false,
+-        'cafile' => __DIR__ . '/san-ca.pem',
+     ]]);
+ 
+     phpt_wait();
+@@ -37,8 +40,17 @@
+     var_dump(stream_socket_client($serverUri, $errno, $errstr, 1, $clientFlags, $clientCtx));
+ CODE;
+ 
++include 'CertificateGenerator.inc';
++$certificateGenerator = new CertificateGenerator();
++$certificateGenerator->saveNewCertAsFileWithKey(null, $certFile, null, $san);
++
+ include 'ServerClientTestCase.inc';
+ ServerClientTestCase::getInstance()->run($clientCode, $serverCode);
++?>
++--CLEAN--
++<?php
++@unlink(__DIR__ . DIRECTORY_SEPARATOR . 'san_peer_matching.pem.tmp');
++?>
+ --EXPECTF--
+ resource(%d) of type (stream)
+ 
