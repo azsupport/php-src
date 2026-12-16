@@ -46,10 +46,10 @@ have. So a release issue says what the release notes name (CVE and GHSA ids, on
 GitHub) and what the commit messages since the tag of the version built name (any
 git repository), and it stays open as a note until the port has the version.
 
-The libraries of /usr/local/azsupport built from ports (static in /usr/local/azsupport/static,
-shared in /usr/local/azsupport/lib), and the packages built against them (FFmpeg,
+The libraries of /usr/local/azbsd built from ports (static in /usr/local/azbsd/static,
+shared in /usr/local/azbsd/lib), and the packages built against them (FFmpeg,
 ImageMagick): the ports of azsupport/ports build them (since 08.11.2026), each from
-a conf file of its own there (PORTS_CONF: azsupport/azsupport/files/deps.conf,
+a conf file of its own there (PORTS_CONF: azbsd/azbsd/files/deps.conf,
 multimedia/ffmpeg/files/ffmpeg.conf, graphics/ImageMagick7/files/imagemagick.conf),
 which this check reads from a checkout of azsupport/ports (--ports, default
 ports/ of this checkout: the workflow checks it out there):
@@ -104,7 +104,10 @@ release of the extension, of any line, is for that PHP: its package.xml or compo
 gives a range with an upper bound that reaches it, or, with no upper bound, the CI of
 its repository at the tag tests that PHP (.github/workflows). "archive" rows, an archive
 whose name stays while its content changes with each release (the loaders of ionCube for
-FreeBSD): an issue when one of its members matches the pattern of the row.
+FreeBSD): an issue when one of its members matches the pattern of the row. "files" rows, the
+files of a directory that carry no version (the dictionaries of the lemmatizers of Manticore
+Search): an issue when its index has a file dated after the date of the row or one of a new
+name, or a file of the distinfo of the port has another size or SHA-256 there.
 
 Default versions. The "default" rows of freebsd/upstream.conf: PYTHON_DEFAULT and
 PERL5_DEFAULT of Mk/bsd.default-versions.mk of freebsd-ports main against the
@@ -136,11 +139,12 @@ Usage: python3 tools/upstream-check.py [--dry-run] [--repo OWNER/NAME]
   --days      freebsd-ports history to fetch (default 180); a reviewed revision
               older than that is reported, with all commits of these days
   --ports     a checkout of azsupport/ports, for the conf files of the bundles
-              (default: ports/ of this checkout); without them azsupport, FFmpeg and
+              (default: ports/ of this checkout); without them azbsd, FFmpeg and
               ImageMagick are not checked, and their issues stay as they are
 """
 
 import argparse
+import atexit
 import datetime
 import email.utils
 import glob
@@ -170,7 +174,7 @@ EOL_NOTICE_DAYS = 60
 MARK = "<!-- upstream-check: %s -->"
 # the last line of the body of an issue: the copyright of aZsupport.com. GitHub draws an issue
 # with a break on the page for each line break of the text: each paragraph is one line
-FOOTER = "© [aZsupport.com](https://azsupport.com)"
+FOOTER = "© [aZBSD.com](https://azbsd.com), [aZsupport.com](https://azsupport.com)"
 STAGE = {"alpha": 0, "a": 0, "beta": 1, "b": 1, "rc": 2}
 # Makefile lines of a port that only follow a new release (or a new PHP flavor).
 VERSION_LINE = re.compile(
@@ -199,6 +203,45 @@ def run(cmd, cwd=None, data=None, check=True):
 
 def ok(cmd, cwd=None):
     return subprocess.run(cmd, cwd=cwd, capture_output=True).returncode == 0
+
+
+# GitHub turns "#<n>", "GH-<n>", "<owner>/<repo>#<n>" and the URL of an issue or a pull request
+# in the text of an issue into a reference, and the issue or pull request it names shows "azsupport
+# mentioned this" on its page: in this fork a number that no issue of the fork has is that of
+# php/php-src, so the "(#1282)" of an upstream commit subject quoted here names php/php-src#1282
+# (15.12.2026). A "@<name>" notifies that account. unlink_refs makes the text of an issue say the same
+# without that: "GH 1282", "# 1282", "nginx/nginx GH 1943", the URL through redirect.github.com
+# (GitHub's way to link without a backlink), "`@name`"; code spans and code blocks (diffs) stay as
+# they are, GitHub links nothing there.
+_GH_URL = re.compile(r"^(https?://)(?:www\.)?github\.com/(?=[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]+/"
+                     r"(?:issues|pull|pulls|discussions)/\d)")
+_REF = re.compile(r"(?P<url>https?://[^\s<>\"`()]+)"
+                  r"|(?P<repo>[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]+)#(?=\d)"
+                  r"|(?<![A-Za-z0-9])(?P<gh>[Gg][Hh])-(?=\d)"
+                  r"|(?<!&)(?P<hash>#)(?=\d)"
+                  r"|(?<![\w@./+`-])@(?P<at>[A-Za-z0-9][A-Za-z0-9-]{0,38})(?![\w@-])")
+_CODE = re.compile(r"^(```|~~~)[^\n]*\n.*?^\1[ \t]*$|(`+)(?!`).+?(?<!`)\2(?!`)", re.M | re.S)
+
+
+def unlink_refs(text, markdown=True):
+    """text (an issue: markdown; a title: markdown=False) without references and mentions."""
+    code = [(m.start(), m.end()) for m in _CODE.finditer(text)] if markdown else []
+
+    def one(m):
+        if any(a <= m.start() < b for a, b in code):
+            return m.group(0)
+        if m.group("url"):
+            return _GH_URL.sub(r"\1redirect.github.com/", m.group(0))
+        if m.group("repo"):
+            return m.group("repo") + " GH "
+        if m.group("gh"):
+            return m.group("gh") + " "
+        if m.group("hash"):
+            # "# 5" at the start of a line of markdown would be a heading: "\# 5" there
+            return "\\# " if markdown and (m.start() == 0 or text[m.start() - 1] == "\n") else "# "
+        return "`@%s`" % m.group("at") if markdown else m.group(0)
+
+    return _REF.sub(one, text)
 
 
 def conf_file(name):
@@ -230,7 +273,8 @@ def conf(name):
 def pecl_ports():
     """The PECL extensions of azsupport/ports (PORTS_DIR): the main port of an extension for a
     version of PHP, <category>/phpXY-<name> with Makefile.pecl (its first lines name=value:
-    AZSUPPORT_PECL_NAME, DISTVERSION, GH_ACCOUNT, GH_PROJECT, GH_TAGNAME), as rows
+    AZBSD_PECL_NAME, AZSUPPORT_PECL_NAME in the ports of before 13.12.2026, DISTVERSION,
+    GH_ACCOUNT, GH_PROJECT, GH_TAGNAME), as rows
     (X.Y, name, version, url, tag or commit, origin). None there (a checkout of the ports
     before the PECL ports): no rows, and the checks leave their issues as they are."""
     rows = []
@@ -241,14 +285,16 @@ def pecl_ports():
                 m = re.match(r"^([A-Z_]+)=\s*(\S+)\s*$", line)
                 if m and m.group(1) not in vals:
                     vals[m.group(1)] = m.group(2)
+        if "AZBSD_PECL_NAME" not in vals and "AZSUPPORT_PECL_NAME" in vals:
+            vals["AZBSD_PECL_NAME"] = vals["AZSUPPORT_PECL_NAME"]
         d = os.path.dirname(mk)
         origin = os.path.relpath(d, PORTS_DIR)
         m = re.match(r"^php(\d)(\d)-", os.path.basename(d))
-        need = ("AZSUPPORT_PECL_NAME", "DISTVERSION", "GH_ACCOUNT", "GH_PROJECT", "GH_TAGNAME")
+        need = ("AZBSD_PECL_NAME", "DISTVERSION", "GH_ACCOUNT", "GH_PROJECT", "GH_TAGNAME")
         if not m or not all(k in vals for k in need):
             warn("%s: no %s in its Makefile.pecl" % (origin, ", ".join(k for k in need if k not in vals)))
             continue
-        rows.append(("%s.%s" % (m.group(1), m.group(2)), vals["AZSUPPORT_PECL_NAME"], vals["DISTVERSION"],
+        rows.append(("%s.%s" % (m.group(1), m.group(2)), vals["AZBSD_PECL_NAME"], vals["DISTVERSION"],
                      "https://github.com/%s/%s" % (vals["GH_ACCOUNT"], vals["GH_PROJECT"]), vals["GH_TAGNAME"], origin))
     if not rows:
         warn("no PECL port (*/phpXY-*/Makefile.pecl) in %s: the PECL extensions are not checked" % PORTS_DIR)
@@ -388,20 +434,22 @@ def tag_version(tag, name=None):
 # name, where it goes, the workflow that builds it, the steps after a take line).
 # The builds are the ports of azsupport/ports, with their conf files and patches there.
 PORTS_CONF = {
-    "deps.conf": "azsupport/azsupport/files/deps.conf",
+    "deps.conf": "azbsd/azbsd/files/deps.conf",
     "ffmpeg.conf": "multimedia/ffmpeg/files/ffmpeg.conf",
     "imagemagick.conf": "graphics/ImageMagick7/files/imagemagick.conf",
 }
+# deps.conf of a checkout of the ports of before 13.12.2026 (the port azsupport/azsupport)
+PORTS_CONF_BEFORE = "azsupport/azsupport/files/deps.conf"
 # the checkout of azsupport/ports (main() sets it from --ports)
 PORTS_DIR = os.path.join(ROOT, "ports")
 # where the reviewed revision of the ports of a bundle is kept
 KEPT_BUNDLE = "the ports commit of %s of azsupport/ports"
 PORTS_BUILD = "build.yml of azsupport/ports"
 PORTS_STEPS = ("run %s on main with `publish` (https://github.com/azsupport/ports/actions/workflows/build.yml: "
-               "it builds and tests the packages and publishes the release `azsupport-fbsd<major>-amd64v<N>` "
+               "it builds and tests the packages and publishes the release `azbsd-<major>-amd64v<N>` "
                "when everything passed).")
 BUNDLES = [(c, n, w, PORTS_BUILD, PORTS_STEPS % PORTS_BUILD) for c, n, w in (
-    ("deps.conf", "phpdeps", "the packages azsupport (/usr/local/azsupport) and curl"),
+    ("deps.conf", "phpdeps", "the packages azbsd (/usr/local/azbsd) and curl"),
     ("ffmpeg.conf", "ffmpeg", "the package ffmpeg"),
     ("imagemagick.conf", "imagemagick", "the packages ImageMagick6 and ImageMagick7"),
 )]
@@ -552,7 +600,7 @@ def check_bundle_releases(cfile, bundle, prefix, steps):
             "%s (the release file, its SHA-256 checked against a second source such as a signature "
             "or the checksums of another distribution, the source directory inside it: the workflow take-sources.yml "
             "of azsupport/ports), the patches of the port checked against it (its deps-take-check.yml; ones brought "
-            "up to %s into `azsupport/azsupport/files/deps/%s-%s/`), and the same steps." % (
+            "up to %s into `azbsd/azbsd/files/deps/%s-%s/`), and the same steps." % (
                 port, conf_ref(ports_conf(cfile)), steps, conf_ref(cfile), newest, name, newest),
         ]
         findings.append({
@@ -593,7 +641,7 @@ def check_takes(git):
                     "title": "%s: %s has %s now, the take line of %s %s can go" % (bundle, port, pv, name, ver),
                     "body": "freebsd-ports `%s` (main) has version %s; %s takes %s %s before it "
                             "(take line). To go back to the port: move the ports commit of %s to one "
-                            "with that version, delete the take line (and `azsupport/azsupport/files/deps/%s-%s/` of "
+                            "with that version, delete the take line (and `azbsd/azbsd/files/deps/%s-%s/` of "
                             "azsupport/ports, if there is one and no other conf file takes it), set the upstream "
                             "line to the version of the port, then %s The next check closes this issue." % (
                                 port, pv, conf_ref(cfile), name, ver, conf_ref(ports_conf(cfile)), name, ver, steps),
@@ -1039,14 +1087,15 @@ GIT_LOCAL_ENV = dict(GIT_ENV, GIT_NO_LAZY_FETCH="1")
 
 def ours(what):
     """What of ours a row of upstream.conf is for (its last column): a port of
-    azsupport/ports, a library of azsupport ("azsupport/azsupport:<library>"), the PECL ports ("pecl")
+    azsupport/ports, a library of azbsd ("azbsd/azbsd:<library>"; "azsupport/azsupport:<library>"
+    before 13.12.2026), the PECL ports ("pecl")
     or a branch of this fork ("freebsd/<version>")."""
     if what == "pecl":
         return "the PECL ports of azsupport/ports (`<category>/phpXY-<name>`)"
     if what.startswith("freebsd/"):
         return "`%s` of this fork" % what
-    if what.startswith("azsupport/azsupport:"):
-        return "the library %s of azsupport (`azsupport/azsupport` of azsupport/ports)" % what.split(":", 1)[1]
+    if what.startswith(("azbsd/azbsd:", "azsupport/azsupport:")):
+        return "the library %s of azbsd (`azbsd/azbsd` of azsupport/ports)" % what.split(":", 1)[1]
     return "`%s` of azsupport/ports" % what
 
 
@@ -2636,13 +2685,14 @@ def port_version(git, port):
 
 
 def make_version(read, port, depth=0):
-    """The version of a port: AZSUPPORT_UPSTREAM_VERSION, DISTVERSION or PORTVERSION of its
+    """The version of a port: AZBSD_UPSTREAM_VERSION, DISTVERSION or PORTVERSION of its
     Makefile with the variables that it and its Makefile.version set put in (www/node24:
     NODEJS_PORTVERSION; the JDK numbers of java/openjdk21), the numbers it starts with
     (21.0.9 of 21.0.9+10-1); a slave port without one: that of its MASTERDIR. None when it
     is not known there (a version of Mk/: lang/ruby34, py-sqlite3). A port of
     azsupport/ports whose version of upstream is a date has it in
-    AZSUPPORT_UPSTREAM_VERSION (20260926, 2026.11.23) and that date as YYMMDD in
+    AZBSD_UPSTREAM_VERSION (AZSUPPORT_UPSTREAM_VERSION before 13.12.2026; 20260926, 2026.11.23)
+    and that date as YYMMDD in
     PORTVERSION, the version of its package (aZ, 07.12.2026): the one of upstream is
     compared. read(path) is the text of a file of the tree, "" when there is none."""
     text = read(port + "/Makefile")
@@ -2652,7 +2702,8 @@ def make_version(read, port, depth=0):
     var = {}
     for m in re.finditer(r"^([A-Z][A-Z0-9_]*)[ \t]*[?:]?=[ \t]*([^#\n]*?)[ \t]*(?:#.*)?$", text, re.M):
         var.setdefault(m.group(1), m.group(2))
-    v = var.get("AZSUPPORT_UPSTREAM_VERSION") or var.get("DISTVERSION") or var.get("PORTVERSION")
+    v = (var.get("AZBSD_UPSTREAM_VERSION") or var.get("AZSUPPORT_UPSTREAM_VERSION") or var.get("DISTVERSION")
+         or var.get("PORTVERSION"))
     if not v:
         m = re.search(r"^MASTERDIR[ \t]*[?:]?=[ \t]*\$\{\.CURDIR\}/\.\./(\.\./)?([\w.+-]+(?:/[\w.+-]+)?)/?[ \t]*$",
                       text, re.M)
@@ -2933,6 +2984,107 @@ def check_archives():
                          "body": "\n".join(lines)})
     return findings, checked
 
+# a row of an autoindex page (nginx): the name, its date, its size
+AUTOINDEX_ROW = re.compile(r'<a href="([^"?/][^"]*)">[^<]*</a>\s+(\d{2}-[A-Za-z]{3}-\d{4} \d{2}:\d{2})\s+(\d+|-)')
+
+
+def distinfo_files(port):
+    """The files of the distinfo of a port of azsupport/ports (PORTS_DIR): {name: (size, sha256)}, the name
+    without DIST_SUBDIR; None when the port has no distinfo (not in the tree yet)."""
+    path = os.path.join(PORTS_DIR, port, "distinfo")
+    if not os.path.isfile(path):
+        return None
+    files = {}
+    with open(path) as f:
+        for line in f:
+            m = re.match(r"(SHA256|SIZE) \((.+)\) = (\S+)$", line.strip())
+            if m:
+                files.setdefault(m.group(2).rsplit("/", 1)[-1], {})[m.group(1)] = m.group(3)
+    return {n: (int(v.get("SIZE", -1)), v.get("SHA256", "")) for n, v in files.items()}
+
+
+def check_files():
+    """files rows: "files <name> <url of a directory> <date> <ours>", the files of a directory of an upstream that
+    carry no version (the dictionaries of the lemmatizers of Manticore Search: repository/morphology/ of
+    repo.manticoresearch.com, de.pak.tgz and the others, for textproc/manticore-lemmatizer): an issue when the index
+    of the directory (an autoindex page: name, date, size) has a file dated after <date> or a name whose stem (the
+    part before its first dot: de of de.pak.tar.xz) no file of the distinfo of <ours> has (a new file of it), or
+    when a file of that distinfo, fetched from the directory, is not there or has another size or SHA-256 (the
+    same name, another content). After the review (a new version of <ours>: the date of its newest file, YYMMDD),
+    move <date>."""
+    findings, checked = [], set()
+    for row in conf("upstream.conf"):
+        if row[0] != "files":
+            continue
+        if len(row) < 5:
+            warn("files: a row needs <name> <url of a directory> <date> <ours>: %s" % " ".join(row))
+            continue
+        name, url, since, ours = row[1], row[2], row[3], row[4]
+        if not url.endswith("/"):
+            warn("files %s: the url of a directory ends in /: %s" % (name, url))
+            continue
+        try:
+            since_day = datetime.datetime.strptime(since, "%Y-%m-%d").date()
+        except ValueError:
+            warn("files %s: the date is YYYY-MM-DD: %s" % (name, since))
+            continue
+        ours_files = distinfo_files(ours)
+        if not ours_files:
+            warn("files %s: no distinfo of %s in %s: not checked" % (name, ours, PORTS_DIR))
+            continue
+        try:
+            index = http_bytes(url, timeout=60)
+        except RuntimeError as e:
+            warn("files %s: %s" % (name, e))
+            continue
+        if index is None:
+            warn("files %s: %s is not there (HTTP 404)" % (name, url))
+            continue
+        listed = {}
+        for m in AUTOINDEX_ROW.finditer(index.decode("utf-8", "replace")):
+            listed[urllib.parse.unquote(m.group(1))] = (
+                datetime.datetime.strptime(m.group(2), "%d-%b-%Y %H:%M"), m.group(3))
+        if not listed:
+            warn("files %s: no file in the index of %s (not an autoindex page?)" % (name, url))
+            continue
+        stems = {n.split(".", 1)[0] for n in ours_files}
+        newer = sorted(n for n, (d, _s) in listed.items() if d.date() > since_day)
+        new_stems = sorted(n for n in listed if n.split(".", 1)[0] not in stems)
+        changed, failed = [], False
+        for n, (size, sha) in sorted(ours_files.items()):
+            try:
+                body = http_bytes(url + urllib.parse.quote(n), timeout=600)
+            except RuntimeError as e:
+                warn("files %s: %s: %s" % (name, n, e))
+                failed = True
+                continue
+            if body is None:
+                changed.append("`%s`: not there (HTTP 404)" % n)
+                continue
+            got = hashlib.sha256(body).hexdigest()
+            if len(body) != size or got != sha:
+                changed.append("`%s`: %d bytes, SHA-256 `%s` (the distinfo: %d bytes, `%s`)" % (n, len(body), got, size, sha))
+        if failed:
+            continue
+        checked.add("files:%s" % name)
+        if not (newer or new_stems or changed):
+            continue
+        lines = ["The files of [%s](%s), which carry no version, against the row `files %s` of "
+                 "`freebsd/upstream.conf` (%s) and the distinfo of %s:" % (url, url, name, since, ours), ""]
+        lines += ["- dated after %s: %s" % (since, ", ".join(
+            "`%s` (%s, %s bytes)" % (n, listed[n][0].strftime("%d.%m.%Y %H:%M"), listed[n][1]) for n in newer))] if newer else []
+        lines += ["- not of the files of %s (a new one): %s" % (ours, ", ".join("`%s`" % n for n in new_stems))] if new_stems else []
+        lines += ["- %s" % c for c in changed]
+        lines += ["", "Take them into %s: its distinfo, its version (the date of its newest file, YYMMDD) and its "
+                      "DIST_SUBDIR; then move the date of the row. Not wanted: close this issue, the check does not "
+                      "reopen it." % ours]
+        findings.append({"key": "files:%s:%s" % (name, hashlib.sha256(("%s|%s|%s" % (newer, new_stems, changed)).encode()).hexdigest()[:12]),
+                         "kind": "release",
+                         "title": "%s: the files of %s changed (for %s)" % (name, url.rstrip("/").rsplit("/", 1)[-1], ours),
+                         "body": "\n".join(lines)})
+    return findings, checked
+
+
 def port_finding(git, port, rev, kept, commits, moved, base):
     lines = []
     if moved:
@@ -2964,11 +3116,11 @@ def port_finding(git, port, rev, kept, commits, moved, base):
                   "commits of that time." % rev, ""]
     newest = commits[0][0][:12] if commits else "<new revision>"
     if kept == KEPT_BUNDLE % PORTS_CONF["deps.conf"]:
-        lines += ["After the review, in azsupport/ports: take what /usr/local/azsupport needs (patches of the port for "
-                  "a take line into `azsupport/azsupport/files/deps/<name>-<version>/`, of multimedia/ffmpeg into "
+        lines += ["After the review, in azsupport/ports: take what /usr/local/azbsd needs (patches of the port for "
+                  "a take line into `azbsd/azbsd/files/deps/<name>-<version>/`, of multimedia/ffmpeg into "
                   "`multimedia/ffmpeg/files/ffmpeg/` and of the ImageMagick ports into `graphics/ImageMagick6/files/` "
                   "and `graphics/ImageMagick7/files/` when they are not the port's own), then move the ports commit "
-                  "of `azsupport/azsupport/files/deps.conf` to `%s` (the ports of all the libraries, FFmpeg and ImageMagick move "
+                  "of `azbsd/azbsd/files/deps.conf` to `%s` (the ports of all the libraries, FFmpeg and ImageMagick move "
                   "with it), then %s The next check closes this issue." % (newest, PORTS_STEPS % PORTS_BUILD)]
     elif "of azsupport/ports" in kept:
         lines += ["After the review: in azsupport/ports the port named there as it should be with this (its own "
@@ -3071,12 +3223,20 @@ def main():
                     help="a checkout of azsupport/ports, for the conf files of the bundles (default: ports/ here)")
     args = ap.parse_args()
     PORTS_DIR = os.path.abspath(args.ports)
+    # a checkout of the ports of before 13.12.2026 (azsupport/azsupport, not azbsd/azbsd)
+    if not os.path.exists(conf_file("deps.conf")) and os.path.exists(os.path.join(PORTS_DIR, PORTS_CONF_BEFORE)):
+        PORTS_CONF["deps.conf"] = PORTS_CONF_BEFORE
     if not all(os.path.exists(conf_file(c)) for c in PORTS_CONF):
-        warn("no conf files of the bundles in %s (a checkout of azsupport/ports): azsupport, FFmpeg and ImageMagick "
+        warn("no conf files of the bundles in %s (a checkout of azsupport/ports): azbsd, FFmpeg and ImageMagick "
              "are not checked this time" % PORTS_DIR)
     if not args.dry_run and not args.repo:
         ap.error("--repo (or $GITHUB_REPOSITORY) is needed unless --dry-run")
-    workdir = args.workdir or tempfile.mkdtemp(prefix="upstream-check-")
+    workdir = args.workdir
+    if not workdir:
+        # a work directory of its own goes away at the end: the self-hosted runners of this repository keep
+        # /tmp between the jobs, and each run left about half a gigabyte there
+        workdir = tempfile.mkdtemp(prefix="upstream-check-")
+        atexit.register(shutil.rmtree, workdir, True)
     os.makedirs(workdir, exist_ok=True)
 
     issues = None
@@ -3108,6 +3268,7 @@ def main():
         ("suse", check_suse),
         ("support", lambda: check_support(workdir)),
         ("archives", check_archives),
+        ("files", check_files),
     )
     only = set(re.split(r"[\s,]+", args.only.strip())) if args.only and args.only.strip() else None
     if only and only - {n for n, _c in checks}:
@@ -3124,6 +3285,10 @@ def main():
         findings += more
         checked |= checked_more
 
+    # no reference to an issue or pull request elsewhere, no mention (unlink_refs); the cap keeps the body
+    # with what sync() adds under the 65536 characters GitHub takes
+    for f in findings:
+        f["title"], f["body"] = unlink_refs(f["title"], markdown=False), unlink_refs(f["body"])[:BODY_LIMIT + 4000]
     summary = ["- %s" % f["title"] for f in findings] or ["- nothing new"]
     print("\n".join(summary))
     if os.environ.get("GITHUB_STEP_SUMMARY"):

@@ -106,6 +106,59 @@ sha256_of() {   # SHA-256 of stdin
     if command -v sha256sum >/dev/null 2>&1; then sha256sum | cut -c1-64; else sha256 -q; fi
 }
 
+# GitHub turns "#<n>", "GH-<n>", "<owner>/<repo>#<n>" and the URL of an issue or a pull
+# request in a commit message into a reference, and in a commit pushed to this fork a
+# number that no issue of the fork has is the issue or pull request of php/php-src with
+# that number: every commit pushed (each rebuild of a branch) puts a line "azsupport
+# added a commit that references this issue" on its page (15.12.2026). The patch headers
+# keep their text (files make no reference); what this script writes from them into a
+# commit message or the notes of a release (where GitHub links them too) goes through
+# this filter: "GH 25742", "# 77284", "php/php-src GH 19388", and the URL through
+# redirect.github.com (GitHub's way to link without a backlink). Any other URL stays as
+# it is; the README block (it goes into the tarball) and the commit "README: describe"
+# (this script reads its trailers back) do not go through it.
+unlink_refs() {
+    awk '
+    function ghurl(u) {
+        if (u ~ /^https?:\/\/(www\.)?github\.com\/[A-Za-z0-9][A-Za-z0-9-]*\/[A-Za-z0-9_.-]+\/(issues|pull|pulls|discussions)\/[0-9]/)
+            sub(/:\/\/(www\.)?github\.com\//, "://redirect.github.com/", u)
+        return u
+    }
+    function plain(s,    out, pre) {
+        out = ""
+        while (match(s, /[A-Za-z0-9][A-Za-z0-9-]*\/[A-Za-z0-9_.-]+#[0-9]/)) {
+            out = out substr(s, 1, RSTART + RLENGTH - 3) " GH "
+            s = substr(s, RSTART + RLENGTH - 1)
+        }
+        s = out s
+        out = ""
+        while (match(s, /[Gg][Hh]-[0-9]/)) {
+            pre = RSTART > 1 ? substr(s, RSTART - 1, 1) : ""
+            out = out substr(s, 1, RSTART + 1) (pre ~ /[A-Za-z0-9]/ ? "-" : " ")
+            s = substr(s, RSTART + 3)
+        }
+        s = out s
+        out = ""
+        while (match(s, /#[0-9]/)) {
+            pre = RSTART > 1 ? substr(s, RSTART - 1, 1) : ""
+            out = out substr(s, 1, RSTART) (pre == "&" ? "" : " ")
+            s = substr(s, RSTART + 1)
+        }
+        return out s
+    }
+    {
+        rest = $0
+        line = ""
+        while (match(rest, /https?:\/\/[^ \t<>"`()]+/)) {
+            a = RSTART
+            n = RLENGTH
+            line = line plain(substr(rest, 1, a - 1)) ghurl(substr(rest, a, n))
+            rest = substr(rest, a + n)
+        }
+        print line plain(rest)
+    }'
+}
+
 # Hash of everything a branch build is made of. SKIPPED is documentation only and
 # deliberately not part of it.
 patchset_of() {
@@ -394,7 +447,7 @@ EOF
     cat <<EOF
 >
 > The upstream \`.github/\` CI configuration is removed so that php-src CI does not
-> run in this fork. Provided as is, without warranty, by [aZsupport.com](https://azsupport.com).
+> run in this fork. Provided as is, without warranty, by [aZBSD.com](https://azbsd.com) and [aZsupport.com](https://azsupport.com).
 EOF
     if [ -s "$bp_list" ]; then
         cat <<EOF
@@ -443,7 +496,7 @@ make_commits() {
         echo "Also removes the upstream .github/ directory so that php-src CI does"
         echo "not run in this fork."
         if [ -n "${EXTRA_TRAILERS:-}" ]; then echo; printf '%s\n' "$EXTRA_TRAILERS"; fi
-    } | git commit -q -F -
+    } | unlink_refs | git commit -q -F -
 
     # Build compatibility patches (-p1, git format): always applied; one that no
     # longer applies fails the build, so that it gets reviewed.
@@ -466,7 +519,7 @@ make_commits() {
                 echo "  Origin: $(sed -n 's/^Origin: //p' "$p" | head -1)"
             done
             if [ -n "${EXTRA_TRAILERS:-}" ]; then echo; printf '%s\n' "$EXTRA_TRAILERS"; fi
-        } | git commit -q -F -
+        } | unlink_refs | git commit -q -F -
     fi
 
     # Optional interim backports (-p1, git format), skipped once upstream has them.
@@ -496,7 +549,7 @@ make_commits() {
                 echo "  Origin: $(sed -n 's/^Origin: //p' "$p" | head -1)"
             done < "$bp_list"
             if [ -n "${EXTRA_TRAILERS:-}" ]; then echo; printf '%s\n' "$EXTRA_TRAILERS"; fi
-        } | git commit -q -F -
+        } | unlink_refs | git commit -q -F -
     fi
     # curl (freebsd/curl.conf) in ext/curl/libcurl, built into PHP only with
     # --with-curl=bundled; -f for the same .gitignore reasons as above.
@@ -525,7 +578,7 @@ make_commits() {
             echo "runs it for --with-curl=bundled and links the result into PHP without"
             echo "exporting its symbols. Plain --with-curl still uses the libcurl of the system."
             if [ -n "${EXTRA_TRAILERS:-}" ]; then echo; printf '%s\n' "$EXTRA_TRAILERS"; fi
-        done | git commit -q -F -
+        done | unlink_refs | git commit -q -F -
     fi
     # PCRE (freebsd/pcre.conf) in ext/pcre/pcre2lib (5.6: ext/pcre/pcrelib) instead
     # of the copy upstream bundles; -f for the same .gitignore reasons as above.
@@ -557,7 +610,7 @@ make_commits() {
                 echo "  Origin: $(sed -n 's/^Origin: //p' "$pcre_dir/tests-$target.patch" | head -1)"
             fi
             if [ -n "${EXTRA_TRAILERS:-}" ]; then echo; printf '%s\n' "$EXTRA_TRAILERS"; fi
-        done | git commit -q -F -
+        done | unlink_refs | git commit -q -F -
     fi
     # Build options of this fork (-p1, git format), each off unless its configure
     # option is given; applied last, in name order. One that no longer applies
@@ -582,7 +635,7 @@ make_commits() {
                 echo "  $(sed -n 's/^Description: //p' "$p" | head -1)"
             done
             if [ -n "${EXTRA_TRAILERS:-}" ]; then echo; printf '%s\n' "$EXTRA_TRAILERS"; fi
-        } | git commit -q -F -
+        } | unlink_refs | git commit -q -F -
     fi
     # Build id in the `php -v` banner only. PHP_VERSION is left at the upstream
     # value, so phpversion(), version_compare() and "PHP x.y.z" parsers are not
@@ -627,7 +680,7 @@ make_commits() {
             echo "The banner string was not found, so php -v is left unchanged."
         fi
         if [ -n "${EXTRA_TRAILERS:-}" ]; then echo; printf '%s\n' "$EXTRA_TRAILERS"; fi
-    } | git commit -q -F -
+    } | unlink_refs | git commit -q -F -
 
     readme_header > README.md.new
     cat README.md >> README.md.new
@@ -648,7 +701,7 @@ make_commits() {
 # The last line of the notes of a release: the copyright of aZsupport.com. GitHub draws
 # the notes of a release as a comment, where a line break of the text is a break on the
 # page: each paragraph of the notes is one line.
-notes_footer() { printf '\n© [aZsupport.com](https://azsupport.com)\n'; }
+notes_footer() { printf '\n© [aZBSD.com](https://azbsd.com), [aZsupport.com](https://azsupport.com)\n'; }
 
 # Release notes; $1 is the tarball file name. Needs php_ver, name, sha, new_tip.
 release_notes() {
@@ -738,7 +791,7 @@ publish_release() {
     gh release create "$tag" \
         "$dist_dir/$name.tar.xz" "$dist_dir/$name.tar.xz.sha256" \
         --repo "$gh_repo" --target "$new_tip" --latest=false \
-        --title "PHP $php_ver for FreeBSD ($target, $today_human)" --notes "$(release_notes "$name.tar.xz")"
+        --title "PHP $php_ver for FreeBSD ($target, $today_human)" --notes "$(release_notes "$name.tar.xz" | unlink_refs)"
     latest="php-$target-fbsd-latest"
     cp "$dist_dir/$name.tar.xz" "$dist_dir/$latest.tar.xz"
     sed "s/  $name\\.tar\\.xz\$/  $latest.tar.xz/" "$dist_dir/$name.tar.xz.sha256" > "$dist_dir/$latest.tar.xz.sha256"
@@ -747,7 +800,7 @@ publish_release() {
         "$dist_dir/$latest.tar.xz" "$dist_dir/$latest.tar.xz.sha256" \
         --repo "$gh_repo" --target "$new_tip" --latest=false \
         --title "PHP $target for FreeBSD: latest ($php_ver, $today_human)" \
-        --notes "$(latest_notes "$tag")"
+        --notes "$(latest_notes "$tag" | unlink_refs)"
     rm -f "$dist_dir/$latest.tar.xz" "$dist_dir/$latest.tar.xz.sha256"
     publish_drafts "$new_tip"
     log "$target: released $name"
@@ -879,10 +932,10 @@ refresh_notes() {
     sha_id="$(printf '%s\n' "$assets" | awk -v f="$name.tar.xz.sha256" '$2 == f {print $1}')"
     sha="$(gh api -H 'Accept: application/octet-stream' "repos/$gh_repo/releases/assets/$sha_id" | cut -c1-64)"
     [ "${#sha}" = 64 ] || { log "$target: cannot read the SHA-256 of $tag"; return 1; }
-    notes="$(release_notes "$name.tar.xz")"
+    notes="$(release_notes "$name.tar.xz" | unlink_refs)"
     latest_tag="freebsd-$target-latest"
     if [ "$check_only" = 1 ]; then
-        printf '%s\n\n----- %s:\n%s\n' "$notes" "$latest_tag" "$(latest_notes "$tag")"
+        printf '%s\n\n----- %s:\n%s\n' "$notes" "$latest_tag" "$(latest_notes "$tag" | unlink_refs)"
         log "$target: would update the notes of $tag and $latest_tag"
         return 0
     fi
@@ -892,7 +945,7 @@ refresh_notes() {
         log "$target: notes of $tag updated"
     fi
     if printf '%s\n' "$tags" | grep -qx -- "$latest_tag"; then
-        notes="$(latest_notes "$tag")"
+        notes="$(latest_notes "$tag" | unlink_refs)"
         if [ "$(gh api "repos/$gh_repo/releases/tags/$latest_tag" --jq .body)" != "$notes" ]; then
             gh release edit "$latest_tag" --repo "$gh_repo" --notes "$notes" >/dev/null || return 1
             log "$target: notes of $latest_tag updated"

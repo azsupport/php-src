@@ -1,5 +1,5 @@
 #!/bin/sh
-# azsupport-ports.sh - build PHP of this fork as a package of pkg (phpXY-static, in the
+# azbsd-ports.sh - build PHP of this fork as a package of pkg (phpXY-static, in the
 # place of phpXY of the ports), and choose what goes into it with dialogs, the
 # way the FreeBSD ports do it with "make config": the options of lang/phpXY and
 # www/mod_phpXY, the extensions of phpXY-extensions plus the PECL extensions of
@@ -12,48 +12,61 @@
 # screen of the item under the cursor at once.
 #
 # The script stands alone: fetched by itself onto a server (fetch
-# https://github.com/azsupport/php-src/releases/download/azsupport-ports/azsupport-ports.sh, the
+# https://github.com/azsupport/php-src/releases/download/azbsd-ports/azbsd-ports.sh, the
 # copy with its version: the top line of every screen and --version show it), it
 # takes the source of the branch from the release freebsd-X.Y-latest of the fork
-# (its SHA-256 checked), and the static libraries PHP is linked with (azsupport, with
+# (its SHA-256 checked), and the static libraries PHP is linked with (azbsd, with
 # the curl of PHP, and ImageMagick7 for imagick: their static tree
-# /usr/local/azsupport/static) from the repository azsupport of azsupport/ports
-# (/usr/local/etc/pkg/repos/azsupport.conf: --repo writes it), builds PHP with the
+# /usr/local/azbsd/static) from the repository azbsd of azsupport/ports
+# (/usr/local/etc/pkg/repos/azbsd.conf: --repo writes it), builds PHP with the
 # choices, makes the package phpXY-static of it (which depends on those packages)
 # and offers to install it. Inside a PHP source tree it builds that one.
 #
+# Until 13.12.2026 it was azsupport-ports.sh, the file of the release azsupport-ports,
+# with the repository azsupport (azsupport.conf, the package azsupport,
+# /usr/local/azsupport): a server of that repository moves to azbsd when the release
+# azbsd of its level is there (repo_migrate below: azbsd.conf, azsupport.conf with
+# enabled: no; pkg upgrade -r azbsd then moves the packages), and the choices saved under
+# that name are read.
+#
 # Usage (FreeBSD /bin/sh; from csh run it with sh), inside the PHP source tree or not:
-#   sh azsupport-ports.sh                  outside a PHP source tree: the packages of the
-#                                   repository azsupport (curl, ffmpeg, ImageMagick6 and 7,
-#                                   GraphicsMagick, mc, yt-dlp; azsupport; per version of PHP
+#   sh azbsd-ports.sh                      outside a PHP source tree: the packages of the
+#                                   repository azbsd (curl, ffmpeg, ImageMagick6 and 7,
+#                                   GraphicsMagick, mc, yt-dlp; azbsd; per version of PHP
 #                                   the core phpXY with its Apache module apache24-phpXY
 #                                   and its packages phpXY-<module>, or
 #                                   phpXY-static), each the ready one (Options:
 #                                   what it is built with) or, for phpXY-static,
 #                                   built here with your options;
 #                                   inside one: the menu for the branch of this tree
-#   sh azsupport-ports.sh 8.4              the menu for that branch (outside a tree)
-#   sh azsupport-ports.sh --reset          start from the defaults, not the saved choices
-#   sh azsupport-ports.sh --template=NAME  start from a template (roundcube: php-fpm for
+#   sh azbsd-ports.sh 8.4                  the menu for that branch (outside a tree)
+#   sh azbsd-ports.sh --reset              start from the defaults, not the saved choices
+#   sh azbsd-ports.sh --template=NAME      start from a template (roundcube: php-fpm for
 #                                   Roundcube), not from the saved choices
-#   sh azsupport-ports.sh --batch [+ID -ID ID=value ...]
+#   sh azbsd-ports.sh --batch [+ID -ID ID=value ...]
 #                                   no dialogs: the saved choices (or the defaults),
 #                                   items turned on (+GD, +REDIS.LZ4) or off (-CGI),
 #                                   values typed in (PREFIX=/usr/local,
 #                                   MYSQL_SOCK=/tmp/mysql.sock, MYSQL_SOCK= for none)
-#   sh azsupport-ports.sh --batch --build [--install] ...
+#   sh azbsd-ports.sh --batch --build [--install] ...
 #                                   also build the package phpXY-static (and
 #                                   install it)
-#   sh azsupport-ports.sh --repo           write /usr/local/etc/pkg/repos/azsupport.conf (the
-#                                   repository of the x86-64 level of this CPU,
-#                                   with the public key) and pkg update -r azsupport; it
-#                                   says the level and why, and the SHA-256 of the key
-#   sh azsupport-ports.sh --list           the items of the branch, with their state, the
+#   sh azbsd-ports.sh --repo               write /usr/local/etc/pkg/repos/azbsd.conf (the
+#                                   repository of the FreeBSD of this server, by
+#                                   the variables of pkg, and of the x86-64 level
+#                                   of this CPU, with the public key), the line
+#                                   PKG_RWHICH_DATABASE = NO into
+#                                   /usr/local/etc/pkg.conf when it has none, and
+#                                   pkg update -r azbsd; it says the release, the
+#                                   level and why, and the SHA-256 of the key;
+#                                   a repository azsupport of before 13.12.2026 is
+#                                   turned off (enabled: no in azsupport.conf)
+#   sh azbsd-ports.sh --list               the items of the branch, with their state, the
 #                                   values and the templates
-#   sh azsupport-ports.sh --version        the version of this copy (its revision: the
+#   sh azbsd-ports.sh --version            the version of this copy (its revision: the
 #                                   number of commits that changed it, the last
 #                                   of them, its date)
-#   sh azsupport-ports.sh --package <branch> <source tree> <stage> <configure script>
+#   sh azbsd-ports.sh --package <branch> <source tree> <stage> <configure script>
 #                                   the package phpXY-static of a build make
 #                                   install put into the stage (the build test,
 #                                   tools/build-test.sh); the package file on stdout
@@ -80,7 +93,7 @@
 #
 # The PECL extensions are not in the release tarball: they are ports of their own in
 # azsupport/ports. With one of them on, the script runs tools/pecl.sh (put next to it:
-# beside this script, else that of the release azsupport-ports or of the fork): before
+# beside this script, else that of the release azbsd-ports or of the fork): before
 # ./configure it fetches each from the archive its port names, checks its SHA-256,
 # applies the patches of the port into ext/<name> and runs ./buildconf --force, which
 # needs autoconf (pkg install autoconf); after ./configure it checks that each is built
@@ -92,13 +105,13 @@
 # bin/php-config84, bin/php-cgi84, sbin/php-fpm84; --program-suffix=84), its own
 # directories with the version (etc/php84: php.ini, php-fpm.conf, php-fpm.d/;
 # lib/php84, include/php84, share/php84), the Apache module as
-# libexec/apache24/libphp84.so of Apache. With azsupport installed, the libraries
-# are the static ones of its static tree /usr/local/azsupport/static
-# (tools/config-check.sh with PHPDEPS=/usr/local/azsupport/static, as for a
+# libexec/apache24/libphp84.so of Apache. With azbsd installed, the libraries
+# are the static ones of its static tree /usr/local/azbsd/static
+# (tools/config-check.sh with PHPDEPS=/usr/local/azbsd/static, as for a
 # config.installed.sh of it; imagick with static/bin/MagickWand-config of the
 # package ImageMagick7), so php, php-fpm and libphp84.so need no library of
-# /usr/local/lib. The package phpXY-static (origin azsupport/phpXY-static; it takes the
-# place of phpXY of the repository azsupport of azsupport/ports, the port lang/phpXY with
+# /usr/local/lib. The package phpXY-static (origin azbsd/phpXY-static; it takes the
+# place of phpXY of the repository azbsd of azsupport/ports, the port lang/phpXY with
 # one package per module: per version pkg installs one of the two, they have the
 # same files) has, with FPM, the rc.d
 # script /usr/local/etc/rc.d/php_fpm84 (that of lang/php84, for this
@@ -110,8 +123,9 @@
 # one version). Its annotation "mode" is static.
 #
 # The choices are saved as the ports save theirs, in
-# /var/db/azsupport-ports/phpXY.options (AZSUPPORT_PORTS_DB to change; those of php-menu.sh in
-# /var/db/php-menu are read when there are none), and are the start of the next
+# /var/db/azbsd-ports/phpXY.options (AZBSD_PORTS_DB to change; when there are none, those
+# of azsupport-ports.sh, its name until 13.12.2026, in /var/db/azsupport-ports, else those
+# of php-menu.sh in /var/db/php-menu are read), and are the start of the next
 # run. Dialogs: bsddialog (FreeBSD 14 and later), else dialog (FreeBSD 13);
 # DIALOG=/path/to/one to choose.
 
@@ -119,42 +133,42 @@ set -u
 BRANCHES="5.6 7.4 8.1 8.2 8.3 8.4 8.5"
 out="${OUT:-./config.menu.sh}"
 installed="${INSTALLED:-./config.installed.sh}"
-db="${AZSUPPORT_PORTS_DB:-/var/db/azsupport-ports}"
+db="${AZBSD_PORTS_DB:-/var/db/azbsd-ports}"
 mk_conf="${MAKE_CONF:-/etc/make.conf}"
 TAB="$(printf '\t')"
 
-die() { echo "azsupport-ports: $*" >&2; exit 2; }
+die() { echo "azbsd-ports: $*" >&2; exit 2; }
 
-# The version of this file. The workflow azsupport-ports.yml writes these lines into the
-# copy of the release azsupport-ports: the revision (the number of commits that changed
+# The version of this file. The workflow azbsd-ports.yml writes these lines into the
+# copy of the release azbsd-ports: the revision (the number of commits that changed
 # this file, under its earlier names too), the last of those commits and its time (in
 # seconds since 1970, shown in the time zone of the server). In a checkout of the
 # fork git gives them; a copy of master has none.
-AZSUPPORT_PORTS_REV=""
-AZSUPPORT_PORTS_COMMIT=""
-AZSUPPORT_PORTS_TIME=""
-if [ -z "$AZSUPPORT_PORTS_COMMIT" ] && command -v git >/dev/null 2>&1 &&
+AZBSD_PORTS_REV=""
+AZBSD_PORTS_COMMIT=""
+AZBSD_PORTS_TIME=""
+if [ -z "$AZBSD_PORTS_COMMIT" ] && command -v git >/dev/null 2>&1 &&
     [ "$(git -C "$(dirname "$0")" rev-parse --is-inside-work-tree 2>/dev/null)" = true ]; then
     _d="$(dirname "$0")"; _f="$(basename "$0")"
-    AZSUPPORT_PORTS_COMMIT="$(git -C "$_d" log -1 --format=%h -- "$_f" 2>/dev/null)"
-    if [ -n "$AZSUPPORT_PORTS_COMMIT" ]; then
-        AZSUPPORT_PORTS_TIME="$(git -C "$_d" log -1 --format=%ct -- "$_f" 2>/dev/null)"
+    AZBSD_PORTS_COMMIT="$(git -C "$_d" log -1 --format=%h -- "$_f" 2>/dev/null)"
+    if [ -n "$AZBSD_PORTS_COMMIT" ]; then
+        AZBSD_PORTS_TIME="$(git -C "$_d" log -1 --format=%ct -- "$_f" 2>/dev/null)"
         # a shallow clone has not all the commits to count
         [ "$(git -C "$_d" rev-parse --is-shallow-repository 2>/dev/null)" = true ] ||
-            AZSUPPORT_PORTS_REV="r$(git -C "$_d" log --follow --format=%h -- "$_f" 2>/dev/null | wc -l | tr -d ' ')"
-        git -C "$_d" diff --quiet HEAD -- "$_f" 2>/dev/null || AZSUPPORT_PORTS_COMMIT="$AZSUPPORT_PORTS_COMMIT+changed"
+            AZBSD_PORTS_REV="r$(git -C "$_d" log --follow --format=%h -- "$_f" 2>/dev/null | wc -l | tr -d ' ')"
+        git -C "$_d" diff --quiet HEAD -- "$_f" 2>/dev/null || AZBSD_PORTS_COMMIT="$AZBSD_PORTS_COMMIT+changed"
     fi
 fi
 # "r58 (163d3c28d, 04.11.2026 23:30 CET)"; the short one for the top line of the screens
 menu_date() { date -r "$1" "$2" 2>/dev/null || date -d "@$1" "$2" 2>/dev/null; }
-if [ -n "$AZSUPPORT_PORTS_COMMIT" ]; then
-    AZSUPPORT_PORTS_VERSION="${AZSUPPORT_PORTS_REV:+$AZSUPPORT_PORTS_REV }($AZSUPPORT_PORTS_COMMIT, $(menu_date "${AZSUPPORT_PORTS_TIME:-0}" '+%d.%m.%Y %H:%M %Z'))"
-    AZSUPPORT_PORTS_SHORT="${AZSUPPORT_PORTS_REV:+$AZSUPPORT_PORTS_REV }$AZSUPPORT_PORTS_COMMIT $(menu_date "${AZSUPPORT_PORTS_TIME:-0}" '+%d.%m.%Y %H:%M')"
+if [ -n "$AZBSD_PORTS_COMMIT" ]; then
+    AZBSD_PORTS_VERSION="${AZBSD_PORTS_REV:+$AZBSD_PORTS_REV }($AZBSD_PORTS_COMMIT, $(menu_date "${AZBSD_PORTS_TIME:-0}" '+%d.%m.%Y %H:%M %Z'))"
+    AZBSD_PORTS_SHORT="${AZBSD_PORTS_REV:+$AZBSD_PORTS_REV }$AZBSD_PORTS_COMMIT $(menu_date "${AZBSD_PORTS_TIME:-0}" '+%d.%m.%Y %H:%M')"
 else
-    AZSUPPORT_PORTS_VERSION="(no version: not the copy of the release azsupport-ports)"
-    AZSUPPORT_PORTS_SHORT="(no version)"
+    AZBSD_PORTS_VERSION="(no version: not the copy of the release azbsd-ports)"
+    AZBSD_PORTS_SHORT="(no version)"
 fi
-AZSUPPORT_PORTS_SITES="azsupport.com  github.com/azsupport"
+AZBSD_PORTS_SITES="azbsd.com  azsupport.com  github.com/azsupport"
 # js <string>: the string as a string of JSON
 js() { printf '"%s"' "$(printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e "s/$TAB/\\\\t/g")"; }
 
@@ -1406,8 +1420,8 @@ fi
 branch="" batch="" reset="" list="" changes="" values="" template="" build="" install="" repo=""
 for a in "$@"; do
     case "$a" in
-        -h|--help) echo "azsupport-ports.sh $AZSUPPORT_PORTS_VERSION, $AZSUPPORT_PORTS_SITES"; echo; sed -n '2,/^$/s/^# \{0,1\}//p' "$0"; exit 0 ;;
-        --version) echo "azsupport-ports.sh $AZSUPPORT_PORTS_VERSION, $AZSUPPORT_PORTS_SITES"; exit 0 ;;
+        -h|--help) echo "azbsd-ports.sh $AZBSD_PORTS_VERSION, $AZBSD_PORTS_SITES"; echo; sed -n '2,/^$/s/^# \{0,1\}//p' "$0"; exit 0 ;;
+        --version) echo "azbsd-ports.sh $AZBSD_PORTS_VERSION, $AZBSD_PORTS_SITES"; exit 0 ;;
         --batch) batch=1 ;;
         --build) build=1 ;;
         --install) install=1 ;;
@@ -1419,27 +1433,31 @@ for a in "$@"; do
         [+-][A-Z]*) changes="$changes $a" ;;
         [A-Z]*=*) values="$values$a
 " ;;
-        *) die "unknown argument: $a (sh azsupport-ports.sh --help)" ;;
+        *) die "unknown argument: $a (sh azbsd-ports.sh --help)" ;;
     esac
 done
 [ -z "$changes$values" ] || [ -n "$batch" ] || die "+ID, -ID and ID=value are for --batch"
 [ -z "$build$install" ] || [ -n "$batch" ] || die "--build and --install are for --batch (the menu asks)"
 [ -z "$install" ] || [ -n "$build" ] || die "--install needs --build"
 
-# --- /usr/local/azsupport, its repository of pkg, and the builds of the packages ---
-AZ="${AZSUPPORT_PREFIX:-/usr/local/azsupport}"
-# the static tree of azsupport (static archives, static/bin/pkg-config, the MagickWand-config
+# --- /usr/local/azbsd, its repository of pkg, and the builds of the packages ---
+AZ="${AZBSD_PREFIX:-/usr/local/azbsd}"
+# the static tree of azbsd (static archives, static/bin/pkg-config, the MagickWand-config
 # of ImageMagick7, the OpenSSL of the port): what PHP built here is linked with; the shared
 # libraries of pkg mode are the top tree $AZ/lib, $AZ/include, $AZ/bin
 AZS="$AZ/static"
-AZSUPPORT_URL="${AZSUPPORT_URL:-https://github.com/azsupport/php-src}"
-# the repository azsupport of pkg: the releases of the tree of ports azsupport/ports (08.11.2026)
-AZSUPPORT_REPO_URL="${AZSUPPORT_REPO_URL:-https://github.com/azsupport/ports}"
-AZSUPPORT_REPO_CONF="${AZSUPPORT_REPO_CONF:-/usr/local/etc/pkg/repos/azsupport.conf}"
-AZSUPPORT_REPO_KEY="${AZSUPPORT_REPO_KEY:-/usr/local/etc/pkg/keys/azsupport.pub}"
-work="${AZSUPPORT_PORTS_WORK:-/var/tmp/azsupport-ports}"
-say() { echo "azsupport-ports: $*"; }
-# the x86-64 level of the repository azsupport for this CPU (cc -march=native; the packages are
+AZBSD_URL="${AZBSD_URL:-https://github.com/azsupport/php-src}"
+# the repository azbsd of pkg: the releases of the tree of ports azsupport/ports (08.11.2026)
+AZBSD_REPO_URL="${AZBSD_REPO_URL:-https://github.com/azsupport/ports}"
+AZBSD_REPO_CONF="${AZBSD_REPO_CONF:-/usr/local/etc/pkg/repos/azbsd.conf}"
+AZBSD_REPO_KEY="${AZBSD_REPO_KEY:-/usr/local/etc/pkg/keys/azbsd.pub}"
+work="${AZBSD_PORTS_WORK:-/var/tmp/azbsd-ports}"
+say() { echo "azbsd-ports: $*"; }
+# the FreeBSD of this server (15.1) as pkg fills in ${VERSION_MAJOR}.${VERSION_MINOR} in the
+# url of a repository, and as the releases of azsupport/ports name it: the version of the
+# userland (freebsd-version -u; uname -r without it)
+os_version() { _ov="$(freebsd-version -u 2>/dev/null || uname -r)"; echo "${_ov%%-*}"; }
+# the x86-64 level of the repository azbsd for this CPU (cc -march=native; the packages are
 # built for x86-64-v3 and -v2, and for x86-64-v4 on aZ's word only): x86-64-v3 with
 # AVX2, BMI2, FMA, F16C, LZCNT and MOVBE, else x86-64-v2; x86-64-v4 with AVX512F,
 # AVX512BW, AVX512CD, AVX512DQ and AVX512VL too, when its release is there (its
@@ -1471,7 +1489,7 @@ cpu_level_find() {
         printf '%s\n' "$_f" | grep -q "^#define __${_x}__ 1" || _m="$_m $_x"
     done
     [ -z "$_m" ] || return 0
-    _u="$AZSUPPORT_REPO_URL/releases/download/azsupport-fbsd$(uname -r | cut -d. -f1)-amd64v4${AZSUPPORT_CANDIDATE:+-candidate}"
+    _u="$AZBSD_REPO_URL/releases/download/azbsd$(os_version)-amd64v4${AZBSD_CANDIDATE:+-candidate}"
     if mkdir -p "$work" 2>/dev/null && fetch -q -o "$work/meta-v4.conf" "$_u/meta.conf" 2>/dev/null; then
         cpu_level_v=v4
         cpu_level_why="this CPU has AVX2, BMI2, FMA, F16C, LZCNT, MOVBE, AVX512F, AVX512BW, AVX512CD, AVX512DQ and AVX512VL (cc -march=native): the packages of x86-64-v4"
@@ -1483,87 +1501,142 @@ cpu_level_find() {
 cpu_level() { cpu_level_find; echo "$cpu_level_v"; }
 # key_sha256 <file>: its SHA-256 (sha256 of FreeBSD, else sha256sum)
 key_sha256() { sha256 -q "$1" 2>/dev/null || sha256sum "$1" 2>/dev/null | cut -d ' ' -f 1; }
-# the url of the repository of the packages of /usr/local/azsupport for this FreeBSD and
-# this CPU into repo_url_v: the files of a release of azsupport/ports,
-# azsupport-fbsd<major>-amd64v<level> (AZSUPPORT_CANDIDATE=1: the candidate); until that
-# release is there (its meta.conf does not download), the one of its name before
-# 07.12.2026, azsupport-fbsd<major>-amd64-v<level>, when that one is (repo_url_why says
-# it). Like cpu_level_find: call it outside $(...) first
-repo_url_v="" repo_url_why=""
+# the url of the repository of the packages of /usr/local/azbsd for this FreeBSD and
+# this CPU into repo_url_v: the files of the release azbsd<major>.<minor>-amd64v<level> of
+# azsupport/ports (AZBSD_CANDIDATE=1: the candidate), the FreeBSD named by the variables of
+# pkg, azbsd${VERSION_MAJOR}.${VERSION_MINOR}-amd64v<level> (since 14.12.2026; the README
+# of azsupport/ports, "A server and the repository azbsd"): pkg fills them in with the
+# FreeBSD of the server, so that after an upgrade of FreeBSD it reads the release of the new
+# version. The release pkg reads here into repo_url_rel (azbsd15.1-amd64v3). The releases of
+# the names before (azbsd-<major>-amd64v<level> of 13.12-14.12.2026, which stay as they were
+# and are published no more; azsupport-fbsd<major>-amd64v<level>, -amd64-v<level> before
+# 07.12.2026, with the packages of those names, azsupport in /usr/local/azsupport) are never
+# taken here: until the release of this FreeBSD and level is there (its meta.conf does not
+# download), repo_url_why says so and nothing is written. Like cpu_level_find: call it
+# outside $(...) first
+repo_url_v="" repo_url_why="" repo_url_rel=""
 repo_url_find() {
     [ -z "$repo_url_v" ] || return 0
-    _ru_b="$AZSUPPORT_REPO_URL/releases/download/azsupport-fbsd$(uname -r | cut -d. -f1)-amd64"
-    _ru_c="${AZSUPPORT_CANDIDATE:+-candidate}"
-    repo_url_v="$_ru_b$(cpu_level)$_ru_c"
-    if ! fetch -q -o /dev/null "$repo_url_v/meta.conf" 2>/dev/null &&
-        fetch -q -o /dev/null "$_ru_b-$(cpu_level)$_ru_c/meta.conf" 2>/dev/null; then
-        repo_url_why="${repo_url_v##*/} is not there yet: ${_ru_b##*/}-$(cpu_level)$_ru_c, its name before 07.12.2026"
-        repo_url_v="$_ru_b-$(cpu_level)$_ru_c"
-    fi
+    _ru_l="$(cpu_level)${AZBSD_CANDIDATE:+-candidate}"
+    repo_url_v="$AZBSD_REPO_URL/releases/download/azbsd\${VERSION_MAJOR}.\${VERSION_MINOR}-amd64$_ru_l"
+    repo_url_rel="azbsd$(os_version)-amd64$_ru_l"
+    fetch -q -o /dev/null "$AZBSD_REPO_URL/releases/download/$repo_url_rel/meta.conf" 2>/dev/null ||
+        repo_url_why="$repo_url_rel, the release of FreeBSD $(os_version) for x86-64-$(cpu_level), is not there ($AZBSD_REPO_URL/releases/tag/$repo_url_rel has no meta.conf): nothing is written until it is published"
 }
 repo_url() { repo_url_find; echo "$repo_url_v"; }
-# the repository azsupport of $AZSUPPORT_REPO_CONF (repo_url); with the public key of the
-# repository in $AZSUPPORT_REPO_KEY pkg checks the signature of its catalog with it
+# the repository azbsd of $AZBSD_REPO_CONF (repo_url), the line of the README of
+# azsupport/ports; with the public key of the repository in $AZBSD_REPO_KEY pkg checks the
+# signature of its catalog with it
 repo_conf() {
     _rc_u="$(repo_url)"
-    if [ -s "$AZSUPPORT_REPO_KEY" ]; then
-        printf 'azsupport: {\n    url: "%s",\n    signature_type: "pubkey",\n    pubkey: "%s",\n    priority: 100,\n    enabled: yes\n}\n' "$_rc_u" "$AZSUPPORT_REPO_KEY"
+    if [ -s "$AZBSD_REPO_KEY" ]; then
+        printf 'azbsd: { url: "%s", signature_type: "pubkey", pubkey: "%s", priority: 100, enabled: yes }\n' "$_rc_u" "$AZBSD_REPO_KEY"
     else
-        printf 'azsupport: {\n    url: "%s",\n    signature_type: "none",\n    priority: 100,\n    enabled: yes\n}\n' "$_rc_u"
+        printf 'azbsd: { url: "%s", signature_type: "none", priority: 100, enabled: yes }\n' "$_rc_u"
     fi
 }
-# repo_migrate: an azsupport.conf of the release names before 07.12.2026
-# (azsupport-fbsd15-amd64-v3, -v2, -v4, and their -candidate), whose releases are
-# published no more, to the names since (azsupport-fbsd15-amd64v3) once that release is
-# there, as the sed of the README of azsupport/ports, then pkg update -f -r azsupport. A
-# url of a snapshot (<release>-<YYMMDDHHMM>; of the old names <release>-<YYYYMMDD>-<HHMM>)
-# is a choice: it stays. Status 1: the file is of an old name and could not be changed.
+# repo_rwhich: the line PKG_RWHICH_DATABASE = NO; into $AZBSD_PKG_CONF, as the README of
+# azsupport/ports adds it with the repository: pkg 2.9 then does not fetch, at each update of
+# the catalog of a repository, the list of all the files of its packages, nor compress it with
+# zstd at level 19 (a minute or two for FreeBSD-ports); only pkg rwhich reads it. A line
+# PKG_RWHICH_DATABASE there already stays as it is
+AZBSD_PKG_CONF="${AZBSD_PKG_CONF:-/usr/local/etc/pkg.conf}"
+repo_rwhich() {
+    if grep -qs '^PKG_RWHICH_DATABASE' "$AZBSD_PKG_CONF"; then
+        say "$AZBSD_PKG_CONF has $(grep '^PKG_RWHICH_DATABASE' "$AZBSD_PKG_CONF" | head -n 1): left as it is"
+    elif echo 'PKG_RWHICH_DATABASE = NO;' >> "$AZBSD_PKG_CONF"; then
+        say "$AZBSD_PKG_CONF: PKG_RWHICH_DATABASE = NO; added (pkg update fetches no list of the files of all the packages, which only pkg rwhich reads)"
+    else
+        say "cannot write $AZBSD_PKG_CONF: PKG_RWHICH_DATABASE = NO; not added"
+    fi
+}
+# the repository azsupport, the name before 13.12.2026 of the repository azbsd: its file
+# (azsupport.conf beside $AZBSD_REPO_CONF), with the key azsupport.pub, the same key
+AZBSD_REPO_CONF_BEFORE="${AZBSD_REPO_CONF_BEFORE:-$(dirname "$AZBSD_REPO_CONF")/azsupport.conf}"
+# repo_before_on: the repository azsupport of before 13.12.2026 is there and enabled
+repo_before_on() { [ -f "$AZBSD_REPO_CONF_BEFORE" ] && grep -q 'enabled[[:space:]]*:[[:space:]]*yes' "$AZBSD_REPO_CONF_BEFORE"; }
+# repo_before_off: azsupport.conf of before 13.12.2026 with enabled: no; the file stays, the way
+# back is enabled: yes there, rm azbsd.conf and pkg update -f -r azsupport
+repo_before_off() {
+    repo_before_on || return 0
+    if sed 's/enabled[[:space:]]*:[[:space:]]*yes/enabled: no/' "$AZBSD_REPO_CONF_BEFORE" > "$AZBSD_REPO_CONF_BEFORE.new" 2>/dev/null &&
+        cat "$AZBSD_REPO_CONF_BEFORE.new" > "$AZBSD_REPO_CONF_BEFORE" 2>/dev/null; then
+        rm -f "$AZBSD_REPO_CONF_BEFORE.new"
+        say "$AZBSD_REPO_CONF_BEFORE, the repository azsupport of before 13.12.2026: enabled: no (the way back: enabled: yes there, rm $AZBSD_REPO_CONF, pkg update -f -r azsupport)"
+        return 0
+    fi
+    rm -f "$AZBSD_REPO_CONF_BEFORE.new" 2>/dev/null
+    say "cannot write $AZBSD_REPO_CONF_BEFORE: the repository azsupport of before 13.12.2026 is still enabled"
+    return 1
+}
+# repo_migrate: a server of the repository azsupport of before 13.12.2026 (azsupport.conf,
+# enabled, with the url of the release azsupport-fbsd<major>-amd64v<N>, or -amd64-v<N> of
+# before 07.12.2026, or their -candidate) moves to azbsd once the release of its FreeBSD and
+# level, azbsd<major>.<minor>-amd64v<N>, is there (the README of azsupport/ports, "A server
+# of the repository azsupport"): the key azbsd.pub (repo_key), azbsd.conf with the url of
+# that release by the variables of pkg, azbsd${VERSION_MAJOR}.${VERSION_MINOR}-amd64v<N>, and
+# the line PKG_RWHICH_DATABASE = NO in pkg.conf (repo_rwhich; an azbsd.conf there already
+# stays as it is), azsupport.conf with enabled: no (repo_before_off), pkg update -f -r azbsd
+# and its catalog checked by pkg rquery (pkg update leaves with 0 after "Invalid signature,
+# removing repository."). The packages are not touched: pkg upgrade -r azbsd moves them, then
+# pkg delete azsupport (it says so). A url of a snapshot (<release>-<YYMMDDHHMM>,
+# <release>-<YYYYMMDD>-<HHMM>) is a choice: left as it is. Status 0: no repository azsupport
+# enabled, or moved; 1: one that stays, and why is said.
 repo_migrate() {
-    [ -f "$AZSUPPORT_REPO_CONF" ] || return 0
-    _rm_p='/releases/download/azsupport-fbsd[0-9][0-9]*-amd64-v[0-9]'
-    if ! grep -q -e "$_rm_p\"" -e "$_rm_p-candidate\"" "$AZSUPPORT_REPO_CONF"; then
-        _rm_s="$(sed -n 's#.*/releases/download/\(azsupport-fbsd[0-9][0-9]*-amd64-\{0,1\}v[0-9]-[0-9][0-9-]*\)".*#\1#p' "$AZSUPPORT_REPO_CONF" | head -n 1)"
-        [ -z "$_rm_s" ] || say "$AZSUPPORT_REPO_CONF: the snapshot $_rm_s, left as it is"
-        return 0
-    fi
-    _rm_o="$(sed -n 's#.*/releases/download/\(azsupport-fbsd[0-9][0-9]*-amd64-v[0-9][-a-z]*\)".*#\1#p' "$AZSUPPORT_REPO_CONF" | head -n 1)"
-    _rm_n="$(echo "$_rm_o" | sed 's#-amd64-v#-amd64v#')"
-    _rm_d="$(sed -n 's#.*"\([^"]*/releases/download/\)azsupport-fbsd[0-9][0-9]*-amd64-v[0-9][-a-z]*".*#\1#p' "$AZSUPPORT_REPO_CONF" | head -n 1)"
-    if ! fetch -q -o /dev/null "$_rm_d$_rm_n/meta.conf" 2>/dev/null; then
-        say "$AZSUPPORT_REPO_CONF: $_rm_o, the name before 07.12.2026; $_rm_n is not there yet: left as it is"
-        return 0
-    fi
-    if ! { sed -e 's#\(/releases/download/azsupport-fbsd[0-9][0-9]*-amd64\)-\(v[0-9]\)"#\1\2"#' \
-            -e 's#\(/releases/download/azsupport-fbsd[0-9][0-9]*-amd64\)-\(v[0-9]\)-candidate"#\1\2-candidate"#' \
-            "$AZSUPPORT_REPO_CONF" > "$AZSUPPORT_REPO_CONF.new" &&
-        cat "$AZSUPPORT_REPO_CONF.new" > "$AZSUPPORT_REPO_CONF"; } 2>/dev/null; then
-        rm -f "$AZSUPPORT_REPO_CONF.new" 2>/dev/null
-        say "$AZSUPPORT_REPO_CONF: $_rm_o, the name before 07.12.2026, is published no more, and the file cannot be changed here (as root: sh azsupport-ports.sh --repo)"
+    repo_before_on || return 0
+    _rm_u="$(sed -n 's/.*url[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$AZBSD_REPO_CONF_BEFORE" | head -n 1)"
+    _rm_o="${_rm_u##*/}"
+    # its level, and -candidate: v3 of azsupport-fbsd15-amd64v3 and of azsupport-fbsd15-amd64-v3
+    _rm_l="$(printf '%s\n' "$_rm_o" | sed -n 's#^azsupport-fbsd[0-9][0-9]*-amd64-\{0,1\}\(v[0-9]\)\(-candidate\)\{0,1\}$#\1\2#p')"
+    if [ -z "$_rm_l" ]; then
+        say "$AZBSD_REPO_CONF_BEFORE: the repository azsupport of before 13.12.2026, its url ${_rm_u:-none} not that of a release (a snapshot is a choice): left as it is; the move to azbsd by hand: the README of azsupport/ports, \"A server of the repository azsupport\""
         return 1
     fi
-    rm -f "$AZSUPPORT_REPO_CONF.new"
-    say "$AZSUPPORT_REPO_CONF: $_rm_o is published no more since 07.12.2026: the url is that of $_rm_n now"
-    pkg update -f -r azsupport > /dev/null 2>&1 || say "pkg update -f -r azsupport failed: the list of the repository may be old"
+    _rm_n="azbsd$(os_version)-amd64$_rm_l"
+    _rm_nu="${_rm_u%/*}/azbsd\${VERSION_MAJOR}.\${VERSION_MINOR}-amd64$_rm_l"
+    if ! fetch -q -o /dev/null "${_rm_u%/*}/$_rm_n/meta.conf" 2>/dev/null; then
+        say "$AZBSD_REPO_CONF_BEFORE: the repository azsupport of before 13.12.2026 ($_rm_o); $_rm_n, the release of FreeBSD $(os_version), is not there (${_rm_u%/*}/$_rm_n/meta.conf does not download): left as it is"
+        return 1
+    fi
+    [ "$(id -u)" = 0 ] || { say "$AZBSD_REPO_CONF_BEFORE: the repository azsupport of before 13.12.2026 ($_rm_o) moves to azbsd, $_rm_n: as root"; return 1; }
+    say "$AZBSD_REPO_CONF_BEFORE: the repository azsupport of before 13.12.2026 ($_rm_o) moves to azbsd, $_rm_n"
+    if [ -f "$AZBSD_REPO_CONF" ]; then
+        say "$AZBSD_REPO_CONF is there already: left as it is"
+    else
+        repo_key || true
+        repo_url_v="$_rm_nu" repo_url_why="" repo_url_rel="$_rm_n"
+        { mkdir -p "$(dirname "$AZBSD_REPO_CONF")" && repo_conf > "$AZBSD_REPO_CONF"; } || { say "cannot write $AZBSD_REPO_CONF"; return 1; }
+        say "wrote $AZBSD_REPO_CONF:"; cat "$AZBSD_REPO_CONF"
+        say "pkg reads $_rm_n there on this FreeBSD $(os_version) (\${VERSION_MAJOR}.\${VERSION_MINOR}), after an upgrade of FreeBSD the release of the new version"
+        repo_rwhich
+    fi
+    repo_before_off || return 1
+    pkg update -f -r azbsd > /dev/null 2>&1
+    if [ -z "$(pkg rquery -r azbsd '%n' 2>/dev/null | head -n 1)" ]; then
+        say "the catalog of azbsd is not there after pkg update -f -r azbsd (a wrong key, no network?); the way back: enabled: yes in $AZBSD_REPO_CONF_BEFORE, rm $AZBSD_REPO_CONF, pkg update -f -r azsupport"
+        return 1
+    fi
+    say "the repository azbsd: $(pkg rquery -r azbsd '%n' 2>/dev/null | grep -c .) packages; the packages of azsupport move to it with pkg upgrade -r azbsd, then pkg delete azsupport (the README of azsupport/ports, \"A server of the repository azsupport\")"
     return 0
 }
-# repo_key: the public key of the repository azsupport, freebsd/azsupport.pub of the fork (azsupport.pub next
+# repo_key: the public key of the repository azbsd, freebsd/azbsd.pub of the fork (azbsd.pub next
 # to this script, that of the checkout of the fork it is in, else that of master,
-# fetched into $work), into $AZSUPPORT_REPO_KEY; none: the one there before stays, and with no
-# key at all azsupport.conf has signature_type "none"
+# fetched into $work), into $AZBSD_REPO_KEY; none: the one there before stays, and with no
+# key at all azbsd.conf has signature_type "none"
 repo_key() {
     _rk_d="$(cd "$(dirname "$0")" 2>/dev/null && pwd)"
     _rk_k=""
-    for _rk_f in "$_rk_d/azsupport.pub" "$_rk_d/../freebsd/azsupport.pub"; do
+    for _rk_f in "$_rk_d/azbsd.pub" "$_rk_d/../freebsd/azbsd.pub"; do
         [ -f "$_rk_f" ] && { _rk_k="$_rk_f"; break; }
     done
     if [ -z "$_rk_k" ]; then
-        _rk_u="https://raw.githubusercontent.com/azsupport/php-src/master/freebsd/azsupport.pub"
+        _rk_u="https://raw.githubusercontent.com/azsupport/php-src/master/freebsd/azbsd.pub"
         mkdir -p "$work" || return 1
-        if fetch -q -o "$work/azsupport.pub.new" "$_rk_u" 2>/dev/null; then
-            mv "$work/azsupport.pub.new" "$work/azsupport.pub" && _rk_k="$work/azsupport.pub"
+        if fetch -q -o "$work/azbsd.pub.new" "$_rk_u" 2>/dev/null; then
+            mv "$work/azbsd.pub.new" "$work/azbsd.pub" && _rk_k="$work/azbsd.pub"
         else
-            rm -f "$work/azsupport.pub.new"
-            say "cannot fetch $_rk_u: no public key of the repository azsupport there"
+            rm -f "$work/azbsd.pub.new"
+            say "cannot fetch $_rk_u: no public key of the repository azbsd there"
         fi
     fi
     if [ -n "$_rk_k" ] && ! openssl pkey -pubin -in "$_rk_k" -noout > /dev/null 2>&1; then
@@ -1571,36 +1644,42 @@ repo_key() {
         _rk_k=""
     fi
     if [ -n "$_rk_k" ]; then
-        if cmp -s "$_rk_k" "$AZSUPPORT_REPO_KEY"; then
-            say "the public key of azsupport: $AZSUPPORT_REPO_KEY, the same as $_rk_k"
-        elif mkdir -p "$(dirname "$AZSUPPORT_REPO_KEY")" && install -m 644 "$_rk_k" "$AZSUPPORT_REPO_KEY"; then
-            say "the public key of azsupport: $_rk_k into $AZSUPPORT_REPO_KEY"
+        if cmp -s "$_rk_k" "$AZBSD_REPO_KEY"; then
+            say "the public key of azbsd: $AZBSD_REPO_KEY, the same as $_rk_k"
+        elif mkdir -p "$(dirname "$AZBSD_REPO_KEY")" && install -m 644 "$_rk_k" "$AZBSD_REPO_KEY"; then
+            say "the public key of azbsd: $_rk_k into $AZBSD_REPO_KEY"
         else
-            say "cannot write $AZSUPPORT_REPO_KEY"
+            say "cannot write $AZBSD_REPO_KEY"
             return 1
         fi
         return 0
     fi
-    if [ -s "$AZSUPPORT_REPO_KEY" ]; then
-        say "no other public key of azsupport: $AZSUPPORT_REPO_KEY as it was"
+    if [ -s "$AZBSD_REPO_KEY" ]; then
+        say "no other public key of azbsd: $AZBSD_REPO_KEY as it was"
         return 0
     fi
-    say "no public key of azsupport: the repository without the check of the signature (signature_type \"none\")"
+    say "no public key of azbsd: the repository without the check of the signature (signature_type \"none\")"
     return 1
 }
 if [ -n "$repo" ]; then
-    [ "$(id -u)" = 0 ] || die "--repo writes $AZSUPPORT_REPO_CONF: as root"
+    [ "$(id -u)" = 0 ] || die "--repo writes $AZBSD_REPO_CONF: as root"
     cpu_level_find
     say "$cpu_level_why"
     repo_url_find
-    [ -z "$repo_url_why" ] || say "$repo_url_why"
+    [ -z "$repo_url_why" ] || { say "$repo_url_why"; exit 1; }
     repo_key
-    mkdir -p "$(dirname "$AZSUPPORT_REPO_CONF")" || exit 2
-    repo_conf > "$AZSUPPORT_REPO_CONF" || exit 2
-    say "wrote $AZSUPPORT_REPO_CONF:"; cat "$AZSUPPORT_REPO_CONF"
-    if [ -s "$AZSUPPORT_REPO_KEY" ]; then say "pkg checks the signature of the catalog of azsupport with $AZSUPPORT_REPO_KEY, SHA-256 $(key_sha256 "$AZSUPPORT_REPO_KEY") (the README of https://github.com/azsupport/ports names it)"
-    else say "the repository azsupport is without the check of the signature: no $AZSUPPORT_REPO_KEY"; fi
-    pkg update -r azsupport || exit 1
+    mkdir -p "$(dirname "$AZBSD_REPO_CONF")" || exit 2
+    repo_conf > "$AZBSD_REPO_CONF" || exit 2
+    say "wrote $AZBSD_REPO_CONF:"; cat "$AZBSD_REPO_CONF"
+    say "pkg reads $repo_url_rel there on this FreeBSD $(os_version) (\${VERSION_MAJOR}.\${VERSION_MINOR}), after an upgrade of FreeBSD the release of the new version"
+    if [ -s "$AZBSD_REPO_KEY" ]; then say "pkg checks the signature of the catalog of azbsd with $AZBSD_REPO_KEY, SHA-256 $(key_sha256 "$AZBSD_REPO_KEY") (the README of https://github.com/azsupport/ports names it)"
+    else say "the repository azbsd is without the check of the signature: no $AZBSD_REPO_KEY"; fi
+    repo_rwhich
+    if repo_before_on; then
+        repo_before_off || exit 1
+        say "the packages of azsupport move to azbsd with pkg upgrade -r azbsd, then pkg delete azsupport (the README of azsupport/ports, \"A server of the repository azsupport\")"
+    fi
+    pkg update -r azbsd || exit 1
     exit 0
 fi
 
@@ -1611,7 +1690,7 @@ fi
 rc_script() {
     sed -e "s|@S@|$short|g" -e "s|@AZ@|$php_prefix|g" <<'RCEOF'
 #!/bin/sh
-# php-fpm of PHP @S@ (the package php@S@ of azsupport-ports.sh of
+# php-fpm of PHP @S@ (the package php@S@ of azbsd-ports.sh of
 # https://github.com/azsupport/php-src): the rc.d script php_fpm of the FreeBSD
 # port lang/php84 with names of its own, so that the php-fpm of several versions
 # of PHP run at once (php_fpm@S@_enable="YES" in /etc/rc.conf).
@@ -1723,7 +1802,7 @@ RCEOF
 mod_sample() {
     case "$branch" in 5.*) mn=php5_module ;; 7.*) mn=php7_module ;; *) mn=php_module ;; esac
     cat <<EOF
-# PHP $branch as an Apache module (php$short of azsupport-ports.sh): copy this file to
+# PHP $branch as an Apache module (php$short of azbsd-ports.sh): copy this file to
 # 280_mod_php$short.conf in modules.d of the Apache instance that is to load it
 # (one PHP module per instance), then restart that instance.
 LoadModule $mn libexec/apache24/libphp$short.so
@@ -1744,13 +1823,13 @@ EOF
 fetch_source() {
     mkdir -p "$work" || return 1
     f="php-$branch-fbsd-latest.tar.xz"
-    u="$AZSUPPORT_URL/releases/download/freebsd-$branch-latest/$f"
-    echo "azsupport-ports: fetching $u" >&2
+    u="$AZBSD_URL/releases/download/freebsd-$branch-latest/$f"
+    echo "azbsd-ports: fetching $u" >&2
     rm -f "$work/$f" "$work/$f.sha256"
     fetch -q -o "$work/$f" "$u" && fetch -q -o "$work/$f.sha256" "$u.sha256" || return 1
     want="$(awk '{ print $1; exit }' "$work/$f.sha256")"
     got="$(sha256 -q "$work/$f")"
-    [ -n "$want" ] && [ "$got" = "$want" ] || { echo "azsupport-ports: $f: SHA-256 $got, not $want of $f.sha256" >&2; return 1; }
+    [ -n "$want" ] && [ "$got" = "$want" ] || { echo "azbsd-ports: $f: SHA-256 $got, not $want of $f.sha256" >&2; return 1; }
     top="$(tar -tf "$work/$f" | head -n 1 | sed 's#/.*##')"
     [ -n "$top" ] || return 1
     rm -rf "${work:?}/$top"
@@ -1768,7 +1847,7 @@ package_php() {
     src="$1"; st="$2"; pt="$2$php_prefix"; etc="$2$php_prefix/etc/php$short"
     ver="$(sed -n 's/^#define PHP_VERSION "\([^"]*\)".*/\1/p' "$src/main/php_version.h")"
     [ -n "$ver" ] || { say "no PHP version in $src/main/php_version.h"; return 1; }
-    pn="php$short-static" origin="azsupport/php$short-static" mode=static
+    pn="php$short-static" origin="azbsd/php$short-static" mode=static
     mkdir -p "$etc" || return 1
     cp "$src/php.ini-production" "$src/php.ini-development" "$etc/" && cp "$src/php.ini-production" "$etc/php.ini" || return 1
     configs="$php_prefix/etc/php$short/php.ini"
@@ -1801,37 +1880,37 @@ package_php() {
     for c in $configs; do grep -qx -- "$c" "$pl.files" || { say "no $c in the stage"; return 1; }; done
     # the files, the config files with @config
     awk -v c=" $configs " 'index(c, " " $0 " ") { print "@config " $0; next } { print }' "$pl.files" > "$pl" || return 1
-    # the packages of /usr/local/azsupport it is built with (those of the static tree its
+    # the packages of /usr/local/azbsd it is built with (those of the static tree its
     # configure script names), and the options
     deps=""
-    for d in azsupport ImageMagick7; do
+    for d in azbsd ImageMagick7; do
         pkg info -e "$d" || continue
         case "$d" in
-            azsupport) grep -q -- "^PKG_CONFIG='$AZS/bin/pkg-config'" "$out_abs" || continue ;;
+            azbsd) grep -q -- "^PKG_CONFIG='$AZS/bin/pkg-config'" "$out_abs" || continue ;;
             ImageMagick7) grep -q -- "^'--with-imagick=$AZS'" "$out_abs" || continue ;;
         esac
         deps="$deps $d=$(pkg query %o "$d")=$(pkg query %v "$d")"
     done
     opts="$(sed -n "s/^'\(--[^']*\)' \\\\\$/\1/p" "$out_abs" | tr '\n' ' ' | sed 's/ *$//')"
-    stamp="${AZSUPPORT_STAMP:-$(date -u +%y%m%d%H)}"
+    stamp="${AZBSD_STAMP:-$(date -u +%y%m%d%H)}"
     cflags="$(sed -n "s/^CFLAGS='\([^']*\)'.*/\1/p" "$out_abs")"
     files="bin/php$short, sbin/php-fpm$short with the rc.d script php_fpm$short, etc/php$short, the Apache module libphp$short.so"
     comment="PHP $branch of azsupport/php-src (php$short, php-fpm$short, libphp$short.so), static"
-    desc="PHP $branch of https://github.com/azsupport/php-src, built by azsupport-ports.sh: $files, in the place of the package of the port. Static: its extensions are built into it, linked with the static libraries of $AZS; it takes the place of php$short of pkg mode (the core with the packages php$short-*), pkg installs one of the two. configure: $opts"
+    desc="PHP $branch of https://github.com/azsupport/php-src, built by azbsd-ports.sh: $files, in the place of the package of the port. Static: its extensions are built into it, linked with the static libraries of $AZS; it takes the place of php$short of pkg mode (the core with the packages php$short-*), pkg installs one of the two. configure: $opts"
     # +MANIFEST (JSON, written by the shell: no python on a server needed)
     {
         printf '{\n "name": %s,\n "origin": %s,\n "version": %s,\n' "$(js "$pn")" "$(js "$origin")" "$(js "${ver}_$stamp")"
         printf ' "comment": %s,\n' "$(js "$comment")"
         printf ' "desc": %s,\n' "$(js "$desc")"
         printf ' "maintainer": "github@azsupport.com",\n "www": "https://github.com/azsupport/php-src",\n "prefix": %s,\n' "$(js "$php_prefix")"
-        printf ' "licenselogic": "single",\n "licenses": ["PHP301"],\n "categories": ["lang", "azsupport"],\n "deps": {'
+        printf ' "licenselogic": "single",\n "licenses": ["PHP301"],\n "categories": ["lang", "azbsd"],\n "deps": {'
         sep=""
         for d in $deps; do
             dn="${d%%=*}"; dr="${d#*=}"
             printf '%s\n  %s: {"origin": %s, "version": %s}' "$sep" "$(js "$dn")" "$(js "${dr%%=*}")" "$(js "${dr#*=}")"
             sep=","
         done
-        printf '\n },\n "annotations": {"configure": %s, "cflags": %s, "mode": %s, "built_by": %s}\n}\n' "$(js "$opts")" "$(js "$cflags")" "$(js "$mode")" "$(js "azsupport-ports.sh $AZSUPPORT_PORTS_VERSION")"
+        printf '\n },\n "annotations": {"configure": %s, "cflags": %s, "mode": %s, "built_by": %s}\n}\n' "$(js "$opts")" "$(js "$cflags")" "$(js "$mode")" "$(js "azbsd-ports.sh $AZBSD_PORTS_VERSION")"
     } > "$m/+MANIFEST" || return 1
     rm -f "$work/$pn"-[0-9]*.pkg
     pkg create -m "$m" -p "$pl" -r "$st" -o "$work" > "$work/create-$pn.log" 2>&1 ||
@@ -1844,7 +1923,7 @@ package_php() {
 # --package <branch> <source tree> <stage> <configure script>: the package
 # phpXY-static of a build that make install put into the stage, everything built
 # into one PHP (tools/build-test.sh); the script has the options and the
-# environment of the build, as the one this menu writes. Into AZSUPPORT_PORTS_WORK; the
+# environment of the build, as the one this menu writes. Into AZBSD_PORTS_WORK; the
 # package file goes to stdout.
 if [ -n "$pkg_branch" ]; then
     branch="$pkg_branch"; short="$(echo "$pkg_branch" | tr -d .)"; out_abs="$pkg_cfg"; batch=1
@@ -1877,34 +1956,37 @@ fi
 # shellcheck disable=SC2069
 dlg() { "$DIALOG" --backtitle "$backtitle" "$@" 2>&1 >/dev/tty; }
 
-# --- the menu of the packages of azsupport (outside a PHP source tree, no branch named) ----
-# Every package of the repository azsupport: the ready one (its version; Options: what it
+# --- the menu of the packages of azbsd (outside a PHP source tree, no branch named) ----
+# Every package of the repository azbsd: the ready one (its version; Options: what it
 # is built with, for PHP the configure options of its annotation "configure"); for
 # each version of PHP the core phpXY of pkg mode, its Apache module apache24-phpXY (the
 # package of www/mod_phpXY) and the packages of its extensions (phpXY-<module>) the
 # repository has, and phpXY-static, ready or built here with the menu of the branch
 # and its own options (one of the two: phpXY with apache24-phpXY, or phpXY-static);
 # then pkg install of the ready ones
-# (yt-dlp without -r azsupport: its Python packages are those of the repository of
-# FreeBSD, and pkg takes yt-dlp of azsupport by its priority), and the menu of each build
+# (yt-dlp without -r azbsd: its Python packages are those of the repository of
+# FreeBSD, and pkg takes yt-dlp of azbsd by its priority), and the menu of each build
 # (its BUILD makes the package phpXY-static and offers to install it).
-azsupport_packages_menu() {
-    backtitle="azsupport-ports $AZSUPPORT_PORTS_SHORT  $AZSUPPORT_PORTS_SITES"
+azbsd_packages_menu() {
+    backtitle="azbsd-ports $AZBSD_PORTS_SHORT  $AZBSD_PORTS_SITES"
     [ "$(id -u)" = 0 ] || die "the packages are installed with pkg: run it as root"
-    if [ ! -f "$AZSUPPORT_REPO_CONF" ]; then
+    repo_migrate || [ -f "$AZBSD_REPO_CONF" ] ||
+        die "the repository azsupport of before 13.12.2026 stays as it is (above), and this script needs the repository azbsd"
+    if [ ! -f "$AZBSD_REPO_CONF" ]; then
         cpu_level_find
         repo_url_find
-        dlg --title "The repository azsupport" --yesno "There is no repository azsupport ($AZSUPPORT_REPO_CONF). Write it, for this CPU (x86-64-$(cpu_level))?${repo_url_why:+ ($repo_url_why)}
+        [ -z "$repo_url_why" ] || die "$repo_url_why"
+        dlg --title "The repository azbsd" --yesno "There is no repository azbsd ($AZBSD_REPO_CONF). Write it, for this CPU (x86-64-$(cpu_level)) and this FreeBSD $(os_version), the release $repo_url_rel (pkg fills in \${VERSION_MAJOR}.\${VERSION_MINOR}: after an upgrade of FreeBSD, the release of the new version)?
 
-$(repo_conf)" 0 0 || die "no repository azsupport: sh azsupport-ports.sh --repo writes it"
+$(repo_conf)" 0 0 || die "no repository azbsd: sh azbsd-ports.sh --repo writes it"
         repo_key
-        mkdir -p "$(dirname "$AZSUPPORT_REPO_CONF")" && repo_conf > "$AZSUPPORT_REPO_CONF" || die "cannot write $AZSUPPORT_REPO_CONF"
+        mkdir -p "$(dirname "$AZBSD_REPO_CONF")" && repo_conf > "$AZBSD_REPO_CONF" || die "cannot write $AZBSD_REPO_CONF"
+        repo_rwhich
     fi
-    repo_migrate || true
-    pkg update -r azsupport > /dev/null 2>&1 || say "pkg update -r azsupport failed: the list of the repository may be old"
+    pkg update -r azbsd > /dev/null 2>&1 || say "pkg update -r azbsd failed: the list of the repository may be old"
     mt="$(mktemp -d)" || exit 2
-    pkg rquery -r azsupport '%n	%v	%c' > "$mt/ready" 2>/dev/null
-    names="azsupport curl ffmpeg ImageMagick6 ImageMagick7 GraphicsMagick mc yt-dlp"
+    pkg rquery -r azbsd '%n	%v	%c' > "$mt/ready" 2>/dev/null
+    names="azbsd curl ffmpeg ImageMagick6 ImageMagick7 GraphicsMagick mc yt-dlp"
     for b in $BRANCHES; do
         s_="$(echo "$b" | tr -d .)"
         # pkg mode: the core phpXY, its Apache module, the packages of its extensions
@@ -1934,7 +2016,7 @@ $(repo_conf)" 0 0 || die "no repository azsupport: sh azsupport-ports.sh --repo 
             esac
         done
         [ -n "$focus" ] || focus="$1"
-        res="$(dlg --title "The packages of azsupport" --item-help --separate-output --default-item "$focus" \
+        res="$(dlg --title "The packages of azbsd" --item-help --separate-output --default-item "$focus" \
             --help-button --help-label Options --help-status --help-tags --checklist \
             "Space chooses: the ready package, or for phpXY-static a build here (one of the two); per version phpXY of pkg mode (with apache24-phpXY and its packages phpXY-<module>) or phpXY-static. Options: what the ready one under the cursor is built with." \
             0 0 0 "$@")"
@@ -1952,20 +2034,20 @@ $(repo_conf)" 0 0 || die "no repository azsupport: sh azsupport-ports.sh --repo 
                         # the menu of the modules of that version: the choices are
                         # saved, and OK builds the package with them
                         b_="$(echo "${ftag%.build}" | sed 's/^php//; s/-static$//; s/^\(.\)/\1./')"
-                        if AZSUPPORT_PORTS_CHOOSE=1 sh "$0" "$b_"; then
+                        if AZBSD_PORTS_CHOOSE=1 sh "$0" "$b_"; then
                             case "$chosen" in *" $ftag "*) ;; *) chosen="$chosen$ftag " ;; esac
                         fi ;;
                     "") ;;
                     *)
                         {
-                            pkg rquery -r azsupport '%n-%v: %c' "$ftag"
+                            pkg rquery -r azbsd '%n-%v: %c' "$ftag"
                             echo
-                            pkg rquery -r azsupport '%e' "$ftag" | fold -s -w 76
-                            o="$(pkg rquery -r azsupport '%At	%Av' "$ftag" | awk -F '	' '$1 == "configure" { print $2 }')"
+                            pkg rquery -r azbsd '%e' "$ftag" | fold -s -w 76
+                            o="$(pkg rquery -r azbsd '%At	%Av' "$ftag" | awk -F '	' '$1 == "configure" { print $2 }')"
                             if [ -n "$o" ]; then echo; echo "configure:"; printf '%s\n' $o | sed 's/^/    /'; fi
-                            c="$(pkg rquery -r azsupport '%At	%Av' "$ftag" | awk -F '	' '$1 == "cflags" || $1 == "cputype" || $1 == "mode" { print $1 ": " $2 }')"
+                            c="$(pkg rquery -r azbsd '%At	%Av' "$ftag" | awk -F '	' '$1 == "cflags" || $1 == "cputype" || $1 == "mode" { print $1 ": " $2 }')"
                             [ -n "$c" ] && { echo; echo "$c"; }
-                            d="$(pkg rquery -r azsupport '%dn-%dv' "$ftag" | tr '\n' ' ')"
+                            d="$(pkg rquery -r azbsd '%dn-%dv' "$ftag" | tr '\n' ' ')"
                             [ -n "$d" ] && { echo; echo "depends on: $d"; }
                         } > "$mt/opts" 2>&1
                         dlg --title "$ftag" --textbox "$mt/opts" 0 0 ;;
@@ -2050,9 +2132,9 @@ $(repo_conf)" 0 0 || die "no repository azsupport: sh azsupport-ports.sh --repo 
             case "$n" in yt-dlp) y_=1 ;; *) r_="$r_ $n" ;; esac
         done
         if [ -n "$r_" ]; then
-            say "pkg install -r azsupport$r_"
+            say "pkg install -r azbsd$r_"
             # shellcheck disable=SC2086
-            pkg install -r azsupport $r_ || die "pkg install -r azsupport$r_ failed"
+            pkg install -r azbsd $r_ || die "pkg install -r azbsd$r_ failed"
         fi
         if [ -n "$y_" ]; then
             say "pkg install yt-dlp"
@@ -2085,18 +2167,23 @@ $(repo_conf)" 0 0 || die "no repository azsupport: sh azsupport-ports.sh --repo 
 }
 
 if [ -z "$branch" ]; then
-    [ -z "$batch" ] && [ -z "$list" ] || die "not in a PHP source tree: name the branch (sh azsupport-ports.sh 8.4)"
-    azsupport_packages_menu
+    [ -z "$batch" ] && [ -z "$list" ] || die "not in a PHP source tree: name the branch (sh azbsd-ports.sh 8.4)"
+    azbsd_packages_menu
 fi
 case " $BRANCHES " in
     *" $branch "*) ;;
     *) die "PHP $branch is no branch of this fork ($BRANCHES)" ;;
 esac
 short="$(echo "$branch" | tr -d .)"
-backtitle="azsupport-ports $AZSUPPORT_PORTS_SHORT  $AZSUPPORT_PORTS_SITES"
-# choices of php-menu.sh, the name of this script before
+backtitle="azbsd-ports $AZBSD_PORTS_SHORT  $AZBSD_PORTS_SITES"
+# the choices saved by this script under its names before: azsupport-ports.sh (until
+# 13.12.2026, /var/db/azsupport-ports) and php-menu.sh (/var/db/php-menu)
 olddb=""
-[ -f "$db/php$short.options" ] || [ ! -f "/var/db/php-menu/php$short.options" ] || olddb=/var/db/php-menu
+if [ ! -f "$db/php$short.options" ]; then
+    for _od in /var/db/azsupport-ports /var/db/php-menu; do
+        [ -f "$_od/php$short.options" ] && { olddb="$_od"; break; }
+    done
+fi
 
 tmp="$(mktemp -d)" || exit 2
 trap 'rm -rf "$tmp"' EXIT
@@ -2649,23 +2736,25 @@ compose() {
     chosen_options >> "$tmp/opts"
     val_options rest >> "$tmp/opts"
     awk '!seen[$0]++' "$tmp/opts" > "$tmp/opts.u"
-    # with the static libraries of azsupport installed (the static tree $AZS): the
+    # with the static libraries of azbsd installed (the static tree $AZS): the
     # options and the environment of a build against them (tools/config-check.sh
     # --deps-rewrite, PHPDEPS the static tree)
     deps_note=""
-    if [ -f "$AZ/share/doc/azsupport/VERSIONS" ] && [ -x "$AZS/bin/pkg-config" ]; then
+    if [ -f "$AZ/share/doc/azbsd/VERSIONS" ] && [ -x "$AZS/bin/pkg-config" ]; then
         if cc_script="$(config_check)"; then
             deps_note="$(PHPDEPS="$AZS" DEPS_PHP_MAJOR="${branch%%.*}" sh "$cc_script" --deps-rewrite "$tmp/opts.u" "$tmp/env" 2>&1)" ||
                 deps_note="the rewrite for $AZS failed: $deps_note"
         else
             deps_note="no tools/config-check.sh for the static libraries of $AZS: the build takes those of /usr/local/lib"
         fi
-    elif [ -f "$AZ/share/doc/azsupport/VERSIONS" ]; then
-        deps_note="azsupport without its static tree ($AZS/bin/pkg-config): the build takes the libraries of /usr/local/lib"
+    elif [ -f "$AZ/share/doc/azbsd/VERSIONS" ]; then
+        deps_note="azbsd without its static tree ($AZS/bin/pkg-config): the build takes the libraries of /usr/local/lib"
+    elif [ -x /usr/local/azsupport/static/bin/pkg-config ]; then
+        deps_note="the static tree of the package azsupport of before 13.12.2026 (/usr/local/azsupport/static) is not taken: that of the package azbsd is ($AZS; pkg install -r azbsd azbsd); the build takes the libraries of /usr/local/lib"
     fi
     {
         echo "#!/bin/sh"
-        echo "# Written by azsupport-ports.sh $AZSUPPORT_PORTS_VERSION on $(date '+%d.%m.%Y %H:%M'): PHP $branch, the choices of the menu"
+        echo "# Written by azbsd-ports.sh $AZBSD_PORTS_VERSION on $(date '+%d.%m.%Y %H:%M'): PHP $branch, the choices of the menu"
         echo "# ($db/php$short.options) on $base."
         [ -n "$moved" ] && echo "# The build was in $moved; it goes to $(val_get PREFIX) now."
         [ -n "$deps_note" ] && printf '%s\n' "$deps_note" | fold -s -w 78 | sed 's/^/# /'
@@ -2695,14 +2784,14 @@ pecl_lines() {
     esac
 }
 # pecl_place <dir>: tools/pecl.sh into <dir> (next to the script): that next to this
-# script, else that of the release azsupport-ports (this copy with its version), else
+# script, else that of the release azbsd-ports (this copy with its version), else
 # that of master of the fork
 pecl_place() {
     _d="$(cd "$(dirname "$0")" 2>/dev/null && pwd)"
     [ "$_d/pecl.sh" -ef "$1/pecl.sh" ] 2>/dev/null && return 0
     if [ -f "$_d/pecl.sh" ]; then cp "$_d/pecl.sh" "$1/pecl.sh" && return 0; fi
     _u="https://raw.githubusercontent.com/azsupport/php-src/master/tools/pecl.sh"
-    case "$AZSUPPORT_PORTS_COMMIT" in ""|*+changed) ;; *) [ -n "$AZSUPPORT_PORTS_REV" ] && _u="$AZSUPPORT_URL/releases/download/azsupport-ports/pecl.sh" ;; esac
+    case "$AZBSD_PORTS_COMMIT" in ""|*+changed) ;; *) [ -n "$AZBSD_PORTS_REV" ] && _u="$AZBSD_URL/releases/download/azbsd-ports/pecl.sh" ;; esac
     if fetch -q -o "$1/pecl.sh.new" "$_u" 2>/dev/null; then mv "$1/pecl.sh.new" "$1/pecl.sh"; return 0; fi
     rm -f "$1/pecl.sh.new"
     [ -f "$1/pecl.sh" ] && { say "cannot fetch $_u: the pecl.sh there before is used" >&2; return 0; }
@@ -2710,14 +2799,14 @@ pecl_place() {
     return 1
 }
 # config_check: tools/config-check.sh next to this script, else that of the fork
-# (fetched into $work at each run: with the copy of the release azsupport-ports the one of
+# (fetched into $work at each run: with the copy of the release azbsd-ports the one of
 # that release, else that of master), for the rewrite of the options for the
-# static tree /usr/local/azsupport/static
+# static tree /usr/local/azbsd/static
 config_check() {
     _d="$(cd "$(dirname "$0")" 2>/dev/null && pwd)"
     if [ -f "$_d/config-check.sh" ]; then echo "$_d/config-check.sh"; return 0; fi
     _u="https://raw.githubusercontent.com/azsupport/php-src/master/tools/config-check.sh"
-    case "$AZSUPPORT_PORTS_COMMIT" in ""|*+changed) ;; *) [ -n "$AZSUPPORT_PORTS_REV" ] && _u="$AZSUPPORT_URL/releases/download/azsupport-ports/config-check.sh" ;; esac
+    case "$AZBSD_PORTS_COMMIT" in ""|*+changed) ;; *) [ -n "$AZBSD_PORTS_REV" ] && _u="$AZBSD_URL/releases/download/azbsd-ports/config-check.sh" ;; esac
     mkdir -p "$work" || return 1
     if fetch -q -o "$work/config-check.sh.new" "$_u" 2>/dev/null; then
         mv "$work/config-check.sh.new" "$work/config-check.sh"
@@ -2736,15 +2825,15 @@ write_config() {
 }
 
 save_choices() {
-    mkdir -p "$db" 2>/dev/null || { echo "azsupport-ports: cannot create $db, choices not saved" >&2; return 0; }
+    mkdir -p "$db" 2>/dev/null || { echo "azbsd-ports: cannot create $db, choices not saved" >&2; return 0; }
     {
-        echo "# Options of PHP $branch for azsupport-ports.sh, written $(date '+%d.%m.%Y %H:%M')"
+        echo "# Options of PHP $branch for azbsd-ports.sh, written $(date '+%d.%m.%Y %H:%M')"
         echo "_OPTIONS_READ=php$short"
         while IFS="$TAB" read -r _ _ _ id _; do
             if is_on "$id"; then echo "OPTIONS_FILE_SET+=$id"; else echo "OPTIONS_FILE_UNSET+=$id"; fi
         done < "$tmp/items"
         while IFS="$TAB" read -r vid _; do echo "VALUE_$vid=$(val_get "$vid")"; done < "$tmp/vals_def"
-    } > "$db/php$short.options" 2>/dev/null || echo "azsupport-ports: cannot write $db/php$short.options" >&2
+    } > "$db/php$short.options" 2>/dev/null || echo "azbsd-ports: cannot write $db/php$short.options" >&2
 }
 
 # packages the chosen items name in their help ("package foo")
@@ -2752,13 +2841,13 @@ packages() { engine packages | sort | tr '\n' ' ' | sed 's/ *$//'; }
 
 report() {
     n="$(awk 'END { print NR }' "$tmp/opts.u")"
-    echo "azsupport-ports.sh $AZSUPPORT_PORTS_VERSION, $AZSUPPORT_PORTS_SITES"
-    echo "azsupport-ports: wrote $out (PHP $branch, $n options), choices in $db/php$short.options"
+    echo "azbsd-ports.sh $AZBSD_PORTS_VERSION, $AZBSD_PORTS_SITES"
+    echo "azbsd-ports: wrote $out (PHP $branch, $n options), choices in $db/php$short.options"
     [ -n "$moved" ] && echo "the build was in $moved; it goes to $(val_get PREFIX) now (programs with the version at the end: bin/php$short, sbin/php-fpm$short)"
     p="$(packages)"
     [ -n "$p" ] && echo "packages the choices name: $p"
     [ -n "$deps_note" ] && echo "$deps_note"
-    [ -n "$build" ] || echo "next, in the PHP $branch source tree: sh $out && make && make install; or the package: sh azsupport-ports.sh --batch --build"
+    [ -n "$build" ] || echo "next, in the PHP $branch source tree: sh $out && make && make install; or the package: sh azbsd-ports.sh --batch --build"
 }
 
 # an item on; in a radio screen it replaces the one that was on; the item its
@@ -2779,35 +2868,35 @@ item_on() {
 # confirm <question>: yes or no (a dialog; in --batch: yes)
 confirm() {
     [ -n "$batch" ] && return 0
-    dlg --title "azsupport-ports" --yesno "$1" 0 0
+    dlg --title "azbsd-ports" --yesno "$1" 0 0
 }
 
-# build_here: the libraries from the repository azsupport, the source (this tree, or the
+# build_here: the libraries from the repository azbsd, the source (this tree, or the
 # release of the branch), configure with the script just written, make, make
 # install into a stage, the package phpXY-static; then installed when asked
 # (--install, or the dialog)
 build_here() {
     [ "$(id -u)" = 0 ] || die "building the package needs root (pkg, a stage for make install)"
-    need="azsupport"
+    need="azbsd"
     is_on IMAGICK && need="$need ImageMagick7"
     missing=""
-    # azsupport (with the curl of PHP; its static tree $AZS) and ImageMagick7 of the
-    # repository azsupport (its static libraries and static/bin/MagickWand-config are in
+    # azbsd (with the curl of PHP; its static tree $AZS) and ImageMagick7 of the
+    # repository azbsd (its static libraries and static/bin/MagickWand-config are in
     # $AZS); the package curl is not needed.
     for d in $need; do
-        if [ "$d" = azsupport ]; then
-            pkg info -e azsupport || missing="$missing azsupport"
-        elif [ ! -f "$AZ/share/doc/azsupport/VERSIONS" ]; then missing="$missing $d"
+        if [ "$d" = azbsd ]; then
+            pkg info -e azbsd || missing="$missing azbsd"
+        elif [ ! -f "$AZ/share/doc/azbsd/VERSIONS" ]; then missing="$missing $d"
         else
             [ -e "$AZS/bin/MagickWand-config" ] || missing="$missing $d"
         fi
     done
     if [ -n "$missing" ]; then
-        [ -f "$AZSUPPORT_REPO_CONF" ] || die "PHP needs$missing and there is no repository azsupport: sh azsupport-ports.sh --repo writes $AZSUPPORT_REPO_CONF"
         repo_migrate || true
-        confirm "PHP $branch is built against the static libraries of $AZS: install$missing from the repository azsupport?" ||
+        [ -f "$AZBSD_REPO_CONF" ] || die "PHP needs$missing and there is no repository azbsd: sh azbsd-ports.sh --repo writes $AZBSD_REPO_CONF"
+        confirm "PHP $branch is built against the static libraries of $AZS: install$missing from the repository azbsd?" ||
             die "not built"
-        pkg install -y -r azsupport $missing || die "pkg install$missing failed"
+        pkg install -y -r azbsd $missing || die "pkg install$missing failed"
     fi
     # the script again: with the static libraries of $AZS now
     write_config
@@ -2885,7 +2974,7 @@ start_menu() {
 engine help > "$tmp/help"
 fix_radios
 if [ -n "$template" ]; then
-    tpl_known "$template" || die "PHP $branch has no template $template (sh azsupport-ports.sh $branch --list)"
+    tpl_known "$template" || die "PHP $branch has no template $template (sh azbsd-ports.sh $branch --list)"
     apply_template "$template"
 fi
 if [ -n "$list" ]; then
@@ -2907,7 +2996,7 @@ if [ -n "$batch" ]; then
     while IFS= read -r c; do
         [ -n "$c" ] || continue
         vid="${c%%=*}"
-        val_known "$vid" || die "PHP $branch has no value $vid (sh azsupport-ports.sh $branch --list)"
+        val_known "$vid" || die "PHP $branch has no value $vid (sh azbsd-ports.sh $branch --list)"
         v="$(val_clean "$vid" "${c#*=}")" || die "$vid: not a path for configure: ${c#*=}"
         val_set "$vid" "$v"
     done <<EOF
@@ -2916,7 +3005,7 @@ EOF
     for c in $changes; do
         id="${c#?}"
         scr="$(awk -F '\t' -v id="$id" '$4 == id { print $3; exit }' "$tmp/items")"
-        [ -n "$scr" ] || die "PHP $branch has no item $id (sh azsupport-ports.sh $branch --list)"
+        [ -n "$scr" ] || die "PHP $branch has no item $id (sh azbsd-ports.sh $branch --list)"
         case "$c" in
             +*) item_on "$id" ;;
             -*) set_off "$id" ;;
@@ -2924,9 +3013,9 @@ EOF
     done
     fix_radios
     closure
-    [ -n "$msgs" ] && printf '%s\n' "$msgs" | sed 's/^/azsupport-ports: /' >&2
+    [ -n "$msgs" ] && printf '%s\n' "$msgs" | sed 's/^/azbsd-ports: /' >&2
     conflicts
-    if [ -n "$bad" ]; then printf '%s\n' "$bad" | sed 's/^/azsupport-ports: /' >&2; exit 1; fi
+    if [ -n "$bad" ]; then printf '%s\n' "$bad" | sed 's/^/azbsd-ports: /' >&2; exit 1; fi
     write_config
     save_choices
     report
@@ -2964,11 +3053,11 @@ An absolute path of letters, digits and . _ / + - (no spaces)." 0 0
 }
 
 if [ -z "$template" ]; then
-    start_menu "$start" || { echo "azsupport-ports: cancelled, nothing written" >&2; exit 1; }
+    start_menu "$start" || { echo "azbsd-ports: cancelled, nothing written" >&2; exit 1; }
 fi
-show_screen core && show_screen ext && sub_screens rest || { echo "azsupport-ports: cancelled, nothing written" >&2; exit 1; }
+show_screen core && show_screen ext && sub_screens rest || { echo "azbsd-ports: cancelled, nothing written" >&2; exit 1; }
 while :; do
-    if [ -n "${AZSUPPORT_PORTS_CHOOSE:-}" ]; then
+    if [ -n "${AZBSD_PORTS_CHOOSE:-}" ]; then
         set -- SAVE "Save the choices: OK in the list of packages builds php$short with them"
     else
         set -- WRITE "Write ${out##*/} and save the choices" \
@@ -2984,12 +3073,12 @@ while :; do
         set -- "$@" "$vid" "$desc: ${v:-none}"
     done < "$tmp/vals_def"
     [ -s "$tmp/tpls" ] && set -- "$@" TEMPLATES "Start again from a template or the defaults"
-    if [ -n "${AZSUPPORT_PORTS_CHOOSE:-}" ]; then
+    if [ -n "${AZBSD_PORTS_CHOOSE:-}" ]; then
         set -- "$@" SHOW "Show the configure script of the choices" QUIT "Back to the list of packages without saving"
     else
         set -- "$@" SHOW "Show the script it writes" QUIT "Quit without writing"
     fi
-    dflt=WRITE; [ -n "${AZSUPPORT_PORTS_CHOOSE:-}" ] && dflt=SAVE
+    dflt=WRITE; [ -n "${AZBSD_PORTS_CHOOSE:-}" ] && dflt=SAVE
     choice="$(dlg --title "PHP $branch" --default-item "$dflt" --menu \
         "Write the configure script, go back to a screen, or change a path (choices: $db/php$short.options)" 0 0 0 "$@")" || choice=QUIT
     case "$choice" in
@@ -3027,7 +3116,7 @@ while :; do
         OPTIONS) sub_screens ;;
         TEMPLATES) start_menu "the choices made so far" ;;
         SHOW) compose; dlg --title "$out" --textbox "$tmp/script" 0 0 ;;
-        QUIT) command -v clear >/dev/null 2>&1 && clear; echo "azsupport-ports: nothing written" >&2; exit 1 ;;
+        QUIT) command -v clear >/dev/null 2>&1 && clear; echo "azbsd-ports: nothing written" >&2; exit 1 ;;
         *) val_known "$choice" && edit_value "$choice" ;;
     esac
 done
