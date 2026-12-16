@@ -50,7 +50,7 @@ The libraries of /usr/local/azbsd built from ports (static in /usr/local/azbsd/s
 shared in /usr/local/azbsd/lib), and the packages built against them (FFmpeg,
 ImageMagick): the ports of azsupport/ports build them (since 08.11.2026), each from
 a conf file of its own there (PORTS_CONF: azbsd/azbsd/files/deps.conf,
-multimedia/ffmpeg/files/ffmpeg.conf, graphics/ImageMagick7/files/imagemagick.conf),
+multimedia/ffmpeg/files/ffmpeg.conf, graphics/imagemagick7/files/imagemagick.conf),
 which this check reads from a checkout of azsupport/ports (--ports, default
 ports/ of this checkout: the workflow checks it out there):
 their upstream releases ("upstream" lines: tags or a directory listing) newer than
@@ -436,10 +436,13 @@ def tag_version(tag, name=None):
 PORTS_CONF = {
     "deps.conf": "azbsd/azbsd/files/deps.conf",
     "ffmpeg.conf": "multimedia/ffmpeg/files/ffmpeg.conf",
-    "imagemagick.conf": "graphics/ImageMagick7/files/imagemagick.conf",
+    "imagemagick.conf": "graphics/imagemagick7/files/imagemagick.conf",
 }
 # deps.conf of a checkout of the ports of before 13.12.2026 (the port azsupport/azsupport)
 PORTS_CONF_BEFORE = "azsupport/azsupport/files/deps.conf"
+# imagemagick.conf of a checkout of the ports of before 17.12.2026, when the ports of azsupport/ports took
+# names in lower case (graphics/ImageMagick7 before)
+PORTS_IM_CONF_BEFORE = "graphics/ImageMagick7/files/imagemagick.conf"
 # the checkout of azsupport/ports (main() sets it from --ports)
 PORTS_DIR = os.path.join(ROOT, "ports")
 # where the reviewed revision of the ports of a bundle is kept
@@ -451,7 +454,7 @@ PORTS_STEPS = ("run %s on main with `publish` (https://github.com/azsupport/port
 BUNDLES = [(c, n, w, PORTS_BUILD, PORTS_STEPS % PORTS_BUILD) for c, n, w in (
     ("deps.conf", "phpdeps", "the packages azbsd (/usr/local/azbsd) and curl"),
     ("ffmpeg.conf", "ffmpeg", "the package ffmpeg"),
-    ("imagemagick.conf", "imagemagick", "the packages ImageMagick6 and ImageMagick7"),
+    ("imagemagick.conf", "imagemagick", "the packages imagemagick6 and imagemagick7"),
 )]
 # Slave ports whose patches and build are in their master port.
 MASTER_PORTS = {"multimedia/libx264": "multimedia/x264"}
@@ -3118,8 +3121,8 @@ def port_finding(git, port, rev, kept, commits, moved, base):
     if kept == KEPT_BUNDLE % PORTS_CONF["deps.conf"]:
         lines += ["After the review, in azsupport/ports: take what /usr/local/azbsd needs (patches of the port for "
                   "a take line into `azbsd/azbsd/files/deps/<name>-<version>/`, of multimedia/ffmpeg into "
-                  "`multimedia/ffmpeg/files/ffmpeg/` and of the ImageMagick ports into `graphics/ImageMagick6/files/` "
-                  "and `graphics/ImageMagick7/files/` when they are not the port's own), then move the ports commit "
+                  "`multimedia/ffmpeg/files/ffmpeg/` and of the ImageMagick ports into `graphics/imagemagick6/files/` "
+                  "and `graphics/imagemagick7/files/` when they are not the port's own), then move the ports commit "
                   "of `azbsd/azbsd/files/deps.conf` to `%s` (the ports of all the libraries, FFmpeg and ImageMagick move "
                   "with it), then %s The next check closes this issue." % (newest, PORTS_STEPS % PORTS_BUILD)]
     elif "of azsupport/ports" in kept:
@@ -3226,6 +3229,9 @@ def main():
     # a checkout of the ports of before 13.12.2026 (azsupport/azsupport, not azbsd/azbsd)
     if not os.path.exists(conf_file("deps.conf")) and os.path.exists(os.path.join(PORTS_DIR, PORTS_CONF_BEFORE)):
         PORTS_CONF["deps.conf"] = PORTS_CONF_BEFORE
+    # a checkout of the ports of before 17.12.2026 (graphics/ImageMagick7, not graphics/imagemagick7)
+    if not os.path.exists(conf_file("imagemagick.conf")) and os.path.exists(os.path.join(PORTS_DIR, PORTS_IM_CONF_BEFORE)):
+        PORTS_CONF["imagemagick.conf"] = PORTS_IM_CONF_BEFORE
     if not all(os.path.exists(conf_file(c)) for c in PORTS_CONF):
         warn("no conf files of the bundles in %s (a checkout of azsupport/ports): azbsd, FFmpeg and ImageMagick "
              "are not checked this time" % PORTS_DIR)
