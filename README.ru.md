@@ -28,7 +28,7 @@
   - [Проверка апстрима](#проверка-апстрима)
   - [Патчи совместимости сборки](#патчи-совместимости-сборки)
   - [Опции сборки](#опции-сборки)
-  - [Временные бэкпорты](#временные-бэкпорты)
+  - [Бэкпорты](#бэкпорты)
   - [Токен](#токен)
 - [Авторы и лицензии](#авторы-и-лицензии)
 
@@ -44,13 +44,15 @@
 
 Готовые к сборке исходники PHP для серверов FreeBSD (amd64), где PHP
 собирают вручную, а не ставят из портов или пакетов: по ветке `freebsd/<версия>` на
-каждую версию PHP. Каждая ветка идёт за своим источником исправлений безопасности и
-добавляет небольшой отобранный набор патчей портов FreeBSD и исправления для
-современной FreeBSD.
+каждую версию PHP. Каждая ветка начинается с официального релиза php-src, 5.6, 7.4 и
+8.1, у которых закончилась поддержка, — с последнего, а исправления безопасности,
+вышедшие после него, — патчами этого форка, у каждого его источник; поверх —
+небольшой отобранный набор патчей портов FreeBSD и исправления для современной
+FreeBSD.
 
 | Зачем | Что это даёт |
 |---|---|
-| Исправления безопасности | для каждой версии PHP, которая ещё работает на сервере, — в тот же день и без ожидания портов: официальные релизы php-src для 8.2–8.6, бэкпорты Remi Collet для 5.6, 7.4 и 8.1, у которых закончилась поддержка, и наши переносы для 5.6 |
+| Исправления безопасности | для каждой версии PHP, которая ещё работает на сервере, — в тот же день и без ожидания портов: официальные релизы php-src для 8.2–8.6; для 5.6, 7.4 и 8.1, у которых закончилась поддержка, — их последний релиз и исправления после него нашими патчами, у каждого назван источник его кода (php-src, бэкпорты Remi Collet, дистрибутивы, наши) |
 | Тарболы релизов | каждое обновление, с уже сгенерированными `configure` и парсерами bison/re2c: на сервере нужны только компилятор C и `make` — как с тарболами с php.net (с [расширениями PECL](#расширения-pecl) внутри PHP — ещё autoconf) |
 | Один PHP, в который встроено всё | расширения, [расширения PECL](#расширения-pecl) (из azsupport/ports), [curl](#встроенный-curl) с его библиотеками, [PCRE](#встроенная-pcre), а при желании и [OPcache](#встроенный-opcache-и-запрет-загрузки-расширений), без загрузки расширений во время работы |
 | Несколько версий рядом | PHP 5.6, 7.4, 8.1, 8.2, 8.3, 8.4, 8.5 и 8.6: пакетами репозитория azbsd (ядро `phpXY` и по пакету на модуль или `phpXY-static`, собранный на сервере) все в `/usr/local`, с версией в именах (`bin/php84`, `sbin/php-fpm84` со своим rc.d-скриптом `php_fpm84`, `etc/php84`), или каждая в своём `/usr/local/phpXY`; у каждой свой файл модуля Apache (`libphp86.so`, …, `libphp56.so`) |
@@ -83,17 +85,31 @@ PHP, собранный на сервере из тарбола релиза: [�
 | [`freebsd/8.4`](https://github.com/azsupport/php-src/tree/freebsd/8.4) | 8.4.x | новейший официальный релиз (`php-8.4.N`) | исправления безопасности до 31.12.2028 | [latest](https://github.com/azsupport/php-src/releases/tag/freebsd-8.4-latest) |
 | [`freebsd/8.3`](https://github.com/azsupport/php-src/tree/freebsd/8.3) | 8.3.x | новейший официальный релиз (`php-8.3.N`) | исправления безопасности до 31.12.2027 | [latest](https://github.com/azsupport/php-src/releases/tag/freebsd-8.3-latest) |
 | [`freebsd/8.2`](https://github.com/azsupport/php-src/tree/freebsd/8.2) | 8.2.x | новейший официальный релиз (`php-8.2.N`) | исправления безопасности до 31.12.2026 | [latest](https://github.com/azsupport/php-src/releases/tag/freebsd-8.2-latest) |
-| [`freebsd/8.1`](https://github.com/azsupport/php-src/tree/freebsd/8.1) | 8.1.34 + бэкпорты | Remi Collet, [`PHP-8.1-security-backports`](https://github.com/remicollet/php-src-security/tree/PHP-8.1-security-backports) | поддержка закончилась 31.12.2025 | [latest](https://github.com/azsupport/php-src/releases/tag/freebsd-8.1-latest) |
-| [`freebsd/7.4`](https://github.com/azsupport/php-src/tree/freebsd/7.4) | 7.4.33 + бэкпорты | Remi Collet, [`PHP-7.4-security-backports`](https://github.com/remicollet/php-src-security/tree/PHP-7.4-security-backports) | поддержка закончилась 28.11.2022 | [latest](https://github.com/azsupport/php-src/releases/tag/freebsd-7.4-latest) |
-| [`freebsd/5.6`](https://github.com/azsupport/php-src/tree/freebsd/5.6) | 5.6.40 + бэкпорты | Remi Collet, [`PHP-5.6-security-backports-openssl11`](https://github.com/remicollet/php-src-security/tree/PHP-5.6-security-backports-openssl11) (поддержка OpenSSL 1.1; OpenSSL 3 — патчем совместимости здесь) | поддержка закончилась 31.12.2018 | [latest](https://github.com/azsupport/php-src/releases/tag/freebsd-5.6-latest) |
+| [`freebsd/8.1`](https://github.com/azsupport/php-src/tree/freebsd/8.1) | 8.1.34 + исправления | последний официальный релиз (`php-8.1.34`) и [исправления после него](freebsd/patches/8.1) патчами, у каждого его источник; один из источников — Remi Collet, [`PHP-8.1-security-backports`](https://github.com/remicollet/php-src-security/tree/PHP-8.1-security-backports) | поддержка закончилась 31.12.2025 | [latest](https://github.com/azsupport/php-src/releases/tag/freebsd-8.1-latest) |
+| [`freebsd/7.4`](https://github.com/azsupport/php-src/tree/freebsd/7.4) | 7.4.33 + исправления | последний официальный релиз (`php-7.4.33`) и [исправления после него](freebsd/patches/7.4) патчами, у каждого его источник; один из источников — Remi Collet, [`PHP-7.4-security-backports`](https://github.com/remicollet/php-src-security/tree/PHP-7.4-security-backports) | поддержка закончилась 28.11.2022 | [latest](https://github.com/azsupport/php-src/releases/tag/freebsd-7.4-latest) |
+| [`freebsd/5.6`](https://github.com/azsupport/php-src/tree/freebsd/5.6) | 5.6.40 + исправления | последний официальный релиз (`php-5.6.40`) и [исправления после него](freebsd/patches/5.6) патчами, у каждого его источник (первый — поддержка OpenSSL 1.1; OpenSSL 3 — патчем совместимости); один из источников — Remi Collet, [`PHP-5.6-security-backports-openssl11`](https://github.com/remicollet/php-src-security/tree/PHP-5.6-security-backports-openssl11) | поддержка закончилась 31.12.2018 | [latest](https://github.com/azsupport/php-src/releases/tag/freebsd-5.6-latest) |
 
 Ссылки на тарболы ведут на релизы `freebsd-<версия>-latest`.
 
-**Наши патчи против патчей Remi Collet.** Где ветка Remi и наша закрывают одно и то же, ни одна не заменяет
-другую, пока не сравнён код: остаётся лучшая, а что лучше в другой — добавляется к ней. Из <!--n:remi_compared-->61 пары<!--/n-->,
-сверенных код против кода (на <!--n:remi_day-->14.12.2026<!--/n-->), наш лучше — в <!--n:remi_ours_better-->6<!--/n-->,
-объединены — в <!--n:remi_combined-->2<!--/n-->, лучше у Remi — в <!--n:remi_theirs-->1<!--/n-->, одинаковы или
-равноценны — <!--n:remi_same-->45<!--/n-->, к ветке неприменимы — <!--n:remi_not_needed-->5<!--/n-->.
+**5.6, 7.4 и 8.1: последний релиз и исправления после него.** С 16.12.2026 эти три ветки
+начинаются с официальных тегов php-src, как и остальные: `php-5.6.40`, `php-7.4.33` и `php-8.1.34`.
+Каждое исправление безопасности, вышедшее после тега, — патч этого форка,
+`freebsd/patches/<версия>/backport-NNN-*.patch`, по номеру в порядке выхода, а его строка `Origin:`
+называет, откуда его код: коммит php-src с автором, днём и веткой и кто перенёс его на старую
+версию, где это понадобилось (Remi Collet, Ondřej Surý и другие, кто работает в ветках Remi); или
+кто его написал, где это не коммит php-src. `Via:` называет коммиты ветки Remi Collet, из которых
+сделан патч: его ветки ([remicollet/php-src-security](https://github.com/remicollet/php-src-security)) —
+один из источников этих исправлений, наряду с php-src, дистрибутивами и нашими. README ветки и
+заметки каждого релиза перечисляют их все. Это тот же код, что тег с веткой Remi поверх, — проверено
+сборкой обоих и сравнением деревьев: отличаются только NEWS и двоичные файлы тестов, которые патч
+нести не может, с тестами, которым они нужны. Новые коммиты веток Remi разбираются в новые патчи
+([проверка апстрима](#проверка-апстрима), [`freebsd/remi.conf`](freebsd/remi.conf)).
+
+**Наши патчи и патчи Remi Collet.** Где его ветка и наш патч закрывают одно и то же, ни один не заменяет
+другой, пока не сравнён код: остаётся лучший, а что лучше в другом — добавляется к нему. Из <!--n:remi_compared-->61 пары<!--/n-->,
+сверенных код против кода (на <!--n:remi_day-->16.12.2026<!--/n-->), его коммит — патч исправления в
+<!--n:remi_theirs-->51<!--/n-->, наш идёт поверх него в <!--n:remi_combined-->8<!--/n--> (где наш делает больше), к
+ветке неприменимы — <!--n:remi_not_needed-->2<!--/n-->.
 
 **Релиз безопасности PHP от 21.10.2026** (CVE-2026-109618, CVE-2026-109619,
 [анонс](https://www.php.net/archive/2026.php)):
@@ -101,8 +117,8 @@ PHP, собранный на сервере из тарбола релиза: [�
 | Ветка | Исправление | Замечание |
 |---|---|---|
 | `freebsd/8.2`, `freebsd/8.3`, `freebsd/8.4` | официальные исправленные релизы 8.2.35, 8.3.36 и 8.4.27 | полное исправление |
-| `freebsd/7.4`, `freebsd/8.1` | коммит «Avoid state corruption via bailout» (Arnaud Le Blanc) из веток Remi Collet — минимальный бэкпорт в исходниках, который команда безопасности PHP дала для 7.4, 8.0 и 8.1 | меньше полного исправления 8.2+ (например, session upload progress в нём выключен в коде): меры в конфигурации из анонса оставьте |
-| `freebsd/5.6` | перенос того же коммита на движок PHP 5, с 17.11.2026 — в ветке Remi Collet (ниже) | без проверки в апстриме: меры в конфигурации из анонса оставьте |
+| `freebsd/7.4`, `freebsd/8.1` | коммит «Avoid state corruption via bailout» (Arnaud Le Blanc) — минимальный бэкпорт в исходниках, который команда безопасности PHP дала для 7.4, 8.0 и 8.1, патч серии (из веток Remi Collet) | меньше полного исправления 8.2+ (например, session upload progress в нём выключен в коде): меры в конфигурации из анонса оставьте |
+| `freebsd/5.6` | перенос того же коммита на движок PHP 5 (Ondřej Surý, в ветке Remi Collet с 17.11.2026), патч серии, и наш поверх него (ниже) | без проверки в апстриме: меры в конфигурации из анонса оставьте |
 
 Перенос для 5.6:
 
@@ -117,17 +133,20 @@ PHP, собранный на сервере из тарбола релиза: [�
 В ветке 5.6 у Remi Collet этот перенос есть с 17.11.2026 ([f98c3c2b](https://github.com/remicollet/php-src-security/tree/f98c3c2b5ffca6bed55e6d514307facdcfc35f78)), с
 массивами-синглтонами `$_GET`, `$_POST` и `$_COOKIE` и сбросом `SG(callback_func)`,
 которые наш второй патч добавлял к [pull request #32](https://github.com/remicollet/php-src-security/pull/32);
-свои два патча для него (`backport-php2shell-1.patch`, `backport-php2shell-2-extra.patch`)
-`freebsd/5.6` убрал 20.11.2026.
+в `freebsd/5.6` это патч
+[`backport-099-ghsa-w8hw-w9fx-j79w-bailout.patch`](freebsd/patches/5.6/backport-099-ghsa-w8hw-w9fx-j79w-bailout.patch)
+серии, а [`backport-php2shell-ours.patch`](freebsd/patches/5.6/backport-php2shell-ours.patch)
+поверх него несёт то, что сверх этого делали наши прежние два патча (`backport-php2shell-1.patch`,
+`backport-php2shell-2-extra.patch`, до 20.11.2026).
 
-**Исправления июля–октября 2026 в 5.6.** Ветка 5.6 у Remi Collet получила большую их
-часть 17.11.2026 ([NEWS коммита f98c3c2b](https://github.com/remicollet/php-src-security/blob/f98c3c2b5ffca6bed55e6d514307facdcfc35f78/NEWS)): pgsql (GHSA-7qpv-r5mr-78m4), phar tar
+**Исправления июля–октября 2026 в 5.6.** Большая их часть — патчи серии из ветки 5.6
+Remi Collet, которая получила их 17.11.2026 ([NEWS коммита f98c3c2b](https://github.com/remicollet/php-src-security/blob/f98c3c2b5ffca6bed55e6d514307facdcfc35f78/NEWS)): pgsql (GHSA-7qpv-r5mr-78m4), phar tar
 (GHSA-vc5h-9ppw-p5f3, GHSA-j3wh-g957-2m85), фильтры convert.* (GHSA-88hq-2827-7pg6), FPM
 `listen.allowed_clients` (GHSA-62xp-839h-2637), имена в сертификатах OpenSSL
 (GHSA-vvx9-73fr-5jjx, GHSA-xr7j-rvgx-xq5p), SOAP (GHSA-rgrp-mwpx-f6rm, GHSA-cj93-vc83-wgqv),
 filter (GHSA-ch8v-r6jh-4vvr), учётные данные при редиректах (GHSA-fpwc-w8rq-cr92) и
-усиление mysqlnd 2024 года (GHSA-h35g-vwh6-m678). Свои переносы этих исправлений
-`freebsd/5.6` убрал 20.11.2026; в нём — только то, чего нет в его ветке, по патчу на
+усиление mysqlnd 2024 года (GHSA-h35g-vwh6-m678); наши переносы этих исправлений ушли
+20.11.2026. Чего нет в его ветке, `freebsd/5.6` несёт нашими патчами, по патчу на
 область в
 [`freebsd/patches/5.6/`](freebsd/patches/5.6) (`backport-*.patch`, коммиты апстрима —
 в строке `Origin:` каждого), с их тестами:
@@ -136,7 +155,7 @@ filter (GHSA-ch8v-r6jh-4vvr), учётные данные при редирек�
 |---|---|
 | [GD: GIF](freebsd/patches/5.6/backport-gd-gif-lzw.patch) | CVE-2026-9672: декодер GIF LZW встроенной libgd |
 | [DatePeriod](freebsd/patches/5.6/backport-date-period.patch) | повторный `DatePeriod::__construct()` (утечка), аргументы, не инициализированные своим конструктором |
-| [редиректы HTTP](freebsd/patches/5.6/backport-http-redirects.patch) | GH-11274: 307/308 сохраняют POST, поверх исправления GHSA-fpwc-w8rq-cr92 ветки Remi |
+| [редиректы HTTP](freebsd/patches/5.6/backport-http-redirects.patch) | GH-11274: 307/308 сохраняют POST, поверх исправления GHSA-fpwc-w8rq-cr92 из серии ([`backport-114`](freebsd/patches/5.6/backport-114-ghsa-fpwc-w8rq-cr92-http.patch), из ветки Remi Collet) |
 
 Не перенесено:
 
@@ -144,12 +163,15 @@ filter (GHSA-ch8v-r6jh-4vvr), учётные данные при редирек�
 |---|---|
 | GHSA-9f67-6fw4-hpfp | только Windows |
 
-В ветке 5.6 у Remi Collet с 04.12.2026 есть полное исправление GHSA-r6x9-5r99-36j7
-(чтение за концом пакета в mysqlnd; 4b327540, перенос php-src 114dbb7, с 34 тестами на
-поддельном сервере) поверх усиления 2024 года (GHSA-h35g-vwh6-m678, CVE-2024-8929),
-которое там с 17.11.2026, и исправление использования после освобождения результата
-openssl_sign() в phar (af3e7bb3): частичное исправление mysqlnd и часть phar, которые
-этот форк нёс до того, убраны. Из исправлений этого времени alt-php56 5.6.40-135 от TuxCare (errata от 10.08.2026, например
+Полное исправление GHSA-r6x9-5r99-36j7 (чтение за концом пакета в mysqlnd) — патч
+[`backport-144-ghsa-r6x9-5r99-36j7-mysqlnd.patch`](freebsd/patches/5.6/backport-144-ghsa-r6x9-5r99-36j7-mysqlnd.patch)
+серии (в ветке Remi Collet с 04.12.2026, 4b327540: перенос php-src 114dbb7, с 34 тестами на
+поддельном сервере) поверх усиления 2024 года (GHSA-h35g-vwh6-m678, CVE-2024-8929,
+[`backport-102`](freebsd/patches/5.6/backport-102-ghsa-h35g-vwh6-m678-mysqlnd.patch)); с ним —
+исправление использования после освобождения результата openssl_sign() в phar
+([`backport-142`](freebsd/patches/5.6/backport-142-phar-openssl-sign-uaf.patch), af3e7bb3). Наше
+частичное исправление mysqlnd и наша часть phar ушли 04.12.2026; то, что наша проверка mysqlnd
+делала сверх, идёт поверх него ([`backport-mysqlnd-overread-ours.patch`](freebsd/patches/5.6/backport-mysqlnd-overread-ours.patch)). Из исправлений этого времени alt-php56 5.6.40-135 от TuxCare (errata от 10.08.2026, например
 [CLSA-2026:1786360064](https://errata.tuxcare.com/els_alt_php/el8/CLSA-2026-1786360064.html))
 исправляет CVE-2026-9672, CVE-2026-17543 и CVE-2026-7260.
 
@@ -157,9 +179,9 @@ openssl_sign() в phar (af3e7bb3): частичное исправление mys
 с 22.11.2024 по 25.04.2026; 17.11.2026 она получила исправления для имён хостов
 (GHSA-3cr5-j632-f35r), сетевых функций (GHSA-www2-q4fc-65wf), экранирования pgsql
 (GHSA-hrwm-9436-5mv3) и SOAP (GHSA-85c2-q967-79q5, GHSA-453j-q27h-5p8x), а также части
-исправлений заголовков ответа HTTP (GHSA-hgf5-96fm-v528) и getimagesize(). В
-`freebsd/5.6` — наши переносы остального (04.11.2026, пересобраны на его ветке
-20.11.2026), с тестами:
+исправлений заголовков ответа HTTP (GHSA-hgf5-96fm-v528) и getimagesize() — теперь это
+патчи серии. В `freebsd/5.6` — наши переносы остального (04.11.2026), поверх них, с
+тестами:
 
 | Область (патч) | Что исправляет |
 |---|---|
@@ -181,17 +203,17 @@ openssl_sign() в phar (af3e7bb3): частичное исправление mys
 кодировку из Content-Type потока libxml) и GHSA-h96m-rvf9-jgm2 (CVE-2025-14178:
 `array_merge()` в 5.6 не складывает размеры заранее).
 
-**Выпуск безопасности PHP 19.11.2026 в 5.6.** В ветках 7.4 и 8.1 Remi Collet его
-двенадцать исправлений есть с вечера выпуска (его коммиты от 17.11.2026, выложены
-19.11.2026), а с ними и исправления CVE-2024-11235 и GH-12705, которые `freebsd/7.4` и
-`freebsd/8.1` несли бэкпортами; его ветка 5.6 получила десять
-из них 17.11.2026 ([NEWS коммита f98c3c2b](https://github.com/remicollet/php-src-security/blob/f98c3c2b5ffca6bed55e6d514307facdcfc35f78/NEWS)) — все, кроме GHSA-mmf9-xm3v-hg2x и
-защиты GHSA-658j-r8rw-q6mx. Поэтому `freebsd/5.6` несёт наш перенос этих двух
+**Выпуск безопасности PHP 19.11.2026 в 5.6.** Его двенадцать исправлений — патчи серии
+7.4 и 8.1 из веток Remi Collet (его коммиты от 17.11.2026, выложены 19.11.2026), а с ними и
+исправление GH-12705, которое `freebsd/7.4` нёс бэкпортом (исправление CVE-2024-11235 он
+убрал из 7.4 и 8.1 20.11.2026: оно касается только 8.3 и новее); его ветка 5.6 получила десять
+из них 17.11.2026 ([NEWS коммита f98c3c2b](https://github.com/remicollet/php-src-security/blob/f98c3c2b5ffca6bed55e6d514307facdcfc35f78/NEWS)), теперь это патчи серии 5.6, — все, кроме
+GHSA-mmf9-xm3v-hg2x и защиты GHSA-658j-r8rw-q6mx. Поэтому `freebsd/5.6` несёт наш перенос этих двух
 исправлений PHP 8.2.36 (коммиты php-src — в строке `Origin:`
 каждого патча), в `backport-zz-ghsa-*.patch`: `zz` — чтобы они шли после остальных
 бэкпортов, код которых часть из них меняет. Это код с поправками под 5.6 (как именно —
-в строке `Description:`), без тестов: им нужен PHP 8; каждый пропускается сам, если в
-ветке Remi 5.6 появится то же изменение. Одну часть GHSA-658j-r8rw-q6mx Remi в 7.4 и
+в строке `Description:`), без тестов: им нужен PHP 8; каждый пропускается сам, когда то
+же изменение будет в патче серии. Одну часть GHSA-658j-r8rw-q6mx Remi в 7.4 и
 8.1 не переносит («Default change only»): Error при смене настройки сессии во время
 работы, пока включён `session.upload_progress.enabled`, как в PHP 8.2 и новее.
 `freebsd/7.4` и `freebsd/8.1` добавляют её поверх его бэкпорта,
@@ -206,17 +228,17 @@ openssl_sign() в phar (af3e7bb3): частичное исправление mys
 
 | Уязвимость | Исправляет | Патчи |
 |---|---|---|
-| GHSA-5j3f-64r7-f564 (CVE-2026-129538) | CGI: выход за начало PATH_INFO в `init_request_info()` | [5.6: Remi](https://github.com/remicollet/php-src-security/blob/f98c3c2b5ffca6bed55e6d514307facdcfc35f78/NEWS) |
-| GHSA-gr4f-wgx5-jpfv (CVE-2026-129496) | журнал ошибок: обращение к освобождённому кэшу часовых поясов вне запроса | [5.6: Remi](https://github.com/remicollet/php-src-security/blob/f98c3c2b5ffca6bed55e6d514307facdcfc35f78/NEWS) |
-| GHSA-qc49-hpvq-g2w6 (CVE-2026-129289) | FastCGI: непрочитанное тело запроса принималось за следующий запрос | [5.6: Remi](https://github.com/remicollet/php-src-security/blob/f98c3c2b5ffca6bed55e6d514307facdcfc35f78/NEWS) |
-| GHSA-3mg3-cr28-46gc (CVE-2026-129292) | FPM: метод, пользователь и скрипт без экранирования на странице статуса (XSS) | [5.6: Remi](https://github.com/remicollet/php-src-security/blob/f98c3c2b5ffca6bed55e6d514307facdcfc35f78/NEWS), [5.6](freebsd/patches/5.6/backport-zz-ghsa-3mg3-cr28-46gc-json.patch) и [7.4](freebsd/patches/7.4/backport-zz-ghsa-3mg3-cr28-46gc-json.patch) (страница JSON) |
-| GHSA-jm4m-qfqx-967m (CVE-2026-129291) | FPM: канал stdio рабочего процесса закрывался дважды | [5.6: Remi](https://github.com/remicollet/php-src-security/blob/f98c3c2b5ffca6bed55e6d514307facdcfc35f78/NEWS) |
-| GHSA-68fq-fh7h-f8gr (CVE-2026-128090) | phar: подпись без ключа принималась там, где `.pubkey` требует OpenSSL | [5.6: Remi](https://github.com/remicollet/php-src-security/blob/f98c3c2b5ffca6bed55e6d514307facdcfc35f78/NEWS) |
-| GHSA-fm2m-fjf5-v3cp (CVE-2026-126714) | файлы сессий: прерванная запись оставляла смесь двух сессий | [5.6: Remi](https://github.com/remicollet/php-src-security/blob/f98c3c2b5ffca6bed55e6d514307facdcfc35f78/NEWS) |
-| GHSA-658j-r8rw-q6mx (CVE-2026-115560) | прогресс загрузки сессий: выключен по умолчанию, настройки сессий при нём не меняются во время работы | [5.6](freebsd/patches/5.6/backport-zz-ghsa-658j-r8rw-q6mx.patch) |
-| GHSA-q23r-hr55-xmpg (CVE-2026-15353) | SOAP: чтение за границей при пустом `arraySize` | [5.6: Remi](https://github.com/remicollet/php-src-security/blob/f98c3c2b5ffca6bed55e6d514307facdcfc35f78/NEWS) |
-| GHSA-4646-p932-gw34 (CVE-2026-129506) | SOAP: DTD освобождалась, пока её сущности ещё использовались | [5.6: Remi](https://github.com/remicollet/php-src-security/blob/f98c3c2b5ffca6bed55e6d514307facdcfc35f78/NEWS) |
-| GHSA-f6gg-rchx-xw8j (CVE-2026-128064) | `HTTPS://` и `FTPS://` заглавными шли открытым текстом | [5.6: Remi](https://github.com/remicollet/php-src-security/blob/f98c3c2b5ffca6bed55e6d514307facdcfc35f78/NEWS) |
+| GHSA-5j3f-64r7-f564 (CVE-2026-129538) | CGI: выход за начало PATH_INFO в `init_request_info()` | [5.6: `129`](freebsd/patches/5.6/backport-129-ghsa-5j3f-64r7-f564-cgi.patch) |
+| GHSA-gr4f-wgx5-jpfv (CVE-2026-129496) | журнал ошибок: обращение к освобождённому кэшу часовых поясов вне запроса | [5.6: `133`](freebsd/patches/5.6/backport-133-ghsa-gr4f-wgx5-jpfv-date.patch) |
+| GHSA-qc49-hpvq-g2w6 (CVE-2026-129289) | FastCGI: непрочитанное тело запроса принималось за следующий запрос | [5.6: `131`](freebsd/patches/5.6/backport-131-ghsa-qc49-hpvq-g2w6-sapi.patch) |
+| GHSA-3mg3-cr28-46gc (CVE-2026-129292) | FPM: метод, пользователь и скрипт без экранирования на странице статуса (XSS) | [5.6: `130`](freebsd/patches/5.6/backport-130-ghsa-3mg3-cr28-46gc-fpm.patch), [5.6](freebsd/patches/5.6/backport-zz-ghsa-3mg3-cr28-46gc-json.patch) и [7.4](freebsd/patches/7.4/backport-zz-ghsa-3mg3-cr28-46gc-json.patch) (страница JSON) |
+| GHSA-jm4m-qfqx-967m (CVE-2026-129291) | FPM: канал stdio рабочего процесса закрывался дважды | [5.6: `137`](freebsd/patches/5.6/backport-137-ghsa-jm4m-qfqx-967m-fpm.patch) |
+| GHSA-68fq-fh7h-f8gr (CVE-2026-128090) | phar: подпись без ключа принималась там, где `.pubkey` требует OpenSSL | [5.6: `128`](freebsd/patches/5.6/backport-128-ghsa-68fq-fh7h-f8gr-phar.patch) |
+| GHSA-fm2m-fjf5-v3cp (CVE-2026-126714) | файлы сессий: прерванная запись оставляла смесь двух сессий | [5.6: `134`](freebsd/patches/5.6/backport-134-ghsa-fm2m-fjf5-v3cp-session.patch) |
+| GHSA-658j-r8rw-q6mx (CVE-2026-115560) | прогресс загрузки сессий: выключен по умолчанию, настройки сессий при нём не меняются во время работы | [5.6: `135`](freebsd/patches/5.6/backport-135-ghsa-658j-r8rw-q6mx-session.patch) и [наш](freebsd/patches/5.6/backport-zz-ghsa-658j-r8rw-q6mx.patch) (защита) |
+| GHSA-q23r-hr55-xmpg (CVE-2026-15353) | SOAP: чтение за границей при пустом `arraySize` | [5.6: `127`](freebsd/patches/5.6/backport-127-ghsa-q23r-hr55-xmpg-soap.patch) |
+| GHSA-4646-p932-gw34 (CVE-2026-129506) | SOAP: DTD освобождалась, пока её сущности ещё использовались | [5.6: `132`](freebsd/patches/5.6/backport-132-ghsa-4646-p932-gw34-soap.patch) |
+| GHSA-f6gg-rchx-xw8j (CVE-2026-128064) | `HTTPS://` и `FTPS://` заглавными шли открытым текстом | [5.6: `136`](freebsd/patches/5.6/backport-136-ghsa-f6gg-rchx-xw8j-http.patch) |
 | GHSA-mmf9-xm3v-hg2x (CVE-2026-127960) | HTTP: заголовок из многих свёрнутых строк склеивался за квадратичное время | [5.6](freebsd/patches/5.6/backport-zz-ghsa-mmf9-xm3v-hg2x.patch) |
 
 Что меняется для скриптов: `session.upload_progress.enabled` по умолчанию выключен
@@ -240,7 +262,7 @@ Ondřej Surý, Ubuntu, Fedora и Red Hat, openSUSE и SUSE, Gentoo, pkgsrc, Alpi
 | 5.6 | `backport-fileinfo-libmagic.patch` | встроенный libmagic 5.17: CVE-2019-18218 и шесть исправлений file 5.30 и 5.31 для подделанных файлов |
 | 5.6 | `backport-disabled-class-properties.patch` | bug #77494: чтение свойства класса из `disable_classes` роняло процесс |
 | 5.6 | [`files/patch-ssh2-0.13`](https://github.com/azsupport/ports/blob/main/security/php56-ssh2/files/patch-ssh2-0.13) порта `security/php56-ssh2` azsupport/ports | `ssh2.sftp://$sftp/...` с ресурсом в адресе (PHP 5.6.28 и новее) |
-| 8.2 | `backport-separate-live-range.patch` | CVE-2024-11235: обращение к освобождённой памяти при `??=` на свойстве результата вызова (апстрим исправил только 8.3.19 и 8.4.5; в 7.4 и 8.1 Remi — с 19.11.2026) |
+| 8.2 | `backport-separate-live-range.patch` | CVE-2024-11235: обращение к освобождённой памяти при `??=` на свойстве результата вызова (апстрим исправил только 8.3.19 и 8.4.5; Remi Collet взял его в 7.4 и 8.1 02.11.2026 и убрал 20.11.2026: оно касается только 8.3 и новее) |
 | 8.1, 8.2 | `backport-fpm-scoreboard-readers.patch` | GH-13437: страница статуса php-fpm под нагрузкой, «scoreboard: failed to lock (already locked)» |
 | 8.1 | `backport-gd-font-uninitialized.patch` | GH-13082: функции gd со шрифтом `imageloadfont()` брали неинициализированное значение |
 | 5.6 (PCRE 8.45), 7.4–8.6 (PCRE2 10.49) | [`freebsd/pcre/`](freebsd/pcre) | см. [Встроенная PCRE](#встроенная-pcre) |
@@ -257,8 +279,8 @@ CVE-2026-109618 ветка завершает процесс на пределе
 | Ветка | Патч | Что исправляет |
 |---|---|---|
 | 7.4, 8.1–8.6 | `backport-mysqlnd-greet-scramble.patch` | mysqlnd: приветствие сервера, оборванное внутри второй части scramble, отдавало в scramble байты за концом пакета (чтение за границей, в php-src тоже открыто); наша проверка из 5.6 с более строгой границей из [pull request 26018](https://github.com/php/php-src/pull/26018) php-src (открыт) и два теста с поддельным сервером |
-| 5.6, 8.2–8.6 | `backport-zz-soap-gh25628-dtd-node.patch` | SOAP, GH-25628: DTD, которое фикс GHSA-4646-p932-gw34 оставляет в документе, принималось за элемент, по имени которого оно названо (Envelope запроса, WSDL, схема); php-src [7d0baa8ae0](https://github.com/php/php-src/commit/7d0baa8ae035620eee1b1f6187b3668cbfa3ac62) от 30.11.2026 (8.6: в php-8.6.1RC1 есть, в 8.6.0 нет), у Remi Collet в 7.4 и 8.1 есть, в 5.6 нет |
-| 5.6 | `backport-rename-exdev-eperm-ours.patch` | bug #77630 в ветке Remi (0c78ce21f9): `rename()` между файловыми системами срывался, когда `chown()` или `chmod()` копии отказывали с EPERM (процесс не от root, исходный файл группы, в которую он не входит), и шёл дальше при остальных ошибках — наоборот против php-src; условия php-src (14.12.2026) |
+| 5.6, 8.2–8.6 | `backport-zz-soap-gh25628-dtd-node.patch` | SOAP, GH-25628: DTD, которое фикс GHSA-4646-p932-gw34 оставляет в документе, принималось за элемент, по имени которого оно названо (Envelope запроса, WSDL, схема); php-src [7d0baa8ae0](https://github.com/php/php-src/commit/7d0baa8ae035620eee1b1f6187b3668cbfa3ac62) от 30.11.2026 (8.6: в php-8.6.1RC1 есть, в 8.6.0 нет), в серии 7.4 и 8.1 есть (из веток Remi Collet), в его 5.6 нет |
+| 5.6 | `backport-rename-exdev-eperm-ours.patch` | поверх bug #77630 так, как его несёт патч `backport-008` серии (0c78ce21f9 Remi): `rename()` между файловыми системами срывался, когда `chown()` или `chmod()` копии отказывали с EPERM (процесс не от root, исходный файл группы, в которую он не входит), и шёл дальше при остальных ошибках — наоборот против php-src; условия php-src (14.12.2026) |
 
 **Коммиты.** Каждая ветка — это апстрим плюс такие коммиты, в таком порядке:
 
@@ -266,7 +288,7 @@ CVE-2026-109618 ветка завершает процесс на пределе
 |---|---|---|
 | 1 | **Apply curated FreeBSD ports patches** | те патчи `lang/phpXY` из [коллекции портов FreeBSD](https://github.com/freebsd/freebsd-ports), которые здесь важны ([ниже](#патчи-портов-freebsd-что-применено-и-что-нет)), — файлами с описанием и строкой происхождения в [`freebsd/patches/`](freebsd/patches). Тот же коммит удаляет каталог `.github/` апстрима, чтобы собственный CI php-src не запускался в этом форке (в тарболах релизов его и так нет) |
 | 2 | **Apply build compatibility patches** | во всех ветках — имя файла модуля Apache (`libphpXY.so`), в 5.6 и 7.4 ещё и изменения, с которыми старая ветка собирается и работает на современной FreeBSD: [Патчи совместимости сборки](#патчи-совместимости-сборки) |
-| 3 | **Backport security fixes** | только пока такие есть (сейчас 5.6, 7.4, 8.1 и 8.2): [Временные бэкпорты](#временные-бэкпорты) |
+| 3 | **Backport security fixes** | 5.6, 7.4 и 8.1 — исправления, вышедшие после их последнего релиза (нумерованная серия, у каждого патча его источник), и наши; остальные версии — только пока такие есть (сейчас 8.2–8.6): [Бэкпорты](#бэкпорты) |
 | 4 | **Bundle curl** | curl в `ext/curl/libcurl` и его библиотеки в `ext/curl/deps`, встраиваются в PHP с `--with-curl=bundled`: [Встроенный curl](#встроенный-curl) |
 | 5 | **Bundle PCRE** | новейшая PCRE2 (5.6: PCRE 8.45) вместо той, что встроена в апстриме: [Встроенная PCRE](#встроенная-pcre) |
 | 6 | **Add the build options of this fork** | встроенный OPcache и запрет загрузки расширений, выключены, пока не заданы в configure: [Встроенный OPcache и запрет загрузки расширений](#встроенный-opcache-и-запрет-загрузки-расширений) |
@@ -286,7 +308,7 @@ Id сборки:
 
 | Что зеркалируется | Как |
 |---|---|
-| Ветки Remi Collet | под исходными именами (`PHP-5.6-security-backports-openssl11`, `PHP-7.4-security-backports`, `PHP-8.1-security-backports`), поддерживаются в актуальном виде workflow |
+| Ветки Remi Collet | под исходными именами (`PHP-5.6-security-backports-openssl11`, `PHP-7.4-security-backports`, `PHP-8.1-security-backports`) — такими, какими были, пока 5.6, 7.4 и 8.1 шли от них (до 16.12.2026); больше не обновляются: его ветки теперь — источник патчей ([`freebsd/remi.conf`](freebsd/remi.conf)) |
 | Теги релизов | `php-5.6.40`, `php-7.4.33`, `php-8.1.34`, `php-8.2.34`, `php-8.3.35` и `php-8.4.26`, один раз 21.10.2026. Более новые официальные теги не зеркалируются, потому что их push запустил бы здесь CI php-src, который срабатывает на теги, но их полная история входит в ветки `freebsd/8.x` |
 
 ### Патчи портов FreeBSD: что применено и что нет
@@ -1176,7 +1198,7 @@ PDF, TIFF, MNG, `text:`, `label:@`, `-comment @`, `@файл`, `inline:`, URL, `
 1. находит коммит апстрима для каждой цели из
    [`freebsd/targets.conf`](freebsd/targets.conf) через `git ls-remote`;
 2. пропускает цели, у которых ветка уже несёт этот коммит и тот же набор патчей;
-3. иначе пересобирает `freebsd/<версия>`, зеркалирует ветку Remi, собирает тарбол
+3. иначе пересобирает `freebsd/<версия>`, собирает тарбол
    скриптом [`tools/makedist.sh`](tools/makedist.sh) (autoconf, bison и re2c из Ubuntu
    24.04) и публикует релизы.
 
@@ -1223,7 +1245,8 @@ push.
 | Коммиты портов FreeBSD, которые меняют патчи или сборку | их портов, `lang/php8x` и портов из файлов azbsd, FFmpeg и ImageMagick в azsupport/ports (после их коммита портов) |
 | Порт, в котором теперь есть версия строки `take` | библиотек и программ azbsd: строку можно убрать |
 | Файлы релизов в distinfo порта, которых нет в бандле | портов curl и его библиотек (не пока бандл впереди порта) |
-| Конец security-поддержки, начиная за 60 дней до него | веток, которые собираются из тегов php-src (8.2 — 31.12.2026), с отметкой, есть ли у бэкпортов Remi Collet ветка, на которую можно перейти |
+| Конец security-поддержки, начиная за 60 дней до него: ветка остаётся на последнем релизе, а исправления после него приходят нумерованными патчами с их источником | веток, которые собираются из тегов php-src и ещё поддерживаются (8.2 — 31.12.2026), с отметкой, есть ли у бэкпортов Remi Collet ветка для этой версии — один из источников этих патчей |
+| Коммиты веток безопасности Remi Collet после того, до которого разобрана серия: разобрать в патчи | 5.6, 7.4 и 8.1 ([`freebsd/remi.conf`](freebsd/remi.conf)) |
 | Коммиты Gentoo и OpenBSD (их патчи) | портов azsupport/ports, библиотек azbsd, PHP 8.x и расширений PECL (строки `gentoo` и `openbsd`, после дня их разбора) |
 | Бюллетени Debian (DSA, DLA) и Extended LTS от Freexian (ELA); загрузки в Debian unstable пакетов, у которых нет живого апстрима (unzip, zip, libgd, libmcrypt, libxslt, t1lib, vsftpd, 3proxy) | того же, а для веток PHP — php7.0, php7.3, php7.4 (ELTS), php8.2, php8.4 Debian (строки `debian`) |
 | Загрузки PHP в PPA Ондржея Сури и в Ubuntu с их changelog: исправления, которые они переносят в ветки без поддержки апстрима | 5.6, 7.4, 8.1 … 8.6 у Сури, php8.1 Ubuntu 22.04, php8.3 Ubuntu 24.04, php8.5 Ubuntu 26.04 (строки `sury` и `ubuntu`) |
@@ -1268,14 +1291,25 @@ push.
 this fork» и перечислены в README ветки и в заметках релиза. Патч, который перестал
 применяться, роняет сборку.
 
-### Временные бэкпорты
+### Бэкпорты
 
-Если ветке без поддержки нужно исправление безопасности раньше, чем его выпустит Remi
-Collet, патч в формате git (`-p1`, сверху строки `Description:` и `Origin:`) можно
-положить в `freebsd/patches/<версия>/backport-*.patch`. Он применяется отдельным
-коммитом «Backport security fixes» и отмечается в README ветки. Когда в ветке апстрима
-появится то же изменение (патч накладывается в обратную сторону), он пропускается сам, и
-ветка возвращается к собственному исправлению апстрима.
+Исправления безопасности, которых нет в релизе апстрима, из которого собрана ветка, — патчи
+в формате git (`-p1`, сверху строки `Description:` и `Origin:`) в
+`freebsd/patches/<версия>/backport-*.patch`. Они применяются одним коммитом «Backport security
+fixes» и перечислены в README ветки и в заметках релиза. Патч, который накладывается в обратную
+сторону (то же изменение уже есть в релизе апстрима или в патче перед ним), пропускается сам.
+
+Для 5.6, 7.4 и 8.1, которые php-src больше не выпускает, это исправления, вышедшие после
+последнего релиза: нумерованная серия `backport-NNN-*.patch` из коммитов php-src и веток, которые
+продолжили эту версию, среди них — ветки Remi Collet (`Via:` называет его коммиты), в порядке
+выхода, у каждого в строке `Origin:` назван источник его кода; после них — наши исправления и те,
+которых нет в серии. Коммиты веток Remi после того, до которого разобрана серия
+([`freebsd/remi.conf`](freebsd/remi.conf)), открывают issue [проверки апстрима](#проверка-апстрима):
+их разбирают в следующие патчи, сравнив код против кода с нашим, где наш патч закрывает то же, и
+строка версии в `freebsd/remi.conf` сдвигается.
+
+Для версий, которые php-src ещё выпускает, бэкпорт временный: исправление, которого ещё нет в
+релизе, уходит само, когда собран релиз, в котором оно есть.
 
 ### Токен
 
@@ -1294,7 +1328,8 @@ fine-grained personal access token для этого репозитория (о�
   (мониторинг 24/7, обновления безопасности, резервные копии) для проектов, где простой
   стоит денег.
 - PHP: PHP Group, лицензия PHP (см. `LICENSE` в каждой ветке исходников).
-- Бэкпорты безопасности для веток без поддержки: Remi Collet,
+- Бэкпорты безопасности для веток без поддержки, один из источников патчей 5.6, 7.4 и 8.1
+  (у каждого свой назван в строках `Origin:` и `Via:`): Remi Collet и другие, кто работает в
   [remicollet/php-src-security](https://github.com/remicollet/php-src-security).
 - Патчи портов FreeBSD: мейнтейнеры портов FreeBSD, BSD-2-Clause.
 - Пакеты azbsd: у каждой программы и библиотеки своя лицензия, она в пакете

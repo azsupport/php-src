@@ -29,7 +29,7 @@
   - [Upstream check](#upstream-check)
   - [Build compatibility patches](#build-compatibility-patches)
   - [Build options](#build-options)
-  - [Interim backports](#interim-backports)
+  - [Backports](#backports)
   - [Token](#token)
 - [Credits and licenses](#credits-and-licenses)
 
@@ -45,12 +45,14 @@ tarballs and as the packages of the repository azbsd.
 
 Ready-to-build PHP sources for FreeBSD (amd64) servers that build
 PHP by hand instead of using ports or packages: one `freebsd/<version>` branch per
-PHP version. Every branch follows an upstream source of security fixes and adds a
-small, curated set of FreeBSD ports patches and fixes for current FreeBSD.
+PHP version. Every branch starts from an official php-src release, the end-of-life
+5.6, 7.4 and 8.1 from their last one with the security fixes that came after it as
+patches of this fork, each with its origin; on top of that, a small, curated set of
+FreeBSD ports patches and fixes for current FreeBSD.
 
 | Why | What you get |
 |---|---|
-| Security fixes | for every PHP version a server still runs, the same day and without waiting for the ports: the official php-src releases for 8.2 to 8.6, Remi Collet's backports for the end-of-life 5.6, 7.4 and 8.1, and our own ports for 5.6 |
+| Security fixes | for every PHP version a server still runs, the same day and without waiting for the ports: the official php-src releases for 8.2 to 8.6; for the end-of-life 5.6, 7.4 and 8.1 their last release with the fixes that came after it as our patches, each naming where its code comes from (php-src, Remi Collet's backports, the distributions, our own) |
 | Release tarballs | every update, with `configure` and the bison/re2c parsers pre-generated: a server needs only a C compiler and `make`, exactly like with the tarballs from php.net (with [PECL extensions](#pecl-extensions) inside PHP also autoconf) |
 | One PHP with everything built in | the extensions, the [PECL extensions](#pecl-extensions) (of azsupport/ports), [curl](#bundled-curl) with its libraries, [PCRE](#bundled-pcre), and [OPcache](#built-in-opcache-and-no-extension-loading) too, with no extensions loaded at run time if wanted |
 | Versions side by side | PHP 5.6, 7.4, 8.1, 8.2, 8.3, 8.4, 8.5 and 8.6: as the packages of the repository azbsd (the core `phpXY` with one package per module, or `phpXY-static` built on the server) all in `/usr/local`, with the version in their names (`bin/php84`, `sbin/php-fpm84` with its rc.d script `php_fpm84`, `etc/php84`), or each in its own `/usr/local/phpXY`; each with its own Apache module file (`libphp86.so`, ..., `libphp56.so`) |
@@ -83,18 +85,33 @@ PHP built on the server from a release tarball: [Building on FreeBSD from a rele
 | [`freebsd/8.4`](https://github.com/azsupport/php-src/tree/freebsd/8.4) | 8.4.x | the newest official release (`php-8.4.N`) | security fixes until 31.12.2028 | [latest](https://github.com/azsupport/php-src/releases/tag/freebsd-8.4-latest) |
 | [`freebsd/8.3`](https://github.com/azsupport/php-src/tree/freebsd/8.3) | 8.3.x | the newest official release (`php-8.3.N`) | security fixes until 31.12.2027 | [latest](https://github.com/azsupport/php-src/releases/tag/freebsd-8.3-latest) |
 | [`freebsd/8.2`](https://github.com/azsupport/php-src/tree/freebsd/8.2) | 8.2.x | the newest official release (`php-8.2.N`) | security fixes until 31.12.2026 | [latest](https://github.com/azsupport/php-src/releases/tag/freebsd-8.2-latest) |
-| [`freebsd/8.1`](https://github.com/azsupport/php-src/tree/freebsd/8.1) | 8.1.34 + backports | Remi Collet, [`PHP-8.1-security-backports`](https://github.com/remicollet/php-src-security/tree/PHP-8.1-security-backports) | end of life 31.12.2025 | [latest](https://github.com/azsupport/php-src/releases/tag/freebsd-8.1-latest) |
-| [`freebsd/7.4`](https://github.com/azsupport/php-src/tree/freebsd/7.4) | 7.4.33 + backports | Remi Collet, [`PHP-7.4-security-backports`](https://github.com/remicollet/php-src-security/tree/PHP-7.4-security-backports) | end of life 28.11.2022 | [latest](https://github.com/azsupport/php-src/releases/tag/freebsd-7.4-latest) |
-| [`freebsd/5.6`](https://github.com/azsupport/php-src/tree/freebsd/5.6) | 5.6.40 + backports | Remi Collet, [`PHP-5.6-security-backports-openssl11`](https://github.com/remicollet/php-src-security/tree/PHP-5.6-security-backports-openssl11) (OpenSSL 1.1 support; OpenSSL 3 through a compat patch here) | end of life 31.12.2018 | [latest](https://github.com/azsupport/php-src/releases/tag/freebsd-5.6-latest) |
+| [`freebsd/8.1`](https://github.com/azsupport/php-src/tree/freebsd/8.1) | 8.1.34 + fixes | the last official release (`php-8.1.34`) and the [fixes after it](freebsd/patches/8.1) as patches, each with its origin; one of their sources: Remi Collet, [`PHP-8.1-security-backports`](https://github.com/remicollet/php-src-security/tree/PHP-8.1-security-backports) | end of life 31.12.2025 | [latest](https://github.com/azsupport/php-src/releases/tag/freebsd-8.1-latest) |
+| [`freebsd/7.4`](https://github.com/azsupport/php-src/tree/freebsd/7.4) | 7.4.33 + fixes | the last official release (`php-7.4.33`) and the [fixes after it](freebsd/patches/7.4) as patches, each with its origin; one of their sources: Remi Collet, [`PHP-7.4-security-backports`](https://github.com/remicollet/php-src-security/tree/PHP-7.4-security-backports) | end of life 28.11.2022 | [latest](https://github.com/azsupport/php-src/releases/tag/freebsd-7.4-latest) |
+| [`freebsd/5.6`](https://github.com/azsupport/php-src/tree/freebsd/5.6) | 5.6.40 + fixes | the last official release (`php-5.6.40`) and the [fixes after it](freebsd/patches/5.6) as patches, each with its origin (the first: OpenSSL 1.1 support; OpenSSL 3 through a compat patch); one of their sources: Remi Collet, [`PHP-5.6-security-backports-openssl11`](https://github.com/remicollet/php-src-security/tree/PHP-5.6-security-backports-openssl11) | end of life 31.12.2018 | [latest](https://github.com/azsupport/php-src/releases/tag/freebsd-5.6-latest) |
 
 The tarball links lead to the releases `freebsd-<version>-latest`.
 
-**Our patches against Remi Collet's.** Where Remi's branch and ours fix the same thing, neither replaces
-the other until the code is compared: the better one stays, and what is better in the other is added to
-it. Of <!--n:remi_compared-->61 pairs<!--/n--> compared code against code (as of <!--n:remi_day-->14.12.2026<!--/n-->),
-ours is better in <!--n:remi_ours_better-->6<!--/n-->, the two are combined in <!--n:remi_combined-->2<!--/n-->,
-Remi's is better in <!--n:remi_theirs-->1<!--/n-->, <!--n:remi_same-->45<!--/n--> are the same or equal in effect,
-and <!--n:remi_not_needed-->5<!--/n--> do not apply to the branch.
+**5.6, 7.4 and 8.1: the last release and the fixes after it.** Since 16.12.2026 these three branches
+start from the official tags of php-src, as the others do: `php-5.6.40`, `php-7.4.33` and `php-8.1.34`.
+Each security fix that came after the tag is a patch of this fork,
+`freebsd/patches/<version>/backport-NNN-*.patch`, numbered in the order it came, and its `Origin:`
+line names where its code comes from: the php-src commit with its author, day and branch, and who
+adapted it to the old version where it needed that (Remi Collet, Ondřej Surý and the others who
+work in Remi's branches); or who wrote it, where it is no commit of php-src. `Via:` names the commits
+of Remi Collet's branch the patch was made from: his branches
+([remicollet/php-src-security](https://github.com/remicollet/php-src-security)) are one of the
+sources of these fixes, with php-src, the distributions and our own. The branch README and the
+notes of each release list them all. The same code as the tag with Remi's branch on it, checked by
+building both and comparing the trees: only NEWS differs, and the binary test files that a patch
+cannot carry, with the tests that need them. New commits of Remi's branches are reviewed into new
+patches (the [upstream check](#upstream-check), [`freebsd/remi.conf`](freebsd/remi.conf)).
+
+**Our patches and Remi Collet's.** Where his branch and a patch of ours fix the same thing, neither
+replaces the other until the code is compared: the better one stays, and what is better in the other
+is added to it. Of <!--n:remi_compared-->61 pairs<!--/n--> compared code against code (as of <!--n:remi_day-->16.12.2026<!--/n-->),
+his commit is the patch of the fix in <!--n:remi_theirs-->51<!--/n-->, ours goes on top of it in
+<!--n:remi_combined-->8<!--/n--> (where ours does more), and <!--n:remi_not_needed-->2<!--/n--> do not apply to
+the branch.
 
 **The PHP security release of 21.10.2026** (CVE-2026-109618, CVE-2026-109619,
 [announcement](https://www.php.net/archive/2026.php)):
@@ -102,8 +119,8 @@ and <!--n:remi_not_needed-->5<!--/n--> do not apply to the branch.
 | Branch | Fix | Note |
 |---|---|---|
 | `freebsd/8.2`, `freebsd/8.3`, `freebsd/8.4` | the official fixed releases 8.2.35, 8.3.36 and 8.4.27 | the complete fix |
-| `freebsd/7.4`, `freebsd/8.1` | the commit "Avoid state corruption via bailout" (Arnaud Le Blanc) from Remi Collet's branches, the minimal source backport that the PHP security team provided for 7.4, 8.0 and 8.1 | smaller than the complete fix of 8.2+ (for example, it disables session upload progress in the code): keep the configuration mitigations from the announcement |
-| `freebsd/5.6` | a port of that same commit to the PHP 5 engine, in Remi Collet's branch since 17.11.2026 (below) | not reviewed upstream: keep the configuration mitigations from the announcement |
+| `freebsd/7.4`, `freebsd/8.1` | the commit "Avoid state corruption via bailout" (Arnaud Le Blanc), the minimal source backport that the PHP security team provided for 7.4, 8.0 and 8.1, a patch of the series (from Remi Collet's branches) | smaller than the complete fix of 8.2+ (for example, it disables session upload progress in the code): keep the configuration mitigations from the announcement |
+| `freebsd/5.6` | a port of that same commit to the PHP 5 engine (Ondřej Surý, in Remi Collet's branch since 17.11.2026), a patch of the series, and ours on top of it (below) | not reviewed upstream: keep the configuration mitigations from the announcement |
 
 The port for 5.6:
 
@@ -118,17 +135,20 @@ The port for 5.6:
 Remi Collet's 5.6 branch has had this port since 17.11.2026 ([f98c3c2b](https://github.com/remicollet/php-src-security/tree/f98c3c2b5ffca6bed55e6d514307facdcfc35f78)), with the
 singleton arrays of `$_GET`, `$_POST` and `$_COOKIE` and the reset of `SG(callback_func)`
 that our second patch added on top of [pull request #32](https://github.com/remicollet/php-src-security/pull/32);
-`freebsd/5.6` dropped its own two patches for it (`backport-php2shell-1.patch`,
-`backport-php2shell-2-extra.patch`) on 20.11.2026.
+in `freebsd/5.6` it is the patch
+[`backport-099-ghsa-w8hw-w9fx-j79w-bailout.patch`](freebsd/patches/5.6/backport-099-ghsa-w8hw-w9fx-j79w-bailout.patch)
+of the series, and [`backport-php2shell-ours.patch`](freebsd/patches/5.6/backport-php2shell-ours.patch)
+on top of it carries what our own two patches of before (`backport-php2shell-1.patch`,
+`backport-php2shell-2-extra.patch`, until 20.11.2026) did besides.
 
-**The fixes of July to October 2026 in 5.6.** Remi Collet's 5.6 branch got most of
-them on 17.11.2026 ([NEWS of f98c3c2b](https://github.com/remicollet/php-src-security/blob/f98c3c2b5ffca6bed55e6d514307facdcfc35f78/NEWS)): pgsql (GHSA-7qpv-r5mr-78m4), phar tar
+**The fixes of July to October 2026 in 5.6.** Most of them are patches of the series, from
+Remi Collet's 5.6 branch, which got them on 17.11.2026 ([NEWS of f98c3c2b](https://github.com/remicollet/php-src-security/blob/f98c3c2b5ffca6bed55e6d514307facdcfc35f78/NEWS)): pgsql (GHSA-7qpv-r5mr-78m4), phar tar
 (GHSA-vc5h-9ppw-p5f3, GHSA-j3wh-g957-2m85), the convert.* filters (GHSA-88hq-2827-7pg6),
 FPM `listen.allowed_clients` (GHSA-62xp-839h-2637), OpenSSL peer names (GHSA-vvx9-73fr-5jjx,
 GHSA-xr7j-rvgx-xq5p), SOAP (GHSA-rgrp-mwpx-f6rm, GHSA-cj93-vc83-wgqv), filter
 (GHSA-ch8v-r6jh-4vvr), credentials on redirects (GHSA-fpwc-w8rq-cr92) and the mysqlnd
-hardening of 2024 (GHSA-h35g-vwh6-m678). `freebsd/5.6` dropped its ports of those on
-20.11.2026 and carries only what his branch lacks, one patch per area in
+hardening of 2024 (GHSA-h35g-vwh6-m678); our own ports of those went on 20.11.2026. What his
+branch lacks `freebsd/5.6` carries as patches of ours, one per area in
 [`freebsd/patches/5.6/`](freebsd/patches/5.6) (`backport-*.patch`, the upstream
 commits in each `Origin:` line), with their tests:
 
@@ -136,7 +156,7 @@ commits in each `Origin:` line), with their tests:
 |---|---|
 | [GD: GIF](freebsd/patches/5.6/backport-gd-gif-lzw.patch) | CVE-2026-9672: GIF LZW decoder of the bundled libgd |
 | [DatePeriod](freebsd/patches/5.6/backport-date-period.patch) | double `DatePeriod::__construct()` (leak), arguments not initialized by their constructor |
-| [HTTP redirects](freebsd/patches/5.6/backport-http-redirects.patch) | GH-11274: 307/308 keep POST, on the GHSA-fpwc-w8rq-cr92 fix of Remi's branch |
+| [HTTP redirects](freebsd/patches/5.6/backport-http-redirects.patch) | GH-11274: 307/308 keep POST, on the GHSA-fpwc-w8rq-cr92 fix of the series ([`backport-114`](freebsd/patches/5.6/backport-114-ghsa-fpwc-w8rq-cr92-http.patch), from Remi Collet's branch) |
 
 Not ported:
 
@@ -144,12 +164,15 @@ Not ported:
 |---|---|
 | GHSA-9f67-6fw4-hpfp | Windows only |
 
-Remi Collet's 5.6 branch has the whole fix of GHSA-r6x9-5r99-36j7 (packet over-reads
-in mysqlnd) since 04.12.2026 (4b327540, the port of php-src 114dbb7, with 34 fake-server
-tests), on the 2024 hardening (GHSA-h35g-vwh6-m678, CVE-2024-8929) it has had since
-17.11.2026, and the fix of the use after free of the result of openssl_sign() in phar
-(af3e7bb3): the partial fix of mysqlnd and the part of phar this fork carried until
-then are gone. Of the fixes of this period,
+The whole fix of GHSA-r6x9-5r99-36j7 (packet over-reads in mysqlnd) is the patch
+[`backport-144-ghsa-r6x9-5r99-36j7-mysqlnd.patch`](freebsd/patches/5.6/backport-144-ghsa-r6x9-5r99-36j7-mysqlnd.patch)
+of the series (Remi Collet's branch since 04.12.2026, 4b327540: the port of php-src 114dbb7, with
+34 fake-server tests), on the 2024 hardening (GHSA-h35g-vwh6-m678, CVE-2024-8929,
+[`backport-102`](freebsd/patches/5.6/backport-102-ghsa-h35g-vwh6-m678-mysqlnd.patch)); with it
+the fix of the use after free of the result of openssl_sign() in phar
+([`backport-142`](freebsd/patches/5.6/backport-142-phar-openssl-sign-uaf.patch), af3e7bb3). Our
+partial fix of mysqlnd and our part of phar went on 04.12.2026; what our check of mysqlnd did
+more goes on top of it ([`backport-mysqlnd-overread-ours.patch`](freebsd/patches/5.6/backport-mysqlnd-overread-ours.patch)). Of the fixes of this period,
 TuxCare's alt-php56 5.6.40-135 (errata of 10.08.2026, for example
 [CLSA-2026:1786360064](https://errata.tuxcare.com/els_alt_php/el8/CLSA-2026-1786360064.html))
 fixes CVE-2026-9672, CVE-2026-17543 and CVE-2026-7260.
@@ -158,9 +181,9 @@ fixes CVE-2026-9672, CVE-2026-17543 and CVE-2026-7260.
 from 22.11.2024 to 25.04.2026; on 17.11.2026 it got the fixes for host names
 (GHSA-3cr5-j632-f35r), the network functions (GHSA-www2-q4fc-65wf), pgsql escaping
 (GHSA-hrwm-9436-5mv3) and SOAP (GHSA-85c2-q967-79q5, GHSA-453j-q27h-5p8x), and parts of
-those for the HTTP response headers (GHSA-hgf5-96fm-v528) and getimagesize().
-`freebsd/5.6` carries our ports of the rest (04.11.2026, rebuilt on his branch on
-20.11.2026), with their tests:
+those for the HTTP response headers (GHSA-hgf5-96fm-v528) and getimagesize(), patches of
+the series now. `freebsd/5.6` carries our ports of the rest (04.11.2026), on top of them,
+with their tests:
 
 | Area (patch) | Fixes |
 |---|---|
@@ -182,17 +205,17 @@ Not affected, nothing to port: GHSA-p3x9-6h7p-cgfc (CVE-2025-1219: 5.6 takes no
 charset from the Content-Type of a libxml stream) and GHSA-h96m-rvf9-jgm2
 (CVE-2025-14178: `array_merge()` of 5.6 does not add up the sizes beforehand).
 
-**The PHP security release of 19.11.2026 in 5.6.** Remi Collet's 7.4 and 8.1
-branches have its twelve fixes since the evening of the release (his commits of
-17.11.2026, published 19.11.2026), and with them the fixes of CVE-2024-11235 and
-GH-12705 that `freebsd/7.4` and `freebsd/8.1` carried as backports; his 5.6 branch got ten
-of them on 17.11.2026 ([NEWS of f98c3c2b](https://github.com/remicollet/php-src-security/blob/f98c3c2b5ffca6bed55e6d514307facdcfc35f78/NEWS)), all but GHSA-mmf9-xm3v-hg2x and the guard
-of GHSA-658j-r8rw-q6mx. So `freebsd/5.6` carries our ports of those two fixes of PHP 8.2.36
-(the commits of php-src named in the `Origin:` line of each patch), in
-`backport-zz-ghsa-*.patch`: `zz`, so that they come after the other backports, whose
-code some of them change. They are the code adapted to 5.6 (the `Description:` line
-says how), without the tests, which need PHP 8; each is skipped by itself if Remi's
-5.6 branch gets the same change. One part of GHSA-658j-r8rw-q6mx Remi leaves out of 7.4
+**The PHP security release of 19.11.2026 in 5.6.** Its twelve fixes are patches of the
+series of 7.4 and 8.1, from Remi Collet's branches (his commits of 17.11.2026, published
+19.11.2026), and with them the fix of GH-12705 that `freebsd/7.4` carried as a backport
+(his fix of CVE-2024-11235 he took back out of 7.4 and 8.1 on 20.11.2026: it affects 8.3 and
+later only); his 5.6 branch got ten of them on 17.11.2026 ([NEWS of f98c3c2b](https://github.com/remicollet/php-src-security/blob/f98c3c2b5ffca6bed55e6d514307facdcfc35f78/NEWS)), patches of the 5.6 series
+now, all but GHSA-mmf9-xm3v-hg2x and the guard of GHSA-658j-r8rw-q6mx. So `freebsd/5.6` carries
+our ports of those two fixes of PHP 8.2.36 (the commits of php-src named in the `Origin:` line
+of each patch), in `backport-zz-ghsa-*.patch`: `zz`, so that they come after the other backports,
+whose code some of them change. They are the code adapted to 5.6 (the `Description:` line
+says how), without the tests, which need PHP 8; each is skipped by itself once a patch of the
+series has the same change. One part of GHSA-658j-r8rw-q6mx Remi leaves out of 7.4
 and 8.1 ("Default change only"): the Error when a session setting is changed at run
 time while `session.upload_progress.enabled` is on, as PHP 8.2 and later have it.
 `freebsd/7.4` and `freebsd/8.1` add it on top of his backport,
@@ -207,17 +230,17 @@ for the JSON page too, as 8.x does,
 
 | Advisory | Fixes | Patches |
 |---|---|---|
-| GHSA-5j3f-64r7-f564 (CVE-2026-129538) | CGI: an underflow of PATH_INFO in `init_request_info()` | [5.6: Remi](https://github.com/remicollet/php-src-security/blob/f98c3c2b5ffca6bed55e6d514307facdcfc35f78/NEWS) |
-| GHSA-gr4f-wgx5-jpfv (CVE-2026-129496) | the error log: a use after free of the time zone cache outside of a request | [5.6: Remi](https://github.com/remicollet/php-src-security/blob/f98c3c2b5ffca6bed55e6d514307facdcfc35f78/NEWS) |
-| GHSA-qc49-hpvq-g2w6 (CVE-2026-129289) | FastCGI: an unread request body taken for the next request (smuggling) | [5.6: Remi](https://github.com/remicollet/php-src-security/blob/f98c3c2b5ffca6bed55e6d514307facdcfc35f78/NEWS) |
-| GHSA-3mg3-cr28-46gc (CVE-2026-129292) | FPM: the method, the user and the script unescaped on the status page (XSS) | [5.6: Remi](https://github.com/remicollet/php-src-security/blob/f98c3c2b5ffca6bed55e6d514307facdcfc35f78/NEWS), [5.6](freebsd/patches/5.6/backport-zz-ghsa-3mg3-cr28-46gc-json.patch) and [7.4](freebsd/patches/7.4/backport-zz-ghsa-3mg3-cr28-46gc-json.patch) (the JSON page) |
-| GHSA-jm4m-qfqx-967m (CVE-2026-129291) | FPM: a stdio pipe of a worker closed twice | [5.6: Remi](https://github.com/remicollet/php-src-security/blob/f98c3c2b5ffca6bed55e6d514307facdcfc35f78/NEWS) |
-| GHSA-68fq-fh7h-f8gr (CVE-2026-128090) | phar: a keyless signature accepted where a `.pubkey` asks for OpenSSL | [5.6: Remi](https://github.com/remicollet/php-src-security/blob/f98c3c2b5ffca6bed55e6d514307facdcfc35f78/NEWS) |
-| GHSA-fm2m-fjf5-v3cp (CVE-2026-126714) | session files: a write cut short left a mix of two sessions | [5.6: Remi](https://github.com/remicollet/php-src-security/blob/f98c3c2b5ffca6bed55e6d514307facdcfc35f78/NEWS) |
-| GHSA-658j-r8rw-q6mx (CVE-2026-115560) | session upload progress: off by default, the session settings not to be changed at run time while it is on | [5.6](freebsd/patches/5.6/backport-zz-ghsa-658j-r8rw-q6mx.patch) |
-| GHSA-q23r-hr55-xmpg (CVE-2026-15353) | SOAP: an out-of-bounds read on an empty `arraySize` | [5.6: Remi](https://github.com/remicollet/php-src-security/blob/f98c3c2b5ffca6bed55e6d514307facdcfc35f78/NEWS) |
-| GHSA-4646-p932-gw34 (CVE-2026-129506) | SOAP: the DTD freed while its entities were still in use | [5.6: Remi](https://github.com/remicollet/php-src-security/blob/f98c3c2b5ffca6bed55e6d514307facdcfc35f78/NEWS) |
-| GHSA-f6gg-rchx-xw8j (CVE-2026-128064) | `HTTPS://` and `FTPS://` in capitals went in plain text | [5.6: Remi](https://github.com/remicollet/php-src-security/blob/f98c3c2b5ffca6bed55e6d514307facdcfc35f78/NEWS) |
+| GHSA-5j3f-64r7-f564 (CVE-2026-129538) | CGI: an underflow of PATH_INFO in `init_request_info()` | [5.6: `129`](freebsd/patches/5.6/backport-129-ghsa-5j3f-64r7-f564-cgi.patch) |
+| GHSA-gr4f-wgx5-jpfv (CVE-2026-129496) | the error log: a use after free of the time zone cache outside of a request | [5.6: `133`](freebsd/patches/5.6/backport-133-ghsa-gr4f-wgx5-jpfv-date.patch) |
+| GHSA-qc49-hpvq-g2w6 (CVE-2026-129289) | FastCGI: an unread request body taken for the next request (smuggling) | [5.6: `131`](freebsd/patches/5.6/backport-131-ghsa-qc49-hpvq-g2w6-sapi.patch) |
+| GHSA-3mg3-cr28-46gc (CVE-2026-129292) | FPM: the method, the user and the script unescaped on the status page (XSS) | [5.6: `130`](freebsd/patches/5.6/backport-130-ghsa-3mg3-cr28-46gc-fpm.patch), [5.6](freebsd/patches/5.6/backport-zz-ghsa-3mg3-cr28-46gc-json.patch) and [7.4](freebsd/patches/7.4/backport-zz-ghsa-3mg3-cr28-46gc-json.patch) (the JSON page) |
+| GHSA-jm4m-qfqx-967m (CVE-2026-129291) | FPM: a stdio pipe of a worker closed twice | [5.6: `137`](freebsd/patches/5.6/backport-137-ghsa-jm4m-qfqx-967m-fpm.patch) |
+| GHSA-68fq-fh7h-f8gr (CVE-2026-128090) | phar: a keyless signature accepted where a `.pubkey` asks for OpenSSL | [5.6: `128`](freebsd/patches/5.6/backport-128-ghsa-68fq-fh7h-f8gr-phar.patch) |
+| GHSA-fm2m-fjf5-v3cp (CVE-2026-126714) | session files: a write cut short left a mix of two sessions | [5.6: `134`](freebsd/patches/5.6/backport-134-ghsa-fm2m-fjf5-v3cp-session.patch) |
+| GHSA-658j-r8rw-q6mx (CVE-2026-115560) | session upload progress: off by default, the session settings not to be changed at run time while it is on | [5.6: `135`](freebsd/patches/5.6/backport-135-ghsa-658j-r8rw-q6mx-session.patch) and [ours](freebsd/patches/5.6/backport-zz-ghsa-658j-r8rw-q6mx.patch) (the guard) |
+| GHSA-q23r-hr55-xmpg (CVE-2026-15353) | SOAP: an out-of-bounds read on an empty `arraySize` | [5.6: `127`](freebsd/patches/5.6/backport-127-ghsa-q23r-hr55-xmpg-soap.patch) |
+| GHSA-4646-p932-gw34 (CVE-2026-129506) | SOAP: the DTD freed while its entities were still in use | [5.6: `132`](freebsd/patches/5.6/backport-132-ghsa-4646-p932-gw34-soap.patch) |
+| GHSA-f6gg-rchx-xw8j (CVE-2026-128064) | `HTTPS://` and `FTPS://` in capitals went in plain text | [5.6: `136`](freebsd/patches/5.6/backport-136-ghsa-f6gg-rchx-xw8j-http.patch) |
 | GHSA-mmf9-xm3v-hg2x (CVE-2026-127960) | HTTP: a header of many folded lines was joined in quadratic time | [5.6](freebsd/patches/5.6/backport-zz-ghsa-mmf9-xm3v-hg2x.patch) |
 
 What changes for scripts: `session.upload_progress.enabled` is off by default (on
@@ -241,7 +264,7 @@ its `Origin:` line:
 | 5.6 | `backport-fileinfo-libmagic.patch` | the bundled libmagic 5.17: CVE-2019-18218 and six fixes of file 5.30 and 5.31 for crafted files |
 | 5.6 | `backport-disabled-class-properties.patch` | bug #77494: reading a property of a class in `disable_classes` crashed |
 | 5.6 | [`files/patch-ssh2-0.13`](https://github.com/azsupport/ports/blob/main/security/php56-ssh2/files/patch-ssh2-0.13) of `security/php56-ssh2` of azsupport/ports | `ssh2.sftp://$sftp/...` with the resource in the URL (PHP 5.6.28 and later) |
-| 8.2 | `backport-separate-live-range.patch` | CVE-2024-11235: a use-after-free with `??=` on a property of the result of a call (fixed upstream in 8.3.19 and 8.4.5 only; Remi's 7.4 and 8.1 have it since 19.11.2026) |
+| 8.2 | `backport-separate-live-range.patch` | CVE-2024-11235: a use-after-free with `??=` on a property of the result of a call (fixed upstream in 8.3.19 and 8.4.5 only; Remi Collet took it into his 7.4 and 8.1 on 02.11.2026 and back out on 20.11.2026: it affects 8.3 and later only) |
 | 8.1, 8.2 | `backport-fpm-scoreboard-readers.patch` | GH-13437: the status page of php-fpm under load, "scoreboard: failed to lock (already locked)" |
 | 8.1 | `backport-gd-font-uninitialized.patch` | GH-13082: the gd functions with a font of `imageloadfont()` used an uninitialised value |
 | 5.6 (PCRE 8.45), 7.4 to 8.6 (PCRE2 10.49) | [`freebsd/pcre/`](freebsd/pcre) | see [Bundled PCRE](#bundled-pcre) |
@@ -258,8 +281,8 @@ has not closed in a release; each patch names its source in its `Origin:` line:
 | Branch | Patch | Fixes |
 |---|---|---|
 | 7.4, 8.1 to 8.6 | `backport-mysqlnd-greet-scramble.patch` | mysqlnd: a greeting of the server that ended inside the second part of the scramble gave the bytes after the packet to the scramble (an over-read, open in php-src too); our check of 5.6, with the stricter bound of php-src [pull request 26018](https://github.com/php/php-src/pull/26018) (open), and two fake server tests |
-| 5.6, 8.2 to 8.6 | `backport-zz-soap-gh25628-dtd-node.patch` | SOAP, GH-25628: the DTD that the fix of GHSA-4646-p932-gw34 keeps in the document was taken for the element it is named after (the Envelope of a request, a WSDL, a schema); php-src [7d0baa8ae0](https://github.com/php/php-src/commit/7d0baa8ae035620eee1b1f6187b3668cbfa3ac62) of 30.11.2026 (8.6: in php-8.6.1RC1, not in 8.6.0), in Remi Collet's 7.4 and 8.1, not in his 5.6 |
-| 5.6 | `backport-rename-exdev-eperm-ours.patch` | bug #77630 as the branch of Remi carries it (0c78ce21f9): `rename()` between file systems failed when `chown()` or `chmod()` of the copy failed with EPERM (a process that is not root, a source file of a group it is not in) and went on at the other errors, the other way round against php-src; the conditions of php-src (14.12.2026) |
+| 5.6, 8.2 to 8.6 | `backport-zz-soap-gh25628-dtd-node.patch` | SOAP, GH-25628: the DTD that the fix of GHSA-4646-p932-gw34 keeps in the document was taken for the element it is named after (the Envelope of a request, a WSDL, a schema); php-src [7d0baa8ae0](https://github.com/php/php-src/commit/7d0baa8ae035620eee1b1f6187b3668cbfa3ac62) of 30.11.2026 (8.6: in php-8.6.1RC1, not in 8.6.0), in the series of 7.4 and 8.1 (from Remi Collet's branches), not in his 5.6 |
+| 5.6 | `backport-rename-exdev-eperm-ours.patch` | on top of bug #77630 as the patch `backport-008` of the series carries it (Remi's 0c78ce21f9): `rename()` between file systems failed when `chown()` or `chmod()` of the copy failed with EPERM (a process that is not root, a source file of a group it is not in) and went on at the other errors, the other way round against php-src; the conditions of php-src (14.12.2026) |
 
 **The commits.** Every branch is upstream plus these commits, in this order:
 
@@ -267,7 +290,7 @@ has not closed in a release; each patch names its source in its `Origin:` line:
 |---|---|---|
 | 1 | **Apply curated FreeBSD ports patches** | the patches of `lang/phpXY` in the [FreeBSD ports collection](https://github.com/freebsd/freebsd-ports) that matter here ([below](#freebsd-ports-patches-applied-and-not-applied)), as files with a description and origin line in [`freebsd/patches/`](freebsd/patches). It also removes the upstream `.github/` directory, so that php-src's own CI does not run in this fork (release tarballs never contain it anyway) |
 | 2 | **Apply build compatibility patches** | in every branch the file name of the Apache module (`libphpXY.so`), in 5.6 and 7.4 also the changes that make an old branch build and work on current FreeBSD: [Build compatibility patches](#build-compatibility-patches) |
-| 3 | **Backport security fixes** | only while there is one (now 5.6, 7.4, 8.1 and 8.2): [Interim backports](#interim-backports) |
+| 3 | **Backport security fixes** | 5.6, 7.4 and 8.1: the fixes that came after their last release (the numbered series, each patch with its origin), and ours; the other versions only while there is one (now 8.2 to 8.6): [Backports](#backports) |
 | 4 | **Bundle curl** | curl in `ext/curl/libcurl` and its libraries in `ext/curl/deps`, built into PHP with `--with-curl=bundled`: [Bundled curl](#bundled-curl) |
 | 5 | **Bundle PCRE** | the newest PCRE2 (5.6: PCRE 8.45) instead of the one upstream bundles: [Bundled PCRE](#bundled-pcre) |
 | 6 | **Add the build options of this fork** | the built-in OPcache and no extension loading, off unless given to configure: [Built-in OPcache and no extension loading](#built-in-opcache-and-no-extension-loading) |
@@ -287,7 +310,7 @@ The build id:
 
 | Mirrored | How |
 |---|---|
-| Remi Collet's branches | under their original names (`PHP-5.6-security-backports-openssl11`, `PHP-7.4-security-backports`, `PHP-8.1-security-backports`), kept current by the workflow |
+| Remi Collet's branches | under their original names (`PHP-5.6-security-backports-openssl11`, `PHP-7.4-security-backports`, `PHP-8.1-security-backports`), as they were while 5.6, 7.4 and 8.1 came from them (until 16.12.2026); no longer kept current: his branches are a source of patches now ([`freebsd/remi.conf`](freebsd/remi.conf)) |
 | Release tags | `php-5.6.40`, `php-7.4.33`, `php-8.1.34`, `php-8.2.34`, `php-8.3.35` and `php-8.4.26`, once on 21.10.2026. Newer official tags are not mirrored, because pushing them would start php-src's tag-triggered CI here, but their full history is part of the `freebsd/8.x` branches |
 
 ### FreeBSD ports patches: applied and not applied
@@ -1202,7 +1225,7 @@ calls [`tools/sync.sh`](tools/sync.sh):
 1. resolves the upstream commit of every target in
    [`freebsd/targets.conf`](freebsd/targets.conf) with `git ls-remote`;
 2. skips targets whose branch already carries that commit and the same patch set;
-3. otherwise rebuilds `freebsd/<version>`, mirrors Remi's branch, generates a
+3. otherwise rebuilds `freebsd/<version>`, generates a
    tarball with [`tools/makedist.sh`](tools/makedist.sh) (Ubuntu 24.04 autoconf,
    bison and re2c) and publishes the releases.
 
@@ -1249,7 +1272,8 @@ a PECL extension is taken when it is out.
 | FreeBSD ports commits that change the patches or the build | their ports, `lang/php8x` and the ports of the conf files of azbsd, FFmpeg and ImageMagick in azsupport/ports (after their ports commit) |
 | A port that has the version of a `take` line now | the libraries and programs of azbsd: the line can go |
 | Release files in the distinfo of a port that the bundle has not | the ports of curl and its libraries (not while the bundle is ahead of the port) |
-| The end of security support, from 60 days before it on | the branches built from php-src tags (8.2: 31.12.2026), with whether Remi Collet's backports have a branch to switch to |
+| The end of security support, from 60 days before it on: the branch stays on the last release, and the fixes after it come as numbered patches with their origin | the branches built from php-src tags that are not end-of-life yet (8.2: 31.12.2026), with whether Remi Collet's backports have a branch for the version, one of the sources of those patches |
+| The commits of Remi Collet's security branches after the one the series was reviewed up to: to review into patches | 5.6, 7.4 and 8.1 ([`freebsd/remi.conf`](freebsd/remi.conf)) |
 | Commits of Gentoo and OpenBSD (their patches) | the ports of azsupport/ports, the libraries of azbsd, PHP 8.x and the PECL extensions (`gentoo` and `openbsd` rows, after the day of their review) |
 | Advisories of Debian (DSA, DLA) and of Freexian's Extended LTS (ELA); uploads to Debian unstable of the packages whose upstream is gone (unzip, zip, libgd, libmcrypt, libxslt, t1lib, vsftpd, 3proxy) | the same, and php7.0, php7.3, php7.4 (ELTS), php8.2, php8.4 of Debian for the PHP branches (`debian` rows) |
 | Uploads of PHP to the PPA of Ondřej Surý and to Ubuntu, with their changelog: the fixes they backport to branches out of upstream support | 5.6, 7.4, 8.1 … 8.6 of Surý, php8.1 of Ubuntu 22.04, php8.3 of 24.04, php8.5 of 26.04 (`sury` and `ubuntu` rows) |
@@ -1295,14 +1319,26 @@ their configure option is given; they are applied last, in name order, as the
 commit "Add the build options of this fork", and listed in the branch README and
 the release notes. One that stops applying fails the build.
 
-### Interim backports
+### Backports
 
-If an end-of-life branch needs a security fix before Remi Collet publishes one,
-a git-format patch (`-p1`, with `Description:` and `Origin:` lines on top) can be
-put into `freebsd/patches/<version>/backport-*.patch`. It is applied as an extra
-commit, "Backport security fixes", and flagged in the branch README. Once the
-upstream branch contains the same change (the patch applies in reverse), it is
-skipped automatically, so the branch falls back to upstream's own fix.
+The security fixes that are not in the upstream release a branch is built from are git-format
+patches (`-p1`, with `Description:` and `Origin:` lines on top) in
+`freebsd/patches/<version>/backport-*.patch`, applied as one commit, "Backport security fixes",
+and listed in the branch README and the release notes. One that applies in reverse (the upstream
+release or a patch before it has the same change) is skipped by itself.
+
+For 5.6, 7.4 and 8.1, which php-src no longer releases, they are the fixes that came after the
+last release: the numbered series `backport-NNN-*.patch`, made from the commits of php-src and of
+the branches that went on with the version, Remi Collet's among them (`Via:` names his commits),
+in the order they came, each naming where its code comes from in its `Origin:` line; after them
+come the fixes of ours and those the series lacks. The commits of Remi's branches after the one
+the series was reviewed up to ([`freebsd/remi.conf`](freebsd/remi.conf)) open an issue of the
+[upstream check](#upstream-check): they are reviewed into the next patches, compared code against
+code with ours where a patch of ours fixes the same, and the row of the version in
+`freebsd/remi.conf` moves on.
+
+For the versions php-src still releases, a backport is interim: a fix that is not in a release
+yet, which drops out by itself once the release that has it is built.
 
 ### Token
 
@@ -1320,8 +1356,9 @@ the `freebsd/8.x` branches could be rejected without `SYNC_TOKEN`.
   monthly managed support (24/7 monitoring, security patching, backups) for
   projects where downtime costs money.
 - PHP: the PHP Group, PHP License (see `LICENSE` in each source branch).
-- Security backports for end-of-life branches: Remi Collet,
-  [remicollet/php-src-security](https://github.com/remicollet/php-src-security).
+- Security backports for end-of-life branches, one of the sources of the patches of 5.6, 7.4
+  and 8.1 (each names its own in its `Origin:` and `Via:` lines): Remi Collet and the others who
+  work in [remicollet/php-src-security](https://github.com/remicollet/php-src-security).
 - FreeBSD ports patches: the FreeBSD ports maintainers, BSD-2-Clause.
 - The packages of azbsd: each program and library under its own licence, in the
   package (`/usr/local/share/licenses/<package>/`, `/usr/local/azbsd/LICENSES/`);
