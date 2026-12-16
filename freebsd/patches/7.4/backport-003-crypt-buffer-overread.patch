@@ -1,4 +1,4 @@
-Description: Crypt: Fix possible buffer overread in php_crypt()
+Description: bug #81744 (CVE-2023-0567): Crypt: Fix possible buffer overread in php_crypt()
 Origin: php-src commit a92acbad873a05470af1a47cb785a18eadd827b5 (Tim Düsterhus, 12.02.2023, PHP-8.0)
 Via: remicollet/php-src-security PHP-7.4-security-backports ed0281b588 (Remi Collet, 13.02.2023)
 

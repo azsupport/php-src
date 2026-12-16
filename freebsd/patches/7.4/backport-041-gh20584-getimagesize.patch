@@ -1,4 +1,4 @@
-Description: GH-20584: Information Leak of Memory
+Description: GH-20584 (GHSA-3237-qqm7-mfv7, CVE-2025-14177): Information Leak of Memory
 Origin: php-src commit c5f28c7cf0a052f48e47877c7aa5c5bcc54f1cfc (Niels Dossche, 16.12.2025, PHP-8.1), adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (6cf0fb3c48)
 Via: remicollet/php-src-security PHP-7.4-security-backports 6cf0fb3c48 (Remi Collet, 18.12.2025)
 

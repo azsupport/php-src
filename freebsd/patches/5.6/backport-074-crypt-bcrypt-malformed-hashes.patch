@@ -1,4 +1,4 @@
-Description: Crypt: Fix validation of malformed BCrypt hashes
+Description: bug #81744 (CVE-2023-0567): Crypt: Fix validation of malformed BCrypt hashes
 Origin: php-src commit c840f71524067aa474c00c3eacfb83bd860bfc8a (Tim Düsterhus, 12.02.2023, PHP-8.0)
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 ed8df26f0b (Remi Collet, 13.02.2023)
 
