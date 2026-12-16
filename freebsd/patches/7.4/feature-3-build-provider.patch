@@ -3,10 +3,10 @@ Option: PHP_BUILD_PROVIDER=<text> in the environment of configure
 Origin: azsupport; the variable and the row as in php-src (configure.ac and ext/standard/info.c of PHP 8.1)
 
 diff --git a/configure.ac b/configure.ac
-index 47e4c31..82062f4 100644
+index dd2a3e6..1fb21cd 100644
 --- a/configure.ac
 +++ b/configure.ac
-@@ -1369,6 +1369,9 @@ PHP_UNAME=${PHP_UNAME:-$UNAME}
+@@ -1348,6 +1348,9 @@ PHP_UNAME=${PHP_UNAME:-$UNAME}
  AC_DEFINE_UNQUOTED(PHP_UNAME,"$PHP_UNAME",[uname -a output])
  PHP_OS=`uname | xargs`
  AC_DEFINE_UNQUOTED(PHP_OS,"$PHP_OS",[uname output])

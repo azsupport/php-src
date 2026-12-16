@@ -1,38 +1,6 @@
-Description: opcache.huge_code_pages works on FreeBSD: the code of PHP goes onto 2 MB pages of physical memory with one mmap of an anonymous largepage shm object (shm_create_largepage(3), FreeBSD 13 and later) over it, read and execute only: never writable, never writable and executable, never absent, also with kern.elf64.allow_wx=0; with no free 2 MB pages nothing changes and nothing is said (a line of the debug level). The FreeBSD code of opcache.so (php-src 6a8260a0, 2018) took the addresses of its own sysctl buffer for those of the program and never moved anything, silently; its move maps the code writable and executable with MAP_FIXED, which FreeBSD with W^X refuses after it has removed the code. An OPcache built into PHP (--enable-opcache-static) uses it too: the swap is safe for the code that runs. configure links the programs of PHP with -z max-page-size=2097152 on FreeBSD/amd64, as php-src does on Linux: they load at a 2 MB boundary, the same blocks of the code are taken at every start, and the block the code ends in, where the executor is, is taken too.
-Origin: azsupport (aZ, 15.12.2026), the same code as freebsd/patches/8.5/compat-opcache-huge-code-pages.patch; applies with patch -F0 on the Remi Collet branch PHP-7.4-security-backports at c9410b00d4a8 (PHP 7.4.33)
+Description: opcache.huge_code_pages works on FreeBSD: the code of PHP goes onto 2 MB pages of physical memory with one mmap of an anonymous largepage shm object (shm_create_largepage(3), FreeBSD 13 and later) over it, read and execute only: never writable, never writable and executable, never absent, also with kern.elf64.allow_wx=0; with no free 2 MB pages nothing changes and nothing is said (a line of the debug level). The FreeBSD code of opcache.so (php-src 6a8260a0, 2018) took the addresses of its own sysctl buffer for those of the program and never moved anything, silently; its move maps the code writable and executable with MAP_FIXED, which FreeBSD with W^X refuses after it has removed the code. An OPcache built into PHP (--enable-opcache-static) uses it too: the swap is safe for the code that runs. Unlike 8.1 to 8.4, the programs of 7.4 are not linked to load at a 2 MB boundary (no -z max-page-size=2097152): their load address keeps its whole randomness, in steps of 4 KB, and the whole 2 MB blocks of the code that get moved are random ones, others at every start, with the executor in them or not. The php.ini of the packages of azsupport has the option off for 7.4 (aZ, 16.12.2026: no gain was measured on 7.4); this patch keeps it working, with no warning and no error, where someone turns it on.
+Origin: azsupport (aZ, 15.12.2026; without the 2 MB alignment of the programs since 16.12.2026), the same code as freebsd/patches/8.5/compat-opcache-huge-code-pages.patch; applies with patch -F0 on the Remi Collet branch PHP-7.4-security-backports at c9410b00d4a8 (PHP 7.4.33)
 
-diff --git a/configure.ac b/configure.ac
-index 3c89bd8b7..b40c0fbc5 100644
---- a/configure.ac
-+++ b/configure.ac
-@@ -1078,6 +1078,27 @@
-         fi
-     fi
-     ;;
-+  x86_64-*-freebsd* | amd64-*-freebsd*)
-+    dnl azsupport/php-src: on FreeBSD too the programs of PHP are loaded at a 2 MB
-+    dnl boundary, for opcache.huge_code_pages (the whole 2 MB blocks of their
-+    dnl code are the same at every start, and free address space follows the
-+    dnl block the code ends in).
-+    AC_MSG_CHECKING(linker support for -zmax-page-size=2097152)
-+    save_LDFLAGS=$LDFLAGS
-+    LDFLAGS="$LDFLAGS -Wl,-zmax-page-size=2097152"
-+    AC_RUN_IFELSE(
-+        [AC_LANG_PROGRAM()],
-+        [ac_cv_max_page_size=yes],
-+        [ac_cv_max_page_size=no],
-+        [ac_cv_max_page_size=no])
-+    LDFLAGS=$save_LDFLAGS
-+    if test "$ac_cv_max_page_size" = "yes"; then
-+        AC_MSG_RESULT([yes])
-+        EXTRA_LDFLAGS_PROGRAM="$EXTRA_LDFLAGS_PROGRAM -Wl,-zmax-page-size=2097152"
-+    else
-+        AC_MSG_RESULT([no])
-+    fi
-+    ;;
- esac
- 
- enable_shared=yes
 diff --git a/ext/opcache/ZendAccelerator.c b/ext/opcache/ZendAccelerator.c
 index 729478ade..53b684882 100644
 --- a/ext/opcache/ZendAccelerator.c
