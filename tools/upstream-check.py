@@ -1825,6 +1825,15 @@ def check_release_rows():
 
         later = sorted((v for v in found if (line == "*" or release_line(v, depth) == line)
                         and vkey(v) > vkey(version)), key=vkey, reverse=True)
+        # the result of every row in the log, so that a row read without news is seen as read
+        same = [v for v in found if line == "*" or release_line(v, depth) == line]
+        head = max(same, key=vkey) if same else None
+        if later:
+            log("release %s: newest %s > ours %s (%s): an issue" % (name, later[0], version, mine))
+        elif head and vkey(head) == vkey(version):
+            log("release %s: newest %s = ours (%s)" % (name, version, mine))
+        else:
+            log("release %s: ours %s, newest of the line %s: %s (%s)" % (name, version, line, head or "none", mine))
         if later:
             v = later[0]
             lines = ["Releases %sof **%s** after ours (%s, %s), newest first, of %s:" % (
@@ -1854,6 +1863,7 @@ def check_release_rows():
             body += ["After the review (aZ decides when ours moves to a new line): a port of the line %s, or the "
                      "line of ours kept, then the version of `release %s` in `freebsd/upstream.conf`; the next "
                      "check closes this issue." % (top, name)]
+            log("release %s: the line %s is out (%s), ours %s: an issue" % (name, top, vs[0], version))
             findings.append({"key": "release:line:%s:%s" % (name, top), "kind": "release",
                              "title": "%s: the line %s is out (%s; ours: %s)" % (name, top, vs[0], version),
                              "body": "\n".join(body)})
