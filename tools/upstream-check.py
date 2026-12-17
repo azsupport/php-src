@@ -3558,12 +3558,20 @@ class Issues:
             if f.get("point") and f["point"][2]:
                 mark += "\n" + POINT_MARK % f["point"]
             body = "%s\n\ncc @%s\n\n%s\n\n%s" % (f["body"], owner, mark, FOOTER)
-            issue = self.known.get(f["key"])
-            if issue is None and f.get("legacy") and f["legacy"] != f["key"] and f["legacy"] in self.known:
-                # the issue of the row when it was dated (its key: the day): it goes on under the point of the
-                # day, closed or open as it is (a closed one: not wanted), so the conversion opens no issue anew
-                issue = self.known[f["legacy"]]
-                keys.add(f["legacy"])
+            issue, old = self.known.get(f["key"]), None
+            if issue is None and f.get("legacy") and f.get("point"):
+                # a row still dated: its issue of that day; a row converted from a day: its open issue of a day
+                prefix = f["legacy"][:len(f["legacy"]) - len(f["point"][1])]
+                old = f["legacy"] if f["legacy"] in self.known else None
+                if old is None:
+                    dated = sorted((i["number"], k) for k, i in self.known.items() if i["state"] == "open" and
+                                   k.startswith(prefix) and is_day(k[len(prefix):]))
+                    old = dated[-1][1] if dated else None
+            if old and old != f["key"]:
+                # the issue of the row when it was dated (its key: the day): it goes on under the point, closed or
+                # open as it is (a closed one: not wanted), so the conversion opens no issue anew
+                issue = self.known[old]
+                keys.add(old)
                 if self.api("PATCH", "issues/%d" % issue["number"], {"title": f["title"], "body": body}):
                     print("moved #%d to %s: %s" % (issue["number"], f["key"], f["title"]))
                     self.known[f["key"]] = dict(issue, title=f["title"], body=body)
