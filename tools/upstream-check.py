@@ -50,7 +50,7 @@ The libraries of /usr/local/azbsd built from ports (static in /usr/local/azbsd/s
 shared in /usr/local/azbsd/lib), and the packages built against them (FFmpeg,
 ImageMagick): the ports of azsupport/ports build them (since 08.11.2026), each from
 a conf file of its own there (PORTS_CONF: azbsd/azbsd/files/deps.conf,
-multimedia/ffmpeg/files/ffmpeg.conf, graphics/ImageMagick7/files/imagemagick.conf),
+multimedia/ffmpeg/files/ffmpeg.conf, graphics/imagemagick7/files/imagemagick.conf),
 which this check reads from a checkout of azsupport/ports (--ports, default
 ports/ of this checkout: the workflow checks it out there):
 their upstream releases ("upstream" lines: tags or a directory listing) newer than
@@ -59,11 +59,13 @@ the commits to their ports after the ports commit of the conf file; and a port
 that has caught up with a take line, which can go then.
 
 Other distributions (aZ, 11.11.2026: the FreeBSD tree lacked fixes that they
-carry), each row of freebsd/upstream.conf with the date of its last review:
+carry), each row of freebsd/upstream.conf with its point, the last record reviewed (a
+commit, the advisories and a version, an entry, the time of a record; a day until
+17.12.2026, read as the last record before it: point_of):
 "gentoo", "openbsd", "nixos", "macports", "homebrew", "alpine", "void" and
 "pkgsrc" lines (TREES), and "tree" lines that name any repository and branch on
 GitHub (OpenEmbedded, Buildroot, Wolfi, Photon OS, OpenWrt): the commits that landed
-on the branch after that date and change a directory or a file (their patches),
+on the branch after that commit and change a directory or a file (their patches),
 read with git, not with the API of GitHub (check_trees: one fetch of a few weeks of
 commits per branch, then the trees of the commits compared; a merge lands the
 commits of its pull request, whatever their dates); "slackware" lines, the entries
@@ -88,11 +90,11 @@ CVE List does not give.
 The RPM distributions (aZ, 12.11.2026): "fedora", "centos-stream" and
 "almalinux" lines, the commits of the dist-git repository of a package (Fedora
 with EPEL; CentOS Stream: the sources of RHEL 9 and 10; AlmaLinux: those of RHEL
-8 to 10 with the module streams and Alma's own backports) after the date of the
-line, on every branch or on those its fifth column (a regular expression) names:
-the backports these distributions carry, often to old versions. The line
-"fedora <package> <date> <ours> [<branches>]"; a clone of the repository without
-its file contents, the commits after the date with their branches.
+8 to 10 with the module streams and Alma's own backports) that the heads of the point
+of the line do not reach, on every branch or on those its fifth column (a regular
+expression) names: the backports these distributions carry, often to old versions. The
+line "fedora <package> <point> <ours> [<branches>]"; a clone of the repository without
+its file contents, the commits after the point with their branches.
 UPSTREAM_EXTRA_ROWS (lines of upstream.conf, separated by newlines or ";") is
 read after freebsd/upstream.conf: a test of rows, with --dry-run; --only runs some
 of the checks (a closed source leaves the issues of the others alone).
@@ -172,10 +174,15 @@ PHP_BRANCHES = "https://www.php.net/releases/branches.php"
 REMI_SECURITY = "https://github.com/remicollet/php-src-security"
 EOL_NOTICE_DAYS = 60
 MARK = "<!-- upstream-check: %s -->"
+# the row of a finding of a point, its point in upstream.conf and the point to set after the review: what
+# tools/upstream-points.py <issues> writes into the row
+POINT_MARK = "<!-- upstream-point: %s %s %s -->"
 # the last line of the body of an issue: the copyright of aZsupport.com. GitHub draws an issue
 # with a break on the page for each line break of the text: each paragraph is one line
 FOOTER = "© [aZBSD.com](https://azbsd.com), [aZsupport.com](https://azsupport.com)"
-STAGE = {"alpha": 0, "a": 0, "beta": 1, "b": 1, "rc": 2}
+# The stages before a release; "pre" with the date of a snapshot of the master of an upstream
+# before its release (libgd 2.4.0pre20261007, as OpenBSD names it), before an alpha
+STAGE = {"pre": -1, "alpha": 0, "a": 0, "beta": 1, "b": 1, "rc": 2}
 # Makefile lines of a port that only follow a new release (or a new PHP flavor).
 VERSION_LINE = re.compile(
     r"^[-+]\s*(#.*)?$|^[-+]\s*(PORTVERSION|DISTVERSION|DISTVERSIONPREFIX|"
@@ -392,8 +399,9 @@ def http(url):
 
 
 def vkey(v):
-    """Sort key of 6.3.0, 4.0.5.2, 8.2, 2.0.6RC1, 3.2.17RC1, 2.0.1b; None for anything else."""
-    m = re.fullmatch(r"(\d+(?:\.\d+){0,3})(?:[-.]?(alpha|beta|rc|a|b)\.?(\d*))?", v or "", re.I)
+    """Sort key of 6.3.0, 4.0.5.2, 8.2, 2.0.6RC1, 3.2.17RC1, 2.0.1b, 2.4.0pre20261007; None for
+    anything else."""
+    m = re.fullmatch(r"(\d+(?:\.\d+){0,3})(?:[-.]?(alpha|beta|pre|rc|a|b)\.?(\d*))?", v or "", re.I)
     if not m:
         return None
     nums = [int(x) for x in m.group(1).split(".")]
@@ -436,10 +444,13 @@ def tag_version(tag, name=None):
 PORTS_CONF = {
     "deps.conf": "azbsd/azbsd/files/deps.conf",
     "ffmpeg.conf": "multimedia/ffmpeg/files/ffmpeg.conf",
-    "imagemagick.conf": "graphics/ImageMagick7/files/imagemagick.conf",
+    "imagemagick.conf": "graphics/imagemagick7/files/imagemagick.conf",
 }
 # deps.conf of a checkout of the ports of before 13.12.2026 (the port azsupport/azsupport)
 PORTS_CONF_BEFORE = "azsupport/azsupport/files/deps.conf"
+# imagemagick.conf of a checkout of the ports of before 17.12.2026, when the ports of azsupport/ports took
+# names in lower case (graphics/ImageMagick7 before)
+PORTS_IM_CONF_BEFORE = "graphics/ImageMagick7/files/imagemagick.conf"
 # the checkout of azsupport/ports (main() sets it from --ports)
 PORTS_DIR = os.path.join(ROOT, "ports")
 # where the reviewed revision of the ports of a bundle is kept
@@ -451,7 +462,7 @@ PORTS_STEPS = ("run %s on main with `publish` (https://github.com/azsupport/port
 BUNDLES = [(c, n, w, PORTS_BUILD, PORTS_STEPS % PORTS_BUILD) for c, n, w in (
     ("deps.conf", "phpdeps", "the packages azbsd (/usr/local/azbsd) and curl"),
     ("ffmpeg.conf", "ffmpeg", "the package ffmpeg"),
-    ("imagemagick.conf", "imagemagick", "the packages ImageMagick6 and ImageMagick7"),
+    ("imagemagick.conf", "imagemagick", "the packages imagemagick6 and imagemagick7"),
 )]
 # Slave ports whose patches and build are in their master port.
 MASTER_PORTS = {"multimedia/libx264": "multimedia/x264"}
@@ -1101,15 +1112,16 @@ def ours(what):
 
 def tree_rows():
     """The rows of upstream.conf read from a git tree on GitHub: dicts with the kind of
-    row, repo, name, branch, path, date, what (<ours>), label (<dir>[@<branch>], or
-    <repo>@<branch>:<path> for a "tree" row) and row (how upstream.conf names it)."""
+    row, repo, name, branch, path, point (a commit, or a day: point_of), what (<ours>), label
+    (<dir>[@<branch>], or <repo>@<branch>:<path> for a "tree" row) and row (how upstream.conf
+    names it)."""
     rows = []
     for r in conf("upstream.conf"):
         if r[0] in TREES and len(r) >= 4:
             repo, name, default, at = TREES[r[0]]
             path, _, branch = r[1].partition("@") if at else (r[1], "", "")
             rows.append({"kind": r[0], "repo": repo, "name": name, "branch": branch or default,
-                         "path": path.strip("/"), "date": r[2], "what": r[3], "label": r[1],
+                         "path": path.strip("/"), "point": r[2], "what": r[3], "label": r[1],
                          "row": "%s %s" % (r[0], r[1])})
         elif r[0] == "tree" and len(r) >= 5:
             repo, _, branch = r[1].partition("@")
@@ -1117,7 +1129,7 @@ def tree_rows():
                 warn("upstream.conf: tree %s %s: not <owner>/<repo>@<branch>" % (r[1], r[2]))
                 continue
             rows.append({"kind": "tree", "repo": repo, "name": r[1], "branch": branch,
-                         "path": r[2].strip("/"), "date": r[3], "what": r[4], "label": "%s:%s" % (r[1], r[2]),
+                         "path": r[2].strip("/"), "point": r[3], "what": r[4], "label": "%s:%s" % (r[1], r[2]),
                          "row": "tree %s %s" % (r[1], r[2])})
     return rows
 
@@ -1126,6 +1138,65 @@ def day_end(day):
     """The Unix time of the end of a day (YYYY-MM-DD) in UTC."""
     d = datetime.datetime.strptime(day, "%Y-%m-%d").replace(tzinfo=datetime.timezone.utc)
     return int(d.timestamp()) + 86399
+
+
+# The point of a row of the other distributions (aZ, 17.12.2026 00:34, on the question of
+# docs/distro-patches-issues-261208.md of azsupport/azsupport: «как экономнее и лучше тебе
+# понятно»): the last record reviewed, not a day - a commit of a git tree, an advisory or a
+# version of an archive, an entry, or the time of a record where the source dates its records
+# itself; the next check lists what came after it. A day ("after" the end of it, the points
+# until 17.12.2026) lost the records of the day that came after its review (python312 of
+# openSUSE, 25.11.2026). A day is still read, as the last record before its start (the records
+# of the day are listed again: rather twice than lost), and such a row is printed with the
+# point of its day, "point" lines at the end of the log, for its conversion.
+DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
+TIME_POINT = re.compile(r"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(\.\d{1,9})?Z")
+POINTS = []        # (row, its day, the point of the day) of the rows still dated
+
+
+def is_day(p):
+    return bool(DAY.fullmatch(p or ""))
+
+
+def day_start(day):
+    """The Unix time of the start of a day (YYYY-MM-DD) in UTC."""
+    return day_end(day) - 86399
+
+
+def point_of(row, point, eff):
+    """The point a row is read from: eff, the point of the day, for a row still dated (recorded
+    for its conversion; none found: the day), its own point otherwise."""
+    if not is_day(point):
+        return point
+    if eff:
+        POINTS.append((row, point, eff))
+    return eff or point
+
+
+def norm_time(text):
+    """A time of a source (2026-12-11T09:41:32.123456+00:00, 2026-12-11T15:03:22.123Z,
+    2026-12-11T15:15:10, a day) as a point of time: its digits, in UTC, ending in Z."""
+    t = (text or "").strip()
+    if is_day(t):
+        return t + "T00:00:00Z"
+    if TIME_POINT.fullmatch(t):
+        return t
+    try:
+        d = datetime.datetime.fromisoformat(t.replace("Z", "+00:00"))
+    except ValueError:
+        return ""
+    if d.tzinfo is None:
+        d = d.replace(tzinfo=datetime.timezone.utc)
+    d = d.astimezone(datetime.timezone.utc)
+    return d.strftime("%Y-%m-%dT%H:%M:%S") + (".%06d" % d.microsecond if d.microsecond else "") + "Z"
+
+
+def time_key(point):
+    """A sort key of a point of time (norm_time) or a day (its start); None for anything else."""
+    m = TIME_POINT.fullmatch(norm_time(point))
+    if not m:
+        return None
+    return (m.group(1), int(((m.group(2) or ".")[1:] + "000000000")[:9]))
 
 
 def commit_object(body):
@@ -1207,25 +1278,62 @@ class GitTree:
             i = nl + 1 + size + 1
         return self.info
 
+    def point_times(self, points):
+        """{commit: committer time} of the points of rows that are full commit ids (40 hex
+        digits; an abbreviated one is looked for in the history fetched), fetched alone, commits
+        only, into a clone of their own; None for one the server has not."""
+        want = sorted({p for p in points if re.fullmatch(r"[0-9a-f]{40}", p)})
+        out = {}
+        if not want:
+            return out
+        d = self.git[:-len(".git")] + ".points.git"
+        if not os.path.isdir(d):
+            self.cmd(["init", "-q", "--bare", d], cwd=None)
+        fetch = ["fetch", "-q", "--no-tags", "--filter=tree:0", "--depth=1", self.url]
+        try:
+            self.cmd(fetch[:-1] + ["--stdin", self.url], cwd=d, data=("\n".join(want) + "\n").encode())
+        except RuntimeError:
+            for p in want:  # one the server has not fails the fetch of all of them: each alone
+                try:
+                    self.cmd(fetch + [p], cwd=d)
+                except RuntimeError:
+                    out[p] = None
+        for p in want:
+            if p not in out:
+                out[p] = commit_object(self.cmd(["cat-file", "commit", p], cwd=d))[1]
+        return out
+
+    def resolve(self, point):
+        """The full id of a commit of the history fetched (an abbreviated one too); None."""
+        out = subprocess.run(["git", "rev-parse", "--verify", "-q", "%s^{commit}" % point], cwd=self.git,
+                             capture_output=True, text=True, env=GIT_LOCAL_ENV)
+        return out.stdout.strip() or None
+
     def tip(self, branch):
         out = subprocess.run(["git", "rev-parse", "--verify", "-q", "refs/heads/%s^{commit}" % branch],
                              cwd=self.git, capture_output=True, text=True, env=GIT_LOCAL_ENV)
         return out.stdout.strip() or None
 
-    def landed(self, branch, end):
-        """The commits that landed on branch after end (a Unix time): (landings, newest
-        first; {landing: the commits it brought}; whether the history reaches the commits
-        of before end). The first-parent chain is walked back from the tip until TREE_RUN
-        commits in a row are dated at or before end (a commit pushed days after it was
-        made does not end the walk), a cut of it mended."""
+    def landed(self, branch, end, stop=None):
+        """The commits that landed on branch after the commit stop (its full id), else after
+        end (a Unix time): (landings, newest first; {landing: the commits it brought};
+        whether the history reaches the commits of before them; the commit below the
+        landings, None when not fetched; whether stop is on the first-parent chain). The
+        first-parent chain is walked back from the tip to stop, else (no stop, or stop not on
+        the chain: the landings after its time) until TREE_RUN commits in a row are dated at
+        or before end (a commit pushed days after it was made does not end the walk), a cut of
+        it mended."""
         tip = self.tip(branch)
         if not tip:
             raise RuntimeError("no branch %s" % branch)
         repaired = 0
         while True:
             info = self.commits()
-            chain, c, old, missing = [], tip, 0, None
+            chain, c, old, missing, found = [], tip, 0, None, False
             while c:
+                if c == stop:
+                    found = True
+                    break
                 ci = info.get(c)
                 if ci is None:
                     missing = c
@@ -1235,12 +1343,12 @@ class GitTree:
                     old = 0
                 else:
                     old += 1
-                    if old >= TREE_RUN:
+                    if old >= TREE_RUN and not stop:
                         break
                 c = ci[0][0] if ci[0] else None
             # a cut, not the start of the days fetched: the chain stops at a commit of
             # less than half of those days before the date
-            if (missing and old < TREE_RUN and repaired < TREE_REPAIR and chain
+            if (missing and not found and (stop or old < TREE_RUN) and repaired < TREE_REPAIR and chain
                     and info[chain[-1]][1] > end - TREE_MARGIN * 86400 // 2):
                 self.fetch_history("+%s:refs/fetched/%s" % (missing, missing), self.since[branch])
                 repaired += 1
@@ -1249,9 +1357,15 @@ class GitTree:
         if repaired:
             log("%s %s: the first-parent chain mended %d time%s" % (self.repo, branch, repaired,
                                                                     "" if repaired == 1 else "s"))
-        n = max([i + 1 for i, c in enumerate(chain) if info[c][1] > end] or [0])
-        landings, base = chain[:n], chain[n] if n < len(chain) else None
-        complete = base is not None or not missing
+        if found:
+            landings, base, complete = chain, stop, True
+        else:
+            if stop:
+                warn("%s %s: %s is not on the first-parent chain of the branch: the landings after its time" % (
+                    self.repo, branch, stop[:12]))
+            n = max([i + 1 for i, c in enumerate(chain) if info[c][1] > end] or [0])
+            landings, base = chain[:n], chain[n] if n < len(chain) else None
+            complete = base is not None or not missing
         if not complete:
             warn("%s %s: the history before %s was not fetched: the commits that landed before it are not "
                  "listed" % (self.repo, branch, chain[-1][:12] if chain else tip[:12]))
@@ -1274,7 +1388,7 @@ class GitTree:
                 new.append(c)
                 todo.extend(info[c][0])
             brought[land] = new
-        return landings, brought, complete
+        return landings, brought, complete, base, found
 
     def fetch_trees(self, shas):
         """The trees of these commits into the second clone, each commit alone."""
@@ -1332,10 +1446,11 @@ def check_trees(workdir):
     """The rows of the trees of other distributions (TREES: "gentoo <dir> <date> <ours>",
     "openbsd", "nixos", "macports", "homebrew", "alpine", "void", "pkgsrc", <dir> with
     "@<branch>" for another branch than the default one) and the rows
-    "tree <owner>/<repo>@<branch> <path> <date> <ours>" of upstream.conf: the commits that
-    landed on the branch after <date> and change <dir> or <path> (a directory or a file),
-    the fixes these trees carry. Read with git (GitTree), not the API of GitHub: one fetch
-    per branch and only of the days needed, whatever the number of rows."""
+    "tree <owner>/<repo>@<branch> <path> <point> <ours>" of upstream.conf: the commits that
+    landed on the branch after <point>, a commit of it (a day: the last commit before its
+    start), and change <dir> or <path> (a directory or a file), the fixes these trees carry.
+    Read with git (GitTree), not the API of GitHub: one fetch per branch and only of the days
+    needed (from the oldest point on), whatever the number of rows."""
     findings, checked = [], set()
     rows = tree_rows()
     by_repo = {}
@@ -1348,16 +1463,31 @@ def check_trees(workdir):
             warn("%s: %s" % (repo, e))
             continue
         for branch, trs in sorted(branches.items()):
-            since = (datetime.datetime.strptime(min(t["date"] for t in trs), "%Y-%m-%d").date()
-                     - datetime.timedelta(days=TREE_MARGIN)).isoformat()
             started = time.time()
             try:
+                # the history from the oldest point on: the start of the day of a dated row, the time
+                # of the commit of the others (fetched alone first)
+                times = g.point_times([t["point"] for t in trs if not is_day(t["point"])])
+                starts = [day_start(t["point"]) for t in trs if is_day(t["point"])] + [x for x in times.values() if x]
+                since = (datetime.datetime.fromtimestamp(min(starts or [time.time()]), datetime.timezone.utc).date()
+                         - datetime.timedelta(days=TREE_MARGIN)).isoformat()
                 g.fetch(branch, since)
                 gone = g.missing_paths(branch, sorted({t["path"] for t in trs}))
-                for date in sorted({t["date"] for t in trs}):
-                    landings, brought, complete = g.landed(branch, day_end(date))
-                    dated = [t for t in trs if t["date"] == date]
-                    findings += tree_findings(g, branch, dated, landings, brought, complete, gone)
+                for point in sorted({t["point"] for t in trs}):
+                    pts = [t for t in trs if t["point"] == point]
+                    if is_day(point):
+                        landings, brought, complete, base, on = g.landed(branch, day_start(point) - 1)
+                        findings += tree_findings(g, branch, pts, landings, brought, complete, gone, base, True)
+                        continue
+                    full = point if len(point) == 40 else g.resolve(point)
+                    when = times.get(full) if full in times else None
+                    if full and when is None and full not in times:
+                        when = commit_object(g.cmd(["cat-file", "commit", full]))[1]
+                    if not full or when is None:
+                        findings += tree_findings(g, branch, pts, [], {}, True, gone, None, False, missing=point)
+                        continue
+                    landings, brought, complete, base, on = g.landed(branch, when, stop=full)
+                    findings += tree_findings(g, branch, pts, landings, brought, complete, gone, full, on)
                 log("%s %s: %d rows (%.0f s)" % (repo, branch, len(trs), time.time() - started))
             except (RuntimeError, OSError, ValueError) as e:  # the source is down: leave its issues alone
                 warn("%s %s: %s" % (repo, branch, e))
@@ -1366,9 +1496,11 @@ def check_trees(workdir):
     return findings, checked
 
 
-def tree_findings(g, branch, rows, landings, brought, complete, gone):
-    """The findings of the rows of one branch and date: the landings that change their
-    paths, each with the commits it brought that do; a path the branch has not."""
+def tree_findings(g, branch, rows, landings, brought, complete, gone, base, on, missing=None):
+    """The findings of the rows of one branch and point: the landings after base (the commit
+    of the point, or the last one before the start of its day) that change their paths, each
+    with the commits it brought that do; a path the branch has not; a point not found (missing).
+    on: whether base is on the first-parent chain (False: the landings after its time)."""
     info = g.commits()
     paths = sorted({t["path"] for t in rows})
     hit = g.touched([(c, info[c][0][0]) for c in landings if info[c][0]], paths)
@@ -1380,6 +1512,16 @@ def tree_findings(g, branch, rows, landings, brought, complete, gone):
     findings = []
     for t in rows:
         p = t["path"]
+        eff = point_of(t["row"], t["point"], base) if is_day(t["point"]) else t["point"]
+        pshow = (eff[:12] if eff and not is_day(eff) else eff)
+        if missing:
+            findings.append({"key": "%s:%s:%s" % (t["kind"], t["label"], eff), "kind": "ports",
+                             "title": "%s: %s, the point %s is not on %s" % (
+                                 t["name"], t["path"] if t["kind"] == "tree" else t["label"], pshow, branch),
+                             "body": "**The point `%s` of `%s` is not a commit of %s** (a typo, an abbreviated id "
+                                     "older than the history fetched?): set it to the full id of the commit reviewed "
+                                     "last." % (missing, t["row"], g.repo)})
+            continue
         entries, n = [], 0
         for land in landings:
             if p not in hit.get(land, ()):
@@ -1393,8 +1535,13 @@ def tree_findings(g, branch, rows, landings, brought, complete, gone):
         what = ours(t["what"])
         lines = []
         if entries:
-            lines += ["Commits of [%s](https://github.com/%s/tree/%s/%s) (`%s`) to `%s` that landed after %s "
-                      "(newest first), for %s:" % (repo, repo, branch, p, branch, p, t["date"], what), ""]
+            lines += ["Commits of [%s](https://github.com/%s/tree/%s/%s) (`%s`) to `%s` that landed after `%s`%s "
+                      "(newest first), for %s:" % (repo, repo, branch, p, branch, p, pshow,
+                                                    " (the last commit before %s, the day of the row)" % t["point"]
+                                                    if is_day(t["point"]) else "", what), ""]
+            if not on and not is_day(t["point"]):
+                lines += ["`%s` is not on the first-parent chain of `%s`: the commits that landed after its "
+                          "time." % (pshow, branch), ""]
             shown = 0
             for land, mine in entries:
                 if shown >= TREE_LIST:
@@ -1415,20 +1562,23 @@ def tree_findings(g, branch, rows, landings, brought, complete, gone):
                 lines += ["Under a merge: the commits it brought that change `%s`, with their own dates (they "
                           "landed with the merge)." % p, ""]
             if not complete:
-                lines += ["The history fetched does not reach back to %s: landings before it are not listed."
-                          % t["date"], ""]
+                lines += ["The history fetched does not reach back to `%s`: landings before it are not listed."
+                          % pshow, ""]
         if p in gone:
             lines += ["**`%s` is not on `%s` of %s**: moved, removed or misspelt? Set the row to its new place "
                       "or take it out." % (p, branch, repo), ""]
-        lines.append("After the review: what %s needs (a fix it lacks) into its patches, then set the date of `%s` "
-                     "in `freebsd/upstream.conf` to the day of the review; the next check closes this issue."
-                     % (what, t["row"]))
+        nxt = entries[0][0] if entries else None
+        lines.append("After the review: what %s needs (a fix it lacks) into its patches, then set the point of `%s` "
+                     "in `freebsd/upstream.conf` to %s; the next check closes this issue."
+                     % (what, t["row"], "`%s` (the newest commit listed)" % nxt if nxt else "a commit of the branch"))
         body = "\n".join(lines)
         if len(body) > BODY_LIMIT:
             body = body[:BODY_LIMIT] + "\n\n... (cut)"
         title = "%s: %s, " % (t["name"], t["path"] if t["kind"] == "tree" else t["label"])
-        title += ("%d commit%s after %s" % (n, "" if n == 1 else "s", t["date"])) if entries else "not on %s" % branch
-        findings.append({"key": "%s:%s:%s" % (t["kind"], t["label"], t["date"]),
+        title += ("%d commit%s after %s" % (n, "" if n == 1 else "s", pshow)) if entries else "not on %s" % branch
+        findings.append({"key": "%s:%s:%s" % (t["kind"], t["label"], eff),
+                         "legacy": "%s:%s:%s" % (t["kind"], t["label"], t["point"]),
+                         "point": (t["row"], t["point"], nxt),
                          "kind": "release" if t["what"].startswith("freebsd/") else "ports",
                          "title": title, "body": body})
     return findings
@@ -1728,14 +1878,17 @@ REBUILD_RE = re.compile(r"(?i)\brebuil(d|t)\b|\bmass.rebuild|\bbump(ed)? (the )?
 
 
 def check_distgit(workdir):
-    """The rows "fedora <package> <date> <ours> [<branches>]" (and "centos-stream",
+    """The rows "fedora <package> <point> <ours> [<branches>]" (and "centos-stream",
     "almalinux") of upstream.conf: the commits of the dist-git repository of the
-    package after <date>, on every branch or on those whose name <branches> (a
+    package after <point>, on every branch or on those whose name <branches> (a
     regular expression) matches whole: the patches and backports of the RPM
     distributions (review of 12.11.2026: docs/distro-patches-fedora-rhel-2026-11-12.md
-    of azsupport/azsupport). The repository is cloned without its file contents
-    (commits and trees only), once per run; merges and rebuilds (REBUILD_RE) are
-    left out."""
+    of azsupport/azsupport). <point>: the heads the branches had at the review (one
+    commit or more, comma-separated: those no other of them reaches), so that a commit
+    is new when none of them reaches it, whatever its date and the branch it lands on
+    (a day: the last commit of each branch before its start). The repository is cloned
+    without its file contents (commits and trees only), once per run; merges and
+    rebuilds (REBUILD_RE) are left out."""
     findings, checked = [], set()
     env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_ASKPASS="/bin/false")
     for r in conf("upstream.conf"):
@@ -1758,13 +1911,37 @@ def check_distgit(workdir):
                 warn("%s %s: %s" % (name, pkg, p.stderr.strip()[-300:]))
                 shutil.rmtree(repo, ignore_errors=True)
                 continue
+        try:
+            heads = [h for h in run(["git", "for-each-ref", "--format=%(refname)", "refs/heads/"], cwd=repo).split()
+                     if not branch_re or branch_re.fullmatch(h[len("refs/heads/"):])]
+            if is_day(date):
+                # the last commit of each branch before the start of the day (first parents)
+                olds = [c for c in (run(["git", "rev-list", "-1", "--first-parent", "--until=%s" %
+                                         datetime.datetime.fromtimestamp(day_start(date) - 1, datetime.timezone.utc)
+                                         .strftime("%Y-%m-%dT%H:%M:%SZ"), h], cwd=repo).strip() for h in heads) if c]
+                base = run(["git", "merge-base", "--independent"] + olds, cwd=repo).split() if olds else []
+                gone = []
+            else:
+                base, gone = [], []
+                for c in date.split(","):
+                    full = run(["git", "rev-parse", "--verify", "-q", c + "^{commit}"], cwd=repo, check=False).strip()
+                    (base if full else gone).append(full or c)
+            nxt = ",".join(sorted(c[:12] for c in run(["git", "merge-base", "--independent"] + heads,
+                                                       cwd=repo).split())) if heads else ""
+        except RuntimeError as e:
+            warn("%s %s: %s" % (name, pkg, e))
+            continue
+        point = point_of("%s %s" % (kind, pkg), date, ",".join(sorted(c[:12] for c in base)))
         # the names of the files each commit changes (trees only: no renames, which
         # would fetch the contents); merges left out, their commits are listed
-        p = subprocess.run(["git", "log", "--all", "--source", "--no-merges", "--no-renames", "--name-only",
-                            "--since=%sT23:59:59Z" % date, "--format=%x01%H%x09%S%x09%cs%x09%s"],
-                           cwd=repo, capture_output=True, text=True, env=env)
-        if p.returncode:
-            warn("%s %s: %s" % (name, pkg, p.stderr.strip()[-300:]))
+        whole = not base and not is_day(date)
+        p = subprocess.run(["git", "log", "--source", "--no-merges", "--no-renames", "--name-only",
+                            "--format=%x01%H%x09%S%x09%cs%x09%s"] + (["-n", "30"] if whole else []) + heads +
+                           (["--not"] + base if base else []),
+                           cwd=repo, capture_output=True, text=True, env=env) if heads else None
+        if p is None or p.returncode:
+            warn("%s %s: %s" % (name, pkg, p.stderr.strip()[-300:] if p else "no branch %s" % (r[4] if len(r) > 4
+                                                                                                 else "")))
             continue
         checked.add("%s:%s:" % (kind, pkg))
         commits, rebuilds = [], 0
@@ -1772,18 +1949,21 @@ def check_distgit(workdir):
             head, _, names = record.partition("\n")
             sha, source, day, subject = (head.split("\t", 3) + ["", "", ""])[:4]
             branch = source[len("refs/heads/"):] if source.startswith("refs/heads/") else source
-            if branch_re and not branch_re.fullmatch(branch):
-                continue
             files = [f for f in names.splitlines() if f.strip()]
             if REBUILD_RE.search(subject) and all(f.endswith(".spec") for f in files):
                 rebuilds += 1
                 continue
             commits.append((sha, branch, day, subject))
-        if not commits:
+        if not commits and not gone:
             continue
-        lines = ["Commits of [%s rpms/%s](%s) after %s%s (newest first), for %s:" % (
-            name, pkg, url[:-len(".git")] % pkg if url.endswith(".git") else url % pkg, date,
+        lines = ["Commits of [%s rpms/%s](%s) after `%s`%s%s (newest first), for %s:" % (
+            name, pkg, url[:-len(".git")] % pkg if url.endswith(".git") else url % pkg, point,
+            " (the heads of the branches before %s, the day of the row)" % date if is_day(date) else "",
             " on the branches `%s`" % r[4] if len(r) > 4 else "", ours(what)), ""]
+        if gone:
+            lines[-1:-1] = ["**`%s` %s not in the repository** (a branch rewritten?): %s." % (
+                ", ".join(gone), "is" if len(gone) == 1 else "are",
+                "the commits after the rest of the point" if base else "its last commits, review it whole"), ""]
         for sha, branch, day, subject in commits[:60]:
             lines.append("- [`%s`](%s) %s `%s` %s" % (sha[:12], commit_url % (pkg, sha), day, branch,
                                                      subject.replace("|", "\\|")))
@@ -1792,13 +1972,15 @@ def check_distgit(workdir):
         if rebuilds:
             lines += ["", "Left out: %d rebuild%s that change%s the spec file alone." % (
                 rebuilds, "" if rebuilds == 1 else "s", "s" if rebuilds == 1 else "")]
-        lines += ["", "After the review: what %s needs (a fix it lacks) into its patches, then set the date of "
-                      "`%s %s` in `freebsd/upstream.conf` to the day of the review; the next check closes this "
-                      "issue." % (ours(what), kind, pkg)]
-        findings.append({"key": "%s:%s:%s" % (kind, pkg, date),
+        lines += ["", "After the review: what %s needs (a fix it lacks) into its patches, then set the point of "
+                      "`%s %s` in `freebsd/upstream.conf` to `%s` (the heads of the branches read); the next check "
+                      "closes this issue." % (ours(what), kind, pkg, nxt)]
+        findings.append({"key": "%s:%s:%s" % (kind, pkg, point), "legacy": "%s:%s:%s" % (kind, pkg, date),
+                         "point": ("%s %s" % (kind, pkg), date, nxt),
                          "kind": "release" if what.startswith("freebsd/") else "ports",
                          "title": "%s: %s, %d commit%s after %s" % (name, pkg, len(commits),
-                                                                   "" if len(commits) == 1 else "s", date),
+                                                                   "" if len(commits) == 1 else "s",
+                                                                   point if len(point) <= 40 else point[:12] + "..."),
                          "body": "\n".join(lines)})
     return findings, checked
 
@@ -1870,11 +2052,47 @@ DEBIAN_LISTS = (
 )
 ADVISORY_HEAD = re.compile(r"^\[(\d{1,2}) (\w{3}) (\d{4})\] ((?:DSA|DLA|DTSA|ELA)-\d+(?:-\d+)?) (\S+)(?: - (.*))?$")
 ADVISORY_FIX = re.compile(r"^\[(\S+)\] - (\S+) (\S+)")
+ADVISORY_ID = re.compile(r"(DSA|DLA|DTSA|ELA)-(\d+)(?:-(\d+))?")
 CHANGELOG_HEAD = re.compile(r"^(\S+) \(([^)]+)\) ([^;]+);.*urgency=(\S+)")
 
 
+def dpkg_order(c):
+    return 0 if c.isdigit() else (ord(c) if c.isalpha() else (-1 if c == "~" else ord(c) + 256))
+
+
+def dpkg_part(a, b):
+    """The comparison of dpkg of an upstream version or a revision: -1, 0, 1."""
+    while a or b:
+        na, nb = re.match(r"[^\d]*", a).group(), re.match(r"[^\d]*", b).group()
+        for i in range(max(len(na), len(nb))):
+            x = dpkg_order(na[i]) if i < len(na) else 0
+            y = dpkg_order(nb[i]) if i < len(nb) else 0
+            if x != y:
+                return -1 if x < y else 1
+        a, b = a[len(na):], b[len(nb):]
+        da, db = re.match(r"\d*", a).group(), re.match(r"\d*", b).group()
+        if int(da or 0) != int(db or 0):
+            return -1 if int(da or 0) < int(db or 0) else 1
+        a, b = a[len(da):], b[len(db):]
+    return 0
+
+
+def dpkg_cmp(a, b):
+    """The comparison of two Debian versions ([epoch:]upstream[-revision]) as dpkg makes it: -1, 0, 1."""
+    def split(v):
+        e, _, rest = v.rpartition(":") if ":" in v else ("0", "", v)
+        u, _, r = rest.rpartition("-") if "-" in rest else (rest, "", "")
+        return int(e or 0), u, r
+    ea, ua, ra = split(a)
+    eb, ub, rb = split(b)
+    if ea != eb:
+        return -1 if ea < eb else 1
+    return dpkg_part(ua, ub) or dpkg_part(ra, rb)
+
+
 def debian_advisories():
-    """{package: [advisory]} of the lists of DEBIAN_LISTS, and whether all of them were read."""
+    """{package: [advisory]} of the lists of DEBIAN_LISTS, newest first as the lists have them
+    (each advisory with its list and place there, "pos"), and whether all of them were read."""
     by_pkg, complete = {}, True
     for url, link in DEBIAN_LISTS:
         try:
@@ -1893,7 +2111,8 @@ def debian_advisories():
                     cur = None
                     continue
                 cur = {"date": day, "id": m.group(4), "title": "%s %s" % (m.group(5), m.group(6) or ""),
-                       "url": link % m.group(4), "pkgs": {m.group(5)}, "cves": [], "fixed": []}
+                       "url": link % m.group(4), "pkgs": {m.group(5)}, "cves": [], "fixed": [],
+                       "list": m.group(4).split("-")[0], "pos": len(advs)}
                 advs.append(cur)
                 continue
             if cur is None:
@@ -1914,9 +2133,9 @@ def debian_advisories():
     return by_pkg, complete
 
 
-def parse_changelog(text, after):
-    """The entries of a Debian changelog dated after <after> (YYYY-MM-DD), newest first:
-    (version, distribution, urgency, date, lines)."""
+def parse_changelog(text, after=None):
+    """The entries of a Debian changelog dated after <after> (YYYY-MM-DD; None: all of them),
+    newest first: (version, distribution, urgency, date, lines)."""
     out, cur = [], None
     for line in text.splitlines():
         m = CHANGELOG_HEAD.match(line)
@@ -1931,7 +2150,7 @@ def parse_changelog(text, after):
                 cur[3] = email.utils.parsedate_to_datetime(dm.group(1)).date().isoformat()
             except (AttributeError, TypeError, ValueError):
                 cur[3] = ""
-            if cur[3] and cur[3] <= after:
+            if after and cur[3] and cur[3] <= after:
                 break
             out.append(tuple(cur))
             cur = None
@@ -1950,13 +2169,54 @@ def changelog_lines(entries, limit=12):
     return lines
 
 
+def debian_after(advs, items, day):
+    """The advisories of a package (newest first, as the lists have them) after a point: of
+    each list, those above its advisory of the point (items: {list: id}; one the list has
+    not: those of a higher number), all of a list the point has none of; a day: those of
+    the day on, and the point of the day (the newest advisory of each list before it)."""
+    if day:
+        eff = {}
+        for a in advs:
+            if a["date"] < day:
+                eff.setdefault(a["list"], a["id"])
+        return [a for a in advs if a["date"] >= day], eff
+    pos, out = {}, []
+    for a in advs:
+        if items.get(a["list"]) == a["id"]:
+            pos[a["list"]] = a["pos"]
+    for a in advs:
+        p = items.get(a["list"])
+        if p is None:
+            out.append(a)
+        elif a["list"] in pos:
+            if a["pos"] < pos[a["list"]]:
+                out.append(a)
+        else:
+            m, n = ADVISORY_ID.fullmatch(a["id"]), ADVISORY_ID.fullmatch(p)
+            if (int(m.group(2)), int(m.group(3) or 0)) > (int(n.group(2)), int(n.group(3) or 0)):
+                out.append(a)
+    return out, dict(items)
+
+
+def debian_point(ids, version):
+    """A point of a debian row: the advisories, a list each (DSA, DLA, ELA, DTSA), then the version of unstable;
+    "-" for none (no advisory of the package yet: each one is new)."""
+    order = ("DSA", "DLA", "ELA", "DTSA")
+    out = [ids[k] for k in order if ids.get(k)]
+    return ",".join(out + ([version] if version else [])) or "-"
+
+
 def check_debian():
-    """The rows "debian <source package> <date> <ours> [uploads]" of upstream.conf: the
+    """The rows "debian <source package> <point> <ours> [uploads]" of upstream.conf: the
     advisories of Debian (DSA, DLA) and of Freexian's Extended LTS (ELA) for the package
-    after <date>, with "uploads" also its uploads to unstable after <date> (its
-    changelog): the fixes a Debian
-    package carries, also for programs whose upstream is gone and for PHP branches out
-    of upstream support (php7.4, php7.3 and php7.0 in ELTS)."""
+    after <point>, with "uploads" also its uploads to unstable after it (its changelog):
+    the fixes a Debian package carries, also for programs whose upstream is gone and for
+    PHP branches out of upstream support (php7.4, php7.3 and php7.0 in ELTS). <point>:
+    the newest advisory of each list reviewed (DSA-6050-1,DLA-4400-2: the lists, newest
+    first, have each advisory and update once, and an advisory is new when it is above it)
+    and, with "uploads", the version of unstable reviewed (an entry above it in the
+    changelog is new); a day: the newest advisory of each list and the newest upload
+    before it (the advisories are dated by day only: those of the day are listed again)."""
     findings, checked = [], set()
     rows = [r for r in conf("upstream.conf") if r[0] == "debian" and len(r) >= 4]
     if not rows:
@@ -1964,14 +2224,26 @@ def check_debian():
     by_pkg, complete = debian_advisories()
     for r in rows:
         pkg, date, what = r[1], r[2], r[3]
-        advs = sorted((a for a in by_pkg.get(pkg, []) if a["date"] > date), key=lambda a: (a["date"], a["id"]),
-                      reverse=True)
+        day = date if is_day(date) else None
+        parts = [] if day or date == "-" else date.split(",")
+        items = {ADVISORY_ID.fullmatch(i).group(1): i for i in parts if ADVISORY_ID.fullmatch(i)}
+        version = next((i for i in parts if not ADVISORY_ID.fullmatch(i)), None)
+        advs, ids = debian_after(by_pkg.get(pkg, []), items, day)
         prefix = pkg[:4] if pkg.startswith("lib") else pkg[0]
         cl_url = "https://metadata.ftp-master.debian.org/changelogs//main/%s/%s/unstable_changelog" % (prefix, pkg)
-        uploads, cl_ok = [], True
+        uploads, cl_ok, lost = [], True, False
         if len(r) > 4 and r[4] == "uploads":
             try:
-                uploads = parse_changelog(http(cl_url), date)
+                entries = parse_changelog(http(cl_url))
+                if day:
+                    n = next((i for i, e in enumerate(entries) if e[3] and e[3] < day), len(entries))
+                    uploads, version = entries[:n], entries[n][0] if n < len(entries) else None
+                elif version:
+                    n = next((i for i, e in enumerate(entries) if e[0] == version), None)
+                    lost = n is None
+                    uploads = entries[:n] if n is not None else [e for e in entries if dpkg_cmp(e[0], version) > 0]
+                else:
+                    uploads = entries[:15]
             except urllib.error.HTTPError as e:
                 if e.code != 404:  # 404: not in unstable (removed packages)
                     warn("%s: %s" % (cl_url, e))
@@ -1979,14 +2251,23 @@ def check_debian():
             except Exception as e:  # noqa: BLE001
                 warn("%s: %s" % (cl_url, e))
                 cl_ok = False
-        if complete and cl_ok:
-            checked.add("debian:%s:" % pkg)
+        if not (complete and cl_ok):
+            continue  # a list or the changelog not read: the point of the row is not known whole, its issue waits
+        checked.add("debian:%s:" % pkg)
+        point = point_of("debian %s" % pkg, date, debian_point(ids, version))
         if not advs and not uploads:
             continue
+        nxt = dict(ids)
+        for a in reversed(advs):
+            nxt[a["list"]] = a["id"]
+        nxt = debian_point(nxt, uploads[0][0] if uploads else version)
         lines = ["Debian, the source package `%s` ([security tracker](https://security-tracker.debian.org/tracker/"
                  "source-package/%s), [ELTS tracker](https://deb.freexian.com/extended-lts/tracker/source-package/%s), "
-                 "[package](https://tracker.debian.org/pkg/%s)), after %s, for %s." % (pkg, pkg, pkg, pkg, date,
-                                                                                         ours(what))]
+                 "[package](https://tracker.debian.org/pkg/%s)), after `%s`%s, for %s." % (
+                     pkg, pkg, pkg, pkg, point or "-", " (the advisories and the upload before %s, the day of the row)"
+                     % date if day else "", ours(what))]
+        if lost:
+            lines += ["", "**`%s` is not in the changelog of unstable**: the uploads of a higher version." % version]
         if advs:
             lines += ["", "Advisories (newest first):", ""]
             for a in advs[:40]:
@@ -1997,16 +2278,18 @@ def check_debian():
             lines += ["", "Uploads to unstable ([changelog](%s), newest first):" % cl_url, ""]
             lines += changelog_lines(uploads[:15])
         lines += ["", "After the review: what %s lacks (a fix of a vulnerability that touches us, or a bug we have) "
-                      "into its patches, then set the date of `debian %s` in `freebsd/upstream.conf` to the day of "
-                      "the review; the next check closes this issue." % (ours(what), pkg)]
+                      "into its patches, then set the point of `debian %s` in `freebsd/upstream.conf` to `%s` (the "
+                      "newest advisory of each list and the newest upload listed); the next check closes this issue."
+                      % (ours(what), pkg, nxt)]
         parts = []
         if advs:
             parts.append("%d advisor%s" % (len(advs), "y" if len(advs) == 1 else "ies"))
         if uploads:
             parts.append("%d upload%s" % (len(uploads), "" if len(uploads) == 1 else "s"))
-        findings.append({"key": "debian:%s:%s" % (pkg, date),
+        findings.append({"key": "debian:%s:%s" % (pkg, point or date), "legacy": "debian:%s:%s" % (pkg, date),
+                         "point": ("debian %s" % pkg, date, nxt),
                          "kind": "release" if what.startswith("freebsd/") else "ports",
-                         "title": "Debian: %s, %s after %s" % (pkg, " and ".join(parts), date),
+                         "title": "Debian: %s, %s after %s" % (pkg, " and ".join(parts), (point or date)[:60]),
                          "body": "\n".join(lines)[:BODY_LIMIT]})
     return findings, checked
 
@@ -2024,28 +2307,36 @@ LAUNCHPAD = {
 
 
 def check_launchpad():
-    """The rows "sury <source package> <date> <ours>" and "ubuntu <source package> <date>
+    """The rows "sury <source package> <point> <ours>" and "ubuntu <source package> <point>
     <ours>" of upstream.conf: the uploads of the package to the PPA of Ondrej Sury or to
-    Ubuntu after <date>, with their changelog entries (the fixes they backport to the PHP
-    branches out of upstream support)."""
+    Ubuntu after <point>, with their changelog entries (the fixes they backport to the PHP
+    branches out of upstream support). <point>: the time Launchpad made the record of the
+    newest upload reviewed (date_created, UTC; its own clock, later for each later upload,
+    whatever its version: a series gets its fixes at a lower version than a newer series
+    has); a day: its start."""
     findings, checked = [], set()
     for r in conf("upstream.conf"):
         if r[0] not in LAUNCHPAD or len(r) < 4:
             continue
         kind, (api, name, where) = r[0], LAUNCHPAD[r[0]]
         pkg, date, what = r[1], r[2], r[3]
+        point = point_of("%s %s" % (kind, pkg), date, norm_time(date))
+        after = time_key(point)
+        if after is None:
+            warn("Launchpad %s %s: the point %s is not a time (YYYY-MM-DDTHH:MM:SSZ)" % (kind, pkg, date))
+            continue
         url = ("%s?ws.op=getPublishedSources&source_name=%s&exact_match=true&order_by_date=true"
-               "&created_since_date=%sT23:59:59" % (api, pkg, date))
+               "&created_since_date=%s" % (api, pkg, point[:19]))
         try:
             data = json.loads(http(url))
         except Exception as e:  # noqa: BLE001
             warn("Launchpad %s %s: %s" % (kind, pkg, e))
             continue
         checked.add("%s:%s:" % (kind, pkg))
-        pubs = [e for e in data.get("entries", [])
-                if (e.get("date_published") or e.get("date_created") or "")[:10] > date]
+        pubs = [e for e in data.get("entries", []) if (time_key(e.get("date_created") or "") or ("",)) > after]
         if not pubs:
             continue
+        nxt = max((norm_time(e.get("date_created") or "") for e in pubs), key=time_key)
         versions = {}
         for e in pubs:
             base = re.sub(r"\+(ubuntu|deb)\d.*$", "", e.get("source_package_version", "?"))
@@ -2055,20 +2346,23 @@ def check_launchpad():
         try:
             # changelogUrl is in the devel version of the API only (1.0 answers 400)
             cl = json.loads(http(pubs[0]["self_link"].replace("/1.0/", "/devel/", 1) + "?ws.op=changelogUrl"))
-            uploads = parse_changelog(http(cl), date)
+            uploads = parse_changelog(http(cl), (datetime.date.fromisoformat(point[:10])
+                                                 - datetime.timedelta(days=1)).isoformat())
         except Exception as e:  # noqa: BLE001 - the versions are enough to know there is something
             warn("Launchpad %s %s changelog: %s" % (kind, pkg, e))
-        lines = ["Uploads of `%s` to %s after %s, for %s:" % (pkg, where % pkg, date, ours(what)), ""]
+        lines = ["Uploads of `%s` to %s after %s%s, for %s:" % (pkg, where % pkg, point, " (the start of the day of "
+                                                                  "the row)" if is_day(date) else "", ours(what)), ""]
         for v, (day, pocket) in sorted(versions.items(), key=lambda x: x[1][0], reverse=True):
             lines.append("- `%s` %s%s" % (v, day, (" (%s)" % pocket) if pocket and pocket != "Release" else ""))
         if uploads:
             lines += ["", "Changelog (newest first):", ""] + changelog_lines(uploads[:10], limit=25)
         lines += ["", "After the review: the fixes %s lacks (each with its upstream commit) into its backports, then "
-                      "set the date of `%s %s` in `freebsd/upstream.conf` to the day of the review; the next check "
-                      "closes this issue." % (ours(what), kind, pkg)]
-        findings.append({"key": "%s:%s:%s" % (kind, pkg, date), "kind": "release",
+                      "set the point of `%s %s` in `freebsd/upstream.conf` to `%s` (the record of the newest upload "
+                      "listed); the next check closes this issue." % (ours(what), kind, pkg, nxt)]
+        findings.append({"key": "%s:%s:%s" % (kind, pkg, point), "legacy": "%s:%s:%s" % (kind, pkg, date),
+                         "point": ("%s %s" % (kind, pkg), date, nxt), "kind": "release",
                          "title": "%s: %s, %d upload%s after %s" % (name, pkg, len(versions),
-                                                                   "" if len(versions) == 1 else "s", date),
+                                                                   "" if len(versions) == 1 else "s", point[:19] + "Z"),
                          "body": "\n".join(lines)[:BODY_LIMIT]})
     return findings, checked
 
@@ -2091,9 +2385,9 @@ CVELIST_DAYS = 120   # the days the CVE List is read back at most
 CVELIST = {}         # UTC day: [(published, id, description, products)] of the records changed that day
 
 
-def nvd_search(word, date):
-    """(published, id, description) of the CVEs of NVD that name word, published after date;
-    RuntimeError when NVD does not answer."""
+def nvd_search(word, point):
+    """(published, id, description) of the CVEs of NVD that name word, published after point (a
+    point of time); RuntimeError when NVD does not answer."""
     wait = NVD_LAST[0] + NVD_PAUSE - time.time()
     if wait > 0:
         time.sleep(wait)
@@ -2105,11 +2399,13 @@ def nvd_search(word, date):
         raise RuntimeError("no answer for %s" % word)
     data = json.loads(body.decode("utf-8", "replace"))
     new = []
+    after = time_key(point)
     for v in data.get("vulnerabilities", []):
         c = v.get("cve", {})
-        if c.get("published", "")[:10] > date:
+        pub = norm_time(c.get("published", ""))
+        if (time_key(pub) or ("",)) > after:
             desc = next((x["value"] for x in c.get("descriptions", []) if x.get("lang") == "en"), "")
-            new.append((c.get("published", "")[:10], c.get("id", "?"), desc))
+            new.append((pub, c.get("id", "?"), desc))
     return new
 
 
@@ -2145,19 +2441,20 @@ def cvelist_day(day, today):
                          if x.get("lang", "").startswith("en")), "")
             products = " ".join("%s %s" % (a.get("vendor", ""), a.get("product", ""))
                                 for a in cna.get("affected", []) if isinstance(a, dict))
-            recs.append((meta.get("datePublished", "")[:10], meta.get("cveId", "?"),
+            recs.append((norm_time(meta.get("datePublished", "")), meta.get("cveId", "?"),
                          desc[:1000], products[:300]))
     CVELIST[day] = recs
     return recs
 
 
-def cvelist_search(word, date):
-    """(found, from): the CVEs of the CVE List published after date whose description or
-    affected products name word (a whole word, in any case), as (published, id,
-    description); from, the first day read when that is not the day after date (the
-    CVE List is read at most CVELIST_DAYS back, and a past day without a release is a gap)."""
+def cvelist_search(word, point):
+    """(found, from): the CVEs of the CVE List published after point (a point of time) whose
+    description or affected products name word (a whole word, in any case), as (published, id,
+    description); from, the first day read when that is not the day of the point (the CVE
+    List is read at most CVELIST_DAYS back, and a past day without a release is a gap)."""
     today = datetime.datetime.now(datetime.timezone.utc).date()
-    first = datetime.date.fromisoformat(date) + datetime.timedelta(days=1)
+    first = datetime.date.fromisoformat(point[:10])
+    after = time_key(point)
     start = max(first, today - datetime.timedelta(days=CVELIST_DAYS))
     rx = re.compile(r"\b%s\b" % re.escape(word), re.I)
     found, gaps = {}, []
@@ -2169,7 +2466,7 @@ def cvelist_search(word, date):
                 gaps.append(d.isoformat())
         else:
             for pub, cid, desc, products in recs:
-                if pub > date and (rx.search(desc) or rx.search(products)):
+                if (time_key(pub) or ("",)) > after and (rx.search(desc) or rx.search(products)):
                     found[cid] = (pub, cid, desc)
         d += datetime.timedelta(days=1)
     if gaps:
@@ -2178,22 +2475,27 @@ def cvelist_search(word, date):
 
 
 def check_cves():
-    """The rows "cve <word> <date> <port>" of upstream.conf: the CVEs that name <word> and
-    were published after <date> (a library with no upstream any more, whose fixes we take
-    from the distributions): those of the CVE List on GitHub, with NVD for the days the CVE
-    List is not read back to; NVD alone when the CVE List cannot be read."""
+    """The rows "cve <word> <point> <port>" of upstream.conf: the CVEs that name <word> and
+    were published after <point>, the time of publication of the newest CVE reviewed (UTC;
+    a day: its start) (a library with no upstream any more, whose fixes we take from the
+    distributions): those of the CVE List on GitHub, with NVD for the days the CVE List is
+    not read back to; NVD alone when the CVE List cannot be read."""
     findings, checked = [], set()
     for r in conf("upstream.conf"):
         if r[0] != "cve" or len(r) < 4:
             continue
         word, date, port = r[1], r[2], r[3]
+        point = point_of("cve %s" % word, date, norm_time(date))
+        if time_key(point) is None:
+            warn("CVE %s: the point %s is not a time (YYYY-MM-DDTHH:MM:SSZ)" % (word, date))
+            continue
         source = "the CVE List"
         try:
-            new, start = cvelist_search(word, date)
+            new, start = cvelist_search(word, point)
         except Exception as e:  # noqa: BLE001
             warn("CVE List %s: %s; NVD instead" % (word, e))
             try:
-                new, start = nvd_search(word, date), None
+                new, start = nvd_search(word, point), None
             except Exception as e2:  # noqa: BLE001
                 warn("NVD %s: %s" % (word, e2))
                 continue
@@ -2201,7 +2503,7 @@ def check_cves():
         if start:
             # the days before the CVE List is read back to: from NVD, or the row waits
             try:
-                more = nvd_search(word, date)
+                more = nvd_search(word, point)
             except Exception as e:  # noqa: BLE001
                 warn("CVE List %s: read from %s; NVD for the days before: %s" % (word, start, e))
                 continue
@@ -2211,17 +2513,21 @@ def check_cves():
         checked.add("cve:%s:" % word)
         if not new:
             continue
-        new.sort(reverse=True)
-        lines = ["CVEs of %s that name `%s`, published after %s (newest first): `%s` of azsupport/ports "
-                 "has this library." % (source, word, date, port), ""]
+        new.sort(key=lambda x: time_key(x[0]) or ("",), reverse=True)
+        nxt = new[0][0]
+        lines = ["CVEs of %s that name `%s`, published after %s%s (newest first): `%s` of azsupport/ports "
+                 "has this library." % (source, word, point, " (the start of the day of the row)" if is_day(date)
+                                        else "", port), ""]
         for pub, cid, desc in new:
             lines.append("- [%s](https://www.cve.org/CVERecord?id=%s) ([NVD](https://nvd.nist.gov/vuln/detail/%s)) "
-                         "%s: %s" % (cid, cid, cid, pub, desc[:400].replace("\n", " ")))
+                         "%s: %s" % (cid, cid, cid, pub[:19].replace("T", " "), desc[:400].replace("\n", " ")))
         lines += ["", "After the review: a fix from a distribution (Gentoo, Debian, Fedora) into `files/` of `%s`, or "
-                      "the packages that need it out; then set the date of `cve %s` in `freebsd/upstream.conf` to "
-                      "the day of the review; the next check closes this issue." % (port, word)]
-        findings.append({"key": "cve:%s:%s" % (word, date), "kind": "ports",
-                         "title": "CVE: %s, %d new after %s" % (word, len(new), date),
+                      "the packages that need it out; then set the point of `cve %s` in `freebsd/upstream.conf` to "
+                      "`%s` (the publication of the newest CVE listed); the next check closes this issue."
+                      % (port, word, nxt)]
+        findings.append({"key": "cve:%s:%s" % (word, point), "legacy": "cve:%s:%s" % (word, date),
+                         "point": ("cve %s" % word, date, nxt), "kind": "ports",
+                         "title": "CVE: %s, %d new after %s" % (word, len(new), point[:19] + "Z"),
                          "body": "\n".join(lines)})
     return findings, checked
 
@@ -2336,8 +2642,8 @@ def slackware_changelog(tree):
 
 
 def slackware_entries(text, after):
-    """The entries of a ChangeLog.txt of Slackware dated after <after> (YYYY-MM-DD),
-    newest first: (date and time UTC, [(package path, name, what, [lines])])."""
+    """The entries of a ChangeLog.txt of Slackware dated after <after> (a point of time),
+    newest first: (date and time UTC as a point, [(package path, name, what, [lines])])."""
     out = []
     for block in text.split("+--------------------------+"):
         lines = block.strip("\n").splitlines()
@@ -2349,8 +2655,8 @@ def slackware_entries(text, after):
         if not m:
             continue
         mon = datetime.datetime.strptime(m.group(1), "%b").month
-        when = "%s-%02d-%02d %s:%s" % (m.group(6), mon, int(m.group(2)), m.group(3), m.group(4))
-        if when[:10] <= after:
+        when = "%s-%02d-%02dT%s:%s:%sZ" % (m.group(6), mon, int(m.group(2)), m.group(3), m.group(4), m.group(5))
+        if when <= after:
             continue
         items, cur = [], None
         for line in lines[1:]:
@@ -2368,9 +2674,10 @@ def slackware_entries(text, after):
 
 
 def check_slackware():
-    """The rows "slackware <name> <date> <ours>" of upstream.conf: the entries of the
-    ChangeLog.txt of slackware64-current and slackware64-15.0 after <date> that name the
-    package <name> (the name of its source directory: n/php, extra/php81,
+    """The rows "slackware <name> <point> <ours>" of upstream.conf: the entries of the
+    ChangeLog.txt of slackware64-current and slackware64-15.0 after <point>, the time of
+    the newest entry reviewed (UTC, as the entries are dated: when they are out; a day: its
+    start), that name the package <name> (the name of its source directory: n/php, extra/php81,
     patches/packages/php for 15.0), with their text (CVE ids, "Patched"): the security
     updates of Slackware, which patch old versions too. The files of a package:
     workflow slackware-fetch.yml."""
@@ -2378,7 +2685,11 @@ def check_slackware():
     rows = [r for r in conf("upstream.conf") if r[0] == "slackware" and len(r) >= 4]
     if not rows:
         return findings, checked
-    oldest = min(r[2] for r in rows)
+    points = {r[1]: norm_time(r[2]) for r in rows}
+    if not all(TIME_POINT.fullmatch(x) for x in points.values()):
+        warn("Slackware: points that are not a time: %s" % ", ".join(sorted(
+            "%s %s" % (r[1], r[2]) for r in rows if not TIME_POINT.fullmatch(points[r[1]]))))
+    oldest = min(x for x in points.values() if TIME_POINT.fullmatch(x))
     logs = {}
     for tree in SLACKWARE_TREES:
         text, base = slackware_changelog(tree)
@@ -2389,20 +2700,25 @@ def check_slackware():
         return findings, checked  # a tree could not be read: leave the issues alone
     for r in rows:
         name, date, what = r[1], r[2], r[3]
+        if not TIME_POINT.fullmatch(points[name]):
+            continue
+        point = point_of("slackware %s" % name, date, points[name])
         checked.add("slackware:%s:" % name)
         hits = []
         for tree in SLACKWARE_TREES:
             entries, base = logs[tree]
             for when, items in entries:
-                if when[:10] <= date:
+                if when <= point[:19] + "Z":
                     continue
                 for path, pkg, act, more in items:
                     if pkg.lower() == name.lower():
                         hits.append((tree, base, when, path, act, more))
         if not hits:
             continue
-        lines = ["Entries of the ChangeLog.txt of Slackware after %s that name the package `%s` (newest first), "
-                 "for %s:" % (date, name, ours(what)), ""]
+        nxt = max(h[2] for h in hits)
+        lines = ["Entries of the ChangeLog.txt of Slackware after %s%s that name the package `%s` (newest first), "
+                 "for %s:" % (point, " (the start of the day of the row)" if is_day(date) else "", name, ours(what)),
+                 ""]
         for tree in SLACKWARE_TREES:
             mine = [h for h in hits if h[0] == tree]
             if not mine:
@@ -2411,7 +2727,7 @@ def check_slackware():
             lines += ["**%s** ([ChangeLog.txt](%sChangeLog.txt), [the source directories](%ssource/)):" % (
                 tree, base, base), ""]
             for _tree, _base, when, path, act, more in mine[:30]:
-                lines.append("- %s UTC `%s`: %s" % (when, path, act))
+                lines.append("- %s %s UTC `%s`: %s" % (when[:10], when[11:19], path, act))
                 lines += ["    %s" % l for l in more[:25]]
                 if len(more) > 25:
                     lines.append("    ... (%d more lines)" % (len(more) - 25))
@@ -2420,13 +2736,14 @@ def check_slackware():
         if ids:
             lines += ["They name %s." % ", ".join(ids), ""]
         lines += ["The patches of a package: workflow slackware-fetch.yml of this fork "
-                  "(`inputs[packages]=%s`). After the review: what %s lacks into its patches, then set the date of "
-                  "`slackware %s` in `freebsd/upstream.conf` to the day of the review; the next check closes this "
-                  "issue." % (name, ours(what), name)]
-        findings.append({"key": "slackware:%s:%s" % (name, date),
+                  "(`inputs[packages]=%s`). After the review: what %s lacks into its patches, then set the point of "
+                  "`slackware %s` in `freebsd/upstream.conf` to `%s` (the newest entry listed); the next check closes "
+                  "this issue." % (name, ours(what), name, nxt)]
+        findings.append({"key": "slackware:%s:%s" % (name, point), "legacy": "slackware:%s:%s" % (name, date),
+                         "point": ("slackware %s" % name, date, nxt),
                          "kind": "release" if what.startswith("freebsd/") else "ports",
                          "title": "Slackware: %s, %d entr%s after %s" % (name, len(hits), "y" if len(hits) == 1
-                                                                          else "ies", date),
+                                                                          else "ies", point),
                          "body": "\n".join(lines)[:BODY_LIMIT]})
     return findings, checked
 
@@ -2506,21 +2823,45 @@ def arch_project(pkgbase):
     return re.sub(r"[_.-]{2,}", "-", p)
 
 
+ARCH_PAGES = 5   # pages of 100 commits read back to the point at most
+
+
 def check_arch():
-    """The rows "arch <pkgbase> <date> <ours>" of upstream.conf: the commits of the
+    """The rows "arch <pkgbase> <point> <ours>" of upstream.conf: the commits of the
     packaging repository of an Arch Linux package on gitlab.archlinux.org
-    (archlinux/packaging/packages/<pkgbase>) after <date>: its patches and fixes."""
+    (archlinux/packaging/packages/<pkgbase>) after <point>, a commit of its default
+    branch (a day: the last commit before its start): its patches and fixes."""
     findings, checked = [], set()
     for r in conf("upstream.conf"):
         if r[0] != "arch" or len(r) < 4:
             continue
         pkg, date, what = r[1], r[2], r[3]
         path = "archlinux/packaging/packages/%s" % arch_project(pkg)
-        api = "%s/api/v4/projects/%s/repository/commits?since=%sT23:59:59Z&per_page=50" % (
-            ARCH_GITLAB, urllib.parse.quote(path, safe=""), date)
+        api = "%s/api/v4/projects/%s/repository/commits?per_page=100&page=" % (
+            ARCH_GITLAB, urllib.parse.quote(path, safe=""))
         try:
-            raw = http_bytes(api)
+            raw, listed, cut, eff = http_bytes(api + "1"), [], None, None
+            if raw is not None:
+                start = datetime.datetime.fromtimestamp(day_start(date), datetime.timezone.utc) if is_day(date) else None
+                for page in range(1, ARCH_PAGES + 1):
+                    more = json.loads((raw if page == 1 else http_bytes(api + str(page)) or b"[]").decode("utf-8",
+                                                                                                         "replace"))
+                    for c in more:
+                        sha = c.get("id") or ""
+                        if start and datetime.datetime.fromisoformat(
+                                (c.get("committed_date") or "").replace("Z", "+00:00")) < start:
+                            cut, eff = len(listed), sha[:12]
+                            break
+                        if not start and sha.startswith(date):
+                            cut = len(listed)
+                            break
+                        listed.append(c)
+                    if cut is not None or len(more) < 100:
+                        break
         except RuntimeError as e:  # the source is down: leave its issue alone
+            warn("Arch %s: %s" % (pkg, e))
+            continue
+        except (ValueError, AttributeError) as e:
             warn("Arch %s: %s" % (pkg, e))
             continue
         checked.add("arch:%s:" % pkg)
@@ -2531,68 +2872,91 @@ def check_arch():
             findings.append({"key": "arch:%s:%s" % (pkg, date), "kind": "ports",
                              "title": "Arch: %s, not on gitlab.archlinux.org" % pkg, "body": "\n".join(lines)})
             continue
-        try:
-            commits = [c for c in json.loads(raw.decode("utf-8", "replace"))
-                       if (c.get("committed_date") or "")[:10] > date]
-        except (ValueError, AttributeError) as e:
-            warn("Arch %s: %s" % (pkg, e))
-            checked.discard("arch:%s:" % pkg)
-            continue
+        point = point_of("arch %s" % pkg, date, eff)
+        lost = cut is None and not is_day(date)
+        commits = listed[:30] if lost else listed
         if not commits:
             continue
-        lines = ["Commits of [%s](%s/-/commits/main) after %s (newest first), for %s:" % (path, web, date,
-                                                                                         ours(what)), ""]
+        lines = ["Commits of [%s](%s/-/commits/main) after `%s`%s (newest first), for %s:" % (
+            path, web, point, " (the last commit before %s, the day of the row)" % date if is_day(date) and eff
+            else "", ours(what)), ""]
+        if lost:
+            lines[-1:-1] = ["**`%s` is not among its last %d commits** (a typo, the history rewritten?): its last "
+                            "commits, review it whole." % (date, len(listed)), ""]
         for c in commits:
             lines.append("- [`%s`](%s) %s %s" % (c.get("short_id") or c.get("id", "")[:12], c.get("web_url") or web,
                                                  (c.get("committed_date") or "")[:10],
                                                  (c.get("title") or "").replace("|", "\\|")))
-        lines += ["", "After the review: what %s lacks into its patches, then set the date of `arch %s` in "
-                      "`freebsd/upstream.conf` to the day of the review; the next check closes this issue."
-                      % (ours(what), pkg)]
-        findings.append({"key": "arch:%s:%s" % (pkg, date), "kind": "release" if what.startswith("freebsd/")
-                         else "ports",
+        nxt = (commits[0].get("id") or "")[:12]
+        lines += ["", "After the review: what %s lacks into its patches, then set the point of `arch %s` in "
+                      "`freebsd/upstream.conf` to `%s` (the newest commit listed); the next check closes this issue."
+                      % (ours(what), pkg, nxt)]
+        findings.append({"key": "arch:%s:%s" % (pkg, point), "legacy": "arch:%s:%s" % (pkg, date),
+                         "point": ("arch %s" % pkg, date, nxt),
+                         "kind": "release" if what.startswith("freebsd/") else "ports",
                          "title": "Arch: %s, %d commit%s after %s" % (pkg, len(commits),
-                                                                     "" if len(commits) == 1 else "s", date),
+                                                                     "" if len(commits) == 1 else "s", point),
                          "body": "\n".join(lines)[:BODY_LIMIT]})
     return findings, checked
 
 
 OBS_PUBLIC = "https://api.opensuse.org/public/source"
 SUSE_SEP = re.compile(r"^-{30,}\s*$")
-SUSE_DATE = re.compile(r"^[A-Z][a-z]{2} ([A-Z][a-z]{2}) +(\d{1,2}) [\d:]+ (?:[A-Z]+ )?(\d{4})\b")
+SUSE_DATE = re.compile(r"^[A-Z][a-z]{2} ([A-Z][a-z]{2}) +(\d{1,2}) (\d{1,2}):(\d{2})(?::(\d{2}))? "
+                       r"(?:[A-Z]+ |[+-]\d{4} )?(\d{4})\b")
+SUSE_POINT = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}")
 
 
-def suse_entries(text, after):
-    """The entries of a .changes of the Open Build Service dated after <after>
-    (YYYY-MM-DD), newest first: (date, head line, [lines])."""
+def suse_entries(text):
+    """The entries of a .changes of the Open Build Service, newest first as the file has them:
+    (the time of its head as written, YYYY-MM-DDTHH:MM:SS, "" when not read; head line, [lines])."""
     lines = text.splitlines()
     out, i = [], 0
     while i < len(lines):
         if SUSE_SEP.match(lines[i]) and i + 1 < len(lines) and SUSE_DATE.match(lines[i + 1]):
             m = SUSE_DATE.match(lines[i + 1])
             try:
-                day = datetime.datetime.strptime("%s %s %s" % (m.group(3), m.group(1), m.group(2)),
-                                                 "%Y %b %d").date().isoformat()
+                stamp = datetime.datetime.strptime("%s %s %s %s:%s:%s" % (
+                    m.group(6), m.group(1), m.group(2), m.group(3), m.group(4), m.group(5) or "00"),
+                    "%Y %b %d %H:%M:%S").strftime("%Y-%m-%dT%H:%M:%S")
             except ValueError:
-                day = ""
+                stamp = ""
             head, body, i = lines[i + 1].strip(), [], i + 2
             while i < len(lines) and not (SUSE_SEP.match(lines[i]) and i + 1 < len(lines)
                                           and SUSE_DATE.match(lines[i + 1])):
                 if lines[i].strip():
                     body.append(lines[i].rstrip())
                 i += 1
-            if day and day <= after:
-                break
-            out.append((day, head, body))
+            out.append((stamp, head, body))
             continue
         i += 1
     return out
 
 
+def suse_after(entries, point):
+    """(the entries after a point, the point of a day, whether the entry of the point was not
+    found): those above the entry of the point (its time as written: an entry comes in at the
+    top whatever its date, a submission accepted days after it was written); one not there:
+    those of a later time. A day: those above the newest entry dated before it, which is the
+    point of the day."""
+    if is_day(point):
+        old = [(e[0], i) for i, e in enumerate(entries) if e[0] and e[0][:10] < point]
+        if not old:
+            return entries, None, False
+        stamp, i = max(old)  # of one time, the lowest: those above it are listed
+        return entries[:i], stamp, False
+    n = next((i for i, e in enumerate(entries) if e[0] == point), None)
+    if n is not None:
+        return entries[:n], point, False
+    return [e for e in entries if e[0] > point], point, True
+
+
 def check_suse():
-    """The rows "suse <package>@<project> <date> <ours>" of upstream.conf: the entries of
+    """The rows "suse <package>@<project> <point> <ours>" of upstream.conf: the entries of
     the .changes of a package of the Open Build Service (the anonymous API
-    api.opensuse.org/public) after <date>, with the CVE ids they name: openSUSE Factory,
+    api.opensuse.org/public) after <point>, the newest entry reviewed (the time of its head as
+    written, YYYY-MM-DDTHH:MM:SS; a day: the newest entry dated before it), with the CVE ids
+    they name: openSUSE Factory,
     devel projects, and the maintenance projects of SUSE Linux Enterprise
     (SUSE:SLE-15-SP<n>:Update, SUSE:SLE-12-SP5:Update, SUSE:SLFO:Main), which backport
     fixes to old versions. A package missing from a maintenance project by its name is
@@ -2638,13 +3002,18 @@ def check_suse():
             warn("SUSE %s: %s/%s/%s is not there" % (src, project, used, pick))
             continue
         checked.add("suse:%s:" % src)
-        entries = suse_entries(raw.decode("utf-8", "replace"), date)
+        entries, eff, lost = suse_after(suse_entries(raw.decode("utf-8", "replace")), date)
+        point = point_of("suse %s" % src, date, eff)
         if not entries:
             continue
         web = "https://build.opensuse.org/package/show/%s/%s" % (project, used)
-        lines = ["Entries of `%s` of [%s/%s](%s) after %s (newest first), for %s:" % (pick, project, used, web, date,
-                                                                                      ours(what)), ""]
-        for day, head, body in entries[:15]:
+        lines = ["Entries of `%s` of [%s/%s](%s) after `%s`%s (newest first), for %s:" % (
+            pick, project, used, web, point, " (the newest entry before %s, the day of the row)" % date
+            if is_day(date) and eff else "", ours(what)), ""]
+        if lost:
+            lines[-1:-1] = ["**No entry of `%s` is dated `%s`** (edited?): the entries of a later time." % (
+                pick, date), ""]
+        for _stamp, head, body in entries[:15]:
             lines.append("- %s" % head)
             lines += ["    %s" % l.strip() for l in body[:40]]
             if len(body) > 40:
@@ -2652,14 +3021,17 @@ def check_suse():
         ids = security_ids("\n".join("\n".join(b) for _d, _h, b in entries))
         if ids:
             lines += ["", "They name %s." % ", ".join(ids)]
+        nxt = entries[0][0]
         lines += ["", "After the review: what %s lacks (a fix of a vulnerability that touches us, or a bug we have) "
-                      "into its patches, then set the date of `suse %s` in `freebsd/upstream.conf` to the day of the "
-                      "review; the next check closes this issue." % (ours(what), src)]
-        findings.append({"key": "suse:%s:%s" % (src, date), "kind": "release" if what.startswith("freebsd/")
-                         else "ports",
+                      "into its patches, then set the point of `suse %s` in `freebsd/upstream.conf` to `%s` (the "
+                      "time of the newest entry listed, as its head writes it); the next check closes this issue."
+                      % (ours(what), src, nxt)]
+        findings.append({"key": "suse:%s:%s" % (src, point), "legacy": "suse:%s:%s" % (src, date),
+                         "point": ("suse %s" % src, date, nxt),
+                         "kind": "release" if what.startswith("freebsd/") else "ports",
                          "title": "%s: %s, %d entr%s after %s" % ("SUSE" if project.startswith("SUSE:") else "openSUSE",
                                                                  src, len(entries), "y" if len(entries) == 1 else "ies",
-                                                                 date),
+                                                                 point),
                          "body": "\n".join(lines)[:BODY_LIMIT]})
     return findings, checked
 
@@ -3118,8 +3490,8 @@ def port_finding(git, port, rev, kept, commits, moved, base):
     if kept == KEPT_BUNDLE % PORTS_CONF["deps.conf"]:
         lines += ["After the review, in azsupport/ports: take what /usr/local/azbsd needs (patches of the port for "
                   "a take line into `azbsd/azbsd/files/deps/<name>-<version>/`, of multimedia/ffmpeg into "
-                  "`multimedia/ffmpeg/files/ffmpeg/` and of the ImageMagick ports into `graphics/ImageMagick6/files/` "
-                  "and `graphics/ImageMagick7/files/` when they are not the port's own), then move the ports commit "
+                  "`multimedia/ffmpeg/files/ffmpeg/` and of the ImageMagick ports into `graphics/imagemagick6/files/` "
+                  "and `graphics/imagemagick7/files/` when they are not the port's own), then move the ports commit "
                   "of `azbsd/azbsd/files/deps.conf` to `%s` (the ports of all the libraries, FFmpeg and ImageMagick move "
                   "with it), then %s The next check closes this issue." % (newest, PORTS_STEPS % PORTS_BUILD)]
     elif "of azsupport/ports" in kept:
@@ -3185,8 +3557,28 @@ class Issues:
         self.failed = 0
         for f in findings:
             keys.add(f["key"])
-            body = "%s\n\ncc @%s\n\n%s\n\n%s" % (f["body"], owner, MARK % f["key"], FOOTER)
-            issue = self.known.get(f["key"])
+            mark = MARK % f["key"]
+            if f.get("point") and f["point"][2]:
+                mark += "\n" + POINT_MARK % f["point"]
+            body = "%s\n\ncc @%s\n\n%s\n\n%s" % (f["body"], owner, mark, FOOTER)
+            issue, old = self.known.get(f["key"]), None
+            if issue is None and f.get("legacy") and f.get("point"):
+                # a row still dated: its issue of that day; a row converted from a day: its open issue of a day
+                prefix = f["legacy"][:len(f["legacy"]) - len(f["point"][1])]
+                old = f["legacy"] if f["legacy"] in self.known else None
+                if old is None:
+                    dated = sorted((i["number"], k) for k, i in self.known.items() if i["state"] == "open" and
+                                   k.startswith(prefix) and is_day(k[len(prefix):]))
+                    old = dated[-1][1] if dated else None
+            if old and old != f["key"]:
+                # the issue of the row when it was dated (its key: the day): it goes on under the point, closed or
+                # open as it is (a closed one: not wanted), so the conversion opens no issue anew
+                issue = self.known[old]
+                keys.add(old)
+                if self.api("PATCH", "issues/%d" % issue["number"], {"title": f["title"], "body": body}):
+                    print("moved #%d to %s: %s" % (issue["number"], f["key"], f["title"]))
+                    self.known[f["key"]] = dict(issue, title=f["title"], body=body)
+                continue
             if issue is None:
                 if self.api("POST", "issues", {"title": f["title"], "body": body,
                                                "labels": ["upstream", f["kind"]]}):
@@ -3226,6 +3618,9 @@ def main():
     # a checkout of the ports of before 13.12.2026 (azsupport/azsupport, not azbsd/azbsd)
     if not os.path.exists(conf_file("deps.conf")) and os.path.exists(os.path.join(PORTS_DIR, PORTS_CONF_BEFORE)):
         PORTS_CONF["deps.conf"] = PORTS_CONF_BEFORE
+    # a checkout of the ports of before 17.12.2026 (graphics/ImageMagick7, not graphics/imagemagick7)
+    if not os.path.exists(conf_file("imagemagick.conf")) and os.path.exists(os.path.join(PORTS_DIR, PORTS_IM_CONF_BEFORE)):
+        PORTS_CONF["imagemagick.conf"] = PORTS_IM_CONF_BEFORE
     if not all(os.path.exists(conf_file(c)) for c in PORTS_CONF):
         warn("no conf files of the bundles in %s (a checkout of azsupport/ports): azbsd, FFmpeg and ImageMagick "
              "are not checked this time" % PORTS_DIR)
@@ -3291,6 +3686,10 @@ def main():
         f["title"], f["body"] = unlink_refs(f["title"], markdown=False), unlink_refs(f["body"])[:BODY_LIMIT + 4000]
     summary = ["- %s" % f["title"] for f in findings] or ["- nothing new"]
     print("\n".join(summary))
+    # the rows still dated, with the point of their day (point_of): the input of their conversion
+    if POINTS:
+        print("\nThe rows still dated and the points of their days (%d):" % len(POINTS))
+        print("\n".join("point\t%s\t%s\t%s" % x for x in sorted(set(POINTS))))
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
             f.write("### Upstream check\n\n%s\n" % "\n".join(summary))

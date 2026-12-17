@@ -128,7 +128,7 @@ mk_conf="${MAKE_CONF:-/etc/make.conf}"
 
 # The static libraries PHP is built against: those of /usr/local/azbsd/static, the
 # static tree of the package azbsd (with its libcurl, the curl of PHP, and ImageMagick
-# 7 of the package ImageMagick7: the repository azbsd of azsupport/ports;
+# 7 of the package libimagemagick7: the repository azbsd of azsupport/ports;
 # its list of versions at the root of azbsd, share/doc/azbsd/VERSIONS, one for
 # the static and the shared tree), when the root has that list and the tree its
 # bin/pkg-config; else /usr/local/phpdeps of before (the release
@@ -510,7 +510,7 @@ deps_opts() {
         name == "--with-openssl" && fam == 5 { print to_deps(name, val); next }
         # GD of 5.6 with a libgd directory (not the bundled one, --with-gd alone): the libgd of the tree
         name == "--with-gd" && fam == 5 && val ~ /^(shared,)?\// { print to_deps(name, val); n++; next }
-        # imagick: the static ImageMagick 7 of the tree (the package ImageMagick7), with its MagickWand-config
+        # imagick: the static ImageMagick 7 of the tree (the package libimagemagick7), with its MagickWand-config
         name == "--with-imagick" && im != "" && val != "no" { print to_deps(name, val); next }
         name == "--with-curl" || name == "--with-iconv" || name == "--with-readline" || \
         name == "--with-external-pcre" || name == "--with-pcre-regex" || name == "--with-mcrypt" || \
