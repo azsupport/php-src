@@ -2834,14 +2834,15 @@ def check_arch():
             continue
         pkg, date, what = r[1], r[2], r[3]
         path = "archlinux/packaging/packages/%s" % arch_project(pkg)
-        api = "%s/api/v4/projects/%s/repository/commits?per_page=100&page=%%d" % (
+        api = "%s/api/v4/projects/%s/repository/commits?per_page=100&page=" % (
             ARCH_GITLAB, urllib.parse.quote(path, safe=""))
         try:
-            raw, listed, cut, eff = http_bytes(api % 1), [], None, None
+            raw, listed, cut, eff = http_bytes(api + "1"), [], None, None
             if raw is not None:
                 start = datetime.datetime.fromtimestamp(day_start(date), datetime.timezone.utc) if is_day(date) else None
                 for page in range(1, ARCH_PAGES + 1):
-                    more = json.loads((raw if page == 1 else http_bytes(api % page) or b"[]").decode("utf-8", "replace"))
+                    more = json.loads((raw if page == 1 else http_bytes(api + str(page)) or b"[]").decode("utf-8",
+                                                                                                         "replace"))
                     for c in more:
                         sha = c.get("id") or ""
                         if start and datetime.datetime.fromisoformat(
