@@ -1,7 +1,7 @@
 Description: GHSA-5j3f-64r7-f564 (CVE-2026-129538): PATH_INFO underflow in CGI init_request_info(); its tests adapted to PHP 5.6 in the branch of Remi Collet
-Origin: php-src commit 1e109bfbd2f80367882f9866dbc6aa8088f0551f (Jakub Zelenka, 19.11.2026, PHP-8.2); its tests adapted to PHP 5.6 by Ondřej Surý in remicollet/php-src-security (1127fb4689, 7bc057d028)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 1127fb4689 (Ondřej Surý, 20.11.2026), 7bc057d028 (Ondřej Surý, 20.11.2026)
-Compared: 1127fb4689, 7bc057d028 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: combined: the code of the php-src fix as it is; its tests adapted to PHP 5.6 in his port, kept (3 lines of his own, 3 of php-src not taken)
+Origin: php-src commit 1e109bfbd2f80367882f9866dbc6aa8088f0551f (Jakub Zelenka, 19.11.2026, PHP-8.2); its tests adapted to PHP 5.6 by Ondřej Surý in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (7bc057d028)
+Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 7bc057d028 (Ondřej Surý, 20.11.2026)
+Compared: 1127fb4689, 7bc057d028 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 (Ondřej Surý): combined: the code lines are those of the php-src fix as they are, in the context of 5.6; his adaptation of its tests to 5.6 kept (3 added lines of the tests his own)
 
 diff --git a/sapi/cgi/cgi_main.c b/sapi/cgi/cgi_main.c
 index ccb873aed8..276f3074d9 100644

@@ -1,7 +1,7 @@
 Description: GHSA-pcmh-g36c-qc44 (CVE-2025-1734): the http:// stream wrapper took response header lines without a colon for headers
-Origin: php-src commit 0548c4c1756724a89ef8310709419b08aadb2b3b (Jakub Zelenka, 11.03.2025, PHP-8.1), adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (0b965cf85f)
+Origin: php-src commit 0548c4c1756724a89ef8310709419b08aadb2b3b (Jakub Zelenka, 11.03.2025, PHP-8.1); its tests adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (0b965cf85f)
 Via: remicollet/php-src-security PHP-7.4-security-backports 0b965cf85f (Remi Collet, 17.03.2025)
-Compared: 0b965cf85f of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken: his port of the php-src fix to 7.4 (4 lines of code his own, 4 of php-src not as they are, tests adapted); our own port not made in this review
+Compared: 0b965cf85f of remicollet/php-src-security PHP-7.4-security-backports (Remi Collet): combined: the code lines are those of the php-src fix as they are, in the context of 7.4 (with zend_bool of 7.4); his adaptation of its tests to 7.4 kept (10 added lines of the tests his own)
 
 diff --git a/ext/standard/http_fopen_wrapper.c b/ext/standard/http_fopen_wrapper.c
 index 08386cfafc..071d6a4d11 100644

@@ -1,7 +1,7 @@
 Description: GHSA-4w77-75f9-2c8w: the built-in web server of the CLI: the content type of a request without one left at that of the previous request (use after free in sapi_read_post_data)
-Origin: php-src commit f18d429b2008a3e7addce2d9444019077b9eda1c (Niels Dossche, 20.11.2024, PHP-8.2); its tests adapted to PHP 5.6 by Remi Collet in remicollet/php-src-security (f7ea64028c)
+Origin: php-src commit f18d429b2008a3e7addce2d9444019077b9eda1c (Niels Dossche, 20.11.2024, PHP-8.2); its tests adapted to PHP 5.6 by Remi Collet in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (f7ea64028c)
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 f7ea64028c (Remi Collet, 26.11.2024)
-Compared: f7ea64028c of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: combined: the code of the php-src fix as it is; its tests adapted to PHP 5.6 in his port, kept (3 lines of his own, 3 of php-src not taken)
+Compared: f7ea64028c of remicollet/php-src-security PHP-5.6-security-backports-openssl11 (Remi Collet): combined: the code lines are those of the php-src fix as they are, in the context of 5.6; his adaptation of its tests to 5.6 kept (3 added lines of the tests his own)
 
 diff --git a/sapi/cli/php_cli_server.c b/sapi/cli/php_cli_server.c
 index 82bd573b56..68c123e9e8 100644

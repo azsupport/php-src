@@ -1,7 +1,7 @@
 Description: GHSA-w8hw-w9fx-j79w, GHSA-6wmf-4rv5-p3rp (CVE-2026-109618, CVE-2026-109619): Avoid state corruption via bailout; its tests adapted to PHP 7.4 in the branch of Remi Collet
-Origin: php-src commit 712e60f9edfd03f0960fc4fc3c2c375f42b90aa2 (Arnaud Le Blanc, 18.10.2026, PHP-7.4-CVE-2026-109618-109619), adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (802c210753); and remicollet/php-src-security PHP-7.4-security-backports commit 6aa086f68b (Remi Collet, 29.10.2026)
-Via: remicollet/php-src-security PHP-7.4-security-backports 802c210753 (Remi Collet, 21.10.2026), 6aa086f68b (Remi Collet, 29.10.2026)
-Compared: 802c210753, 6aa086f68b of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken: his port of the php-src fix to 7.4 (1 lines of code his own, 11 of php-src not as they are, tests adapted); our own port not made in this review
+Origin: php-src commit 712e60f9edfd03f0960fc4fc3c2c375f42b90aa2 (Arnaud Le Blanc, 18.10.2026, PHP-7.4-CVE-2026-109618-109619); its tests adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (6aa086f68b)
+Via: remicollet/php-src-security PHP-7.4-security-backports 6aa086f68b (Remi Collet, 29.10.2026)
+Compared: 802c210753, 6aa086f68b of remicollet/php-src-security PHP-7.4-security-backports (Remi Collet): combined: the code lines are those of the php-src fix as they are, in the context of 7.4; his adaptation of its tests to 7.4 kept (647 added lines of the tests his own)
 
 diff --git a/Zend/tests/oom_SplFixedArray___wakeup.phpt b/Zend/tests/oom_SplFixedArray___wakeup.phpt
 new file mode 100644

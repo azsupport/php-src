@@ -1,7 +1,7 @@
 Description: GHSA-52jp-hrpf-2jff (CVE-2025-1861): the http:// stream wrapper cut the Location header of a redirect at 1024 bytes
-Origin: php-src commit ac1a054bb3eb5994a199e8b18cca28cbabf5943e (Jakub Zelenka, 11.03.2025, PHP-8.1), adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (5418040dca)
+Origin: php-src commit ac1a054bb3eb5994a199e8b18cca28cbabf5943e (Jakub Zelenka, 11.03.2025, PHP-8.1); its tests adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (5418040dca)
 Via: remicollet/php-src-security PHP-7.4-security-backports 5418040dca (Remi Collet, 17.03.2025)
-Compared: 5418040dca of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken: his port of the php-src fix to 7.4 (2 lines of code his own, 2 of php-src not as they are, tests adapted); our own port not made in this review
+Compared: 5418040dca of remicollet/php-src-security PHP-7.4-security-backports (Remi Collet): combined: the code lines are those of the php-src fix as they are, in the context of 7.4; his adaptation of its tests to 7.4 kept (4 added lines of the tests his own)
 
 diff --git a/ext/standard/http_fopen_wrapper.c b/ext/standard/http_fopen_wrapper.c
 index 071d6a4d11..b64a7c9544 100644

@@ -1,7 +1,7 @@
 Description: GH-11160: Few tests failed building with new libxml 2.11.0
-Origin: php-src commit 7c0dfc5cf58d3c445b935fa14ea8f5f13568c419 (Niels Dossche, 06.05.2023, PHP-8.1); its tests adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security (8a2195d2c6)
+Origin: php-src commit 7c0dfc5cf58d3c445b935fa14ea8f5f13568c419 (Niels Dossche, 06.05.2023, PHP-8.1); its tests adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (8a2195d2c6)
 Via: remicollet/php-src-security PHP-7.4-security-backports 8a2195d2c6 (Remi Collet, 17.03.2025)
-Compared: 8a2195d2c6 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: combined: the code of the php-src fix as it is; its tests adapted to PHP 7.4 in his port, kept (270 lines of his own, 20 of php-src not taken)
+Compared: 8a2195d2c6 of remicollet/php-src-security PHP-7.4-security-backports (Remi Collet): combined: the code lines are those of the php-src fix as they are, in the context of 7.4; his adaptation of its tests to 7.4 kept (145 added lines of the tests his own)
 
 diff --git a/ext/dom/tests/DOMDocument_loadXML_error2.phpt b/ext/dom/tests/DOMDocument_loadXML_error2.phpt
 deleted file mode 100644

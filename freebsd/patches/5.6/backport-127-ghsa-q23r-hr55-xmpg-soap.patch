@@ -1,7 +1,7 @@
 Description: GHSA-q23r-hr55-xmpg (CVE-2026-15353): Out-of-bounds read on empty SOAP-ENC:arraySize; its tests adapted to PHP 5.6 in the branch of Remi Collet
-Origin: php-src commit 382d24948058d1d586ea48c549a65eb41ac531c6 (Alexandre Daubois, 19.11.2026, PHP-8.2); its tests adapted to PHP 5.6 by Ondřej Surý in remicollet/php-src-security (b93cda9405, da4eaba5e4, a1b5fc824d)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 b93cda9405 (Ondřej Surý, 20.11.2026), da4eaba5e4 (Ondřej Surý, 20.11.2026), a1b5fc824d (Ondřej Surý, 20.11.2026)
-Compared: b93cda9405, da4eaba5e4, a1b5fc824d of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: combined: the code of the php-src fix as it is; its tests adapted to PHP 5.6 in his port, kept (13 lines of his own, 11 of php-src not taken)
+Origin: php-src commit 382d24948058d1d586ea48c549a65eb41ac531c6 (Alexandre Daubois, 19.11.2026, PHP-8.2); its tests adapted to PHP 5.6 by Ondřej Surý in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (da4eaba5e4, a1b5fc824d)
+Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 da4eaba5e4 (Ondřej Surý, 20.11.2026), a1b5fc824d (Ondřej Surý, 20.11.2026)
+Compared: b93cda9405, da4eaba5e4, a1b5fc824d of remicollet/php-src-security PHP-5.6-security-backports-openssl11 (Ondřej Surý): combined: the code lines are those of the php-src fix as they are, in the context of 5.6; his adaptation of its tests to 5.6 kept (13 added lines of the tests his own)
 
 diff --git a/ext/soap/php_encoding.c b/ext/soap/php_encoding.c
 index adc73369d7..f05d0e5dc4 100644

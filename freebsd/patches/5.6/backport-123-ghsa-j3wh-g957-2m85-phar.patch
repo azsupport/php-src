@@ -1,7 +1,7 @@
 Description: GHSA-j3wh-g957-2m85 (CVE-2026-6103): Phar tar entry injection
-Origin: php-src commit 0994e2e887cd993866b5e4d7dba2fade5caeefec (Jakub Zelenka, 18.09.2026, PHP-8.2), adapted to PHP 5.6 by Ondřej Surý in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (1d03455e1e); and remicollet/php-src-security PHP-5.6-security-backports-openssl11 commit 960c29f6ec (jamalofski, 23.11.2026)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 1d03455e1e (Ondřej Surý, 20.11.2026), 960c29f6ec (Remi Collet, 03.12.2026)
-Compared: 1d03455e1e, 960c29f6ec of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (9 lines of code his own, 9 of php-src not as they are, tests adapted); our own port not made in this review
+Origin: php-src commit 0994e2e887cd993866b5e4d7dba2fade5caeefec (Jakub Zelenka, 18.09.2026, PHP-8.2); its tests adapted to PHP 5.6 by Ondřej Surý in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (1d03455e1e)
+Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 1d03455e1e (Ondřej Surý, 20.11.2026)
+Compared: 1d03455e1e, 960c29f6ec of remicollet/php-src-security PHP-5.6-security-backports-openssl11 (Ondřej Surý, jamalofski and Remi Collet): combined: the code lines are those of the php-src fix as they are, in the context of 5.6 (with zend_bool, 0 and 1 of 5.6); his adaptation of its tests to 5.6 kept (6 added lines of the tests his own)
 
 diff --git a/ext/phar/phar_internal.h b/ext/phar/phar_internal.h
 index 5a9bcbf519..ba81888f7b 100644

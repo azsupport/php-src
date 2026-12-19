@@ -1,7 +1,7 @@
 Description: GH-25628, GH-25605: ext/soap: fix DTD node being matched as an element; its tests adapted to PHP 7.4 in the branch of Remi Collet
-Origin: php-src commit 7d0baa8ae035620eee1b1f6187b3668cbfa3ac62 (Jakub Zelenka, 30.11.2026, PHP-8.2); its tests adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security (98b160acdf, 02026e9fbd)
-Via: remicollet/php-src-security PHP-7.4-security-backports 98b160acdf (Remi Collet, 04.12.2026), 02026e9fbd (Remi Collet, 04.12.2026)
-Compared: 98b160acdf, 02026e9fbd of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: combined: the code of the php-src fix as it is; its tests adapted to PHP 7.4 in his port, kept (2 lines of his own, 0 of php-src not taken)
+Origin: php-src commit 7d0baa8ae035620eee1b1f6187b3668cbfa3ac62 (Jakub Zelenka, 30.11.2026, PHP-8.2); its tests adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (02026e9fbd)
+Via: remicollet/php-src-security PHP-7.4-security-backports 02026e9fbd (Remi Collet, 04.12.2026)
+Compared: 98b160acdf, 02026e9fbd of remicollet/php-src-security PHP-7.4-security-backports (Remi Collet): combined: the code lines are those of the php-src fix as they are, in the context of 7.4; his adaptation of its tests to 7.4 kept (2 added lines of the tests his own)
 
 diff --git a/ext/soap/php_encoding.c b/ext/soap/php_encoding.c
 index 56ec454649..539473c562 100644

@@ -1,7 +1,6 @@
 Description: GHSA-fm2m-fjf5-v3cp (CVE-2026-126714): RCE via corrupted session file
-Origin: php-src commit e2d3cee9ad4b0b739f4a8ebe6a69c938399b7da6 (Ilija Tovilo, 19.11.2026, PHP-8.2), adapted to PHP 5.6 by Ondřej Surý in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (b23ce8cf4f)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 b23ce8cf4f (Ondřej Surý, 20.11.2026)
-Compared: b23ce8cf4f of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (2 lines of code his own, 2 of php-src not as they are); our own port not made in this review
+Origin: php-src commit e2d3cee9ad4b0b739f4a8ebe6a69c938399b7da6 (Ilija Tovilo, 19.11.2026, PHP-8.2)
+Compared: b23ce8cf4f of remicollet/php-src-security PHP-5.6-security-backports-openssl11 (Ondřej Surý): equivalent, the lines of the php-src fix as they are, in the context of 5.6 (with TSRMLS of 5.6)
 
 diff --git a/ext/session/mod_files.c b/ext/session/mod_files.c
 index 5c69ae3334..9bf4ff63c0 100644

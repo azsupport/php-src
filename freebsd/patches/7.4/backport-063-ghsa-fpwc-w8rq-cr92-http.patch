@@ -1,7 +1,7 @@
 Description: GHSA-fpwc-w8rq-cr92 (CVE-2026-91766): Strip credentials from user headers on cross-origin redirects; its tests adapted to PHP 7.4 in the branch of Remi Collet
-Origin: php-src commit 5af9465ca890be679033d5fb0dc89b6ea071326b (Alexandre Daubois, 18.09.2026, PHP-8.2), adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (dc1f36a75a); and remicollet/php-src-security PHP-7.4-security-backports commit 0c4f7d1271 (Remi Collet, 06.10.2026)
+Origin: php-src commit 5af9465ca890be679033d5fb0dc89b6ea071326b (Alexandre Daubois, 18.09.2026, PHP-8.2); its tests adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (dc1f36a75a, 0c4f7d1271)
 Via: remicollet/php-src-security PHP-7.4-security-backports dc1f36a75a (Remi Collet, 06.10.2026), 0c4f7d1271 (Remi Collet, 06.10.2026)
-Compared: dc1f36a75a, 0c4f7d1271 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken: his port of the php-src fix to 7.4 (1 lines of code his own, 1 of php-src not as they are, tests adapted); our own port not made in this review
+Compared: dc1f36a75a, 0c4f7d1271 of remicollet/php-src-security PHP-7.4-security-backports (Remi Collet): combined: the code lines are those of the php-src fix as they are, in the context of 7.4 (with zend_bool of 7.4); his adaptation of its tests to 7.4 kept (17 added lines of the tests his own)
 
 diff --git a/ext/standard/http_fopen_wrapper.c b/ext/standard/http_fopen_wrapper.c
 index d9cafba507..bb4ce15321 100644
