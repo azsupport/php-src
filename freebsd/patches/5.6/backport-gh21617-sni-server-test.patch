@@ -1,0 +1,97 @@
+Description: GH-21617: sni_server self signed certificate expired: the certificates of the SNI server test made by CertificateGenerator.inc when the test runs, in place of the static ones of 5.6 (sha1, expired on 02.03.2024: the test failed with every OpenSSL); the names of the test (cs.php.net, uk.php.net, us.php.net) and the server without local_cert (domain1.pem, which 5.6 does not have) as php-src has them since fe2ac52d50; tests only
+Origin: php-src commits fe2ac52d508a450f8f7dea3f63e3b4763d1bd7e0 (Jakub Zelenka, 30.01.2018, PHP-7.1), 0f38bfdef2d9e5ccbb266658b29bd576e36ed8a8 (Jakub Zelenka, 03.04.2026, PHP-8.2): the test sni_server.phpt, adapted to PHP 5.6 by aZBSD.com, aZsupport.com: the SKIPIF of 5.6 and its fixed port with phpt_notify()/phpt_wait() (the ephemeral ports of php-src b8731767d8 are not in 5.6); the static sni_server_*.pem stay for bug73072.phpt
+
+diff --git a/ext/openssl/tests/sni_server.phpt b/ext/openssl/tests/sni_server.phpt
+index d44a69f549..5ae7631d04 100644
+--- a/ext/openssl/tests/sni_server.phpt
++++ b/ext/openssl/tests/sni_server.phpt
+@@ -3,16 +3,29 @@ sni_server
+ --SKIPIF--
+ <?php
+ if (!extension_loaded("openssl")) die("skip openssl not loaded");
++if (!function_exists("proc_open")) die("skip no proc_open");
++?>
+ --FILE--
+ <?php
++$caFile = __DIR__ . DIRECTORY_SEPARATOR . 'sni_server_ca.pem.tmp';
++$csFile = __DIR__ . DIRECTORY_SEPARATOR . 'sni_server_cs.pem.tmp';
++$ukFile = __DIR__ . DIRECTORY_SEPARATOR . 'sni_server_uk.pem.tmp';
++$usFile = __DIR__ . DIRECTORY_SEPARATOR . 'sni_server_us.pem.tmp';
++
++include 'CertificateGenerator.inc';
++$certificateGenerator = new CertificateGenerator();
++$certificateGenerator->saveCaCert($caFile);
++$certificateGenerator->saveNewCertAsFileWithKey('cs.php.net', $csFile);
++$certificateGenerator->saveNewCertAsFileWithKey('uk.php.net', $ukFile);
++$certificateGenerator->saveNewCertAsFileWithKey('us.php.net', $usFile);
++
+ $serverCode = <<<'CODE'
+     $flags = STREAM_SERVER_BIND|STREAM_SERVER_LISTEN;
+     $ctx = stream_context_create(['ssl' => [
+-        'local_cert' => __DIR__ . '/domain1.pem',
+         'SNI_server_certs' => [
+-            "domain1.com" => __DIR__ . "/sni_server_domain1.pem",
+-            "domain2.com" => __DIR__ . "/sni_server_domain2.pem",
+-            "domain3.com" => __DIR__ . "/sni_server_domain3.pem"
++            "cs.php.net" => '%s',
++            "uk.php.net" => '%s',
++            "us.php.net" => '%s',
+         ]
+     ]]);
+ 
+@@ -23,38 +36,48 @@ $serverCode = <<<'CODE'
+         @stream_socket_accept($server, 3);
+     }
+ CODE;
++$serverCode = sprintf($serverCode, $csFile, $ukFile, $usFile);
+ 
+ $clientCode = <<<'CODE'
+     $flags = STREAM_CLIENT_CONNECT;
+     $ctxArr = [
+-        'cafile' => __DIR__ . '/sni_server_ca.pem',
++        'cafile' => '%s',
+         'capture_peer_cert' => true
+     ];
+ 
+     phpt_wait();
+ 
+-    $ctxArr['peer_name'] = 'domain1.com';
++    $ctxArr['peer_name'] = 'cs.php.net';
+     $ctx = stream_context_create(['ssl' => $ctxArr]);
+     $client = stream_socket_client("tls://127.0.0.1:64321", $errno, $errstr, 1, $flags, $ctx);
+     $cert = stream_context_get_options($ctx)['ssl']['peer_certificate'];
+     var_dump(openssl_x509_parse($cert)['subject']['CN']);
+ 
+-    $ctxArr['peer_name'] = 'domain2.com';
++    $ctxArr['peer_name'] = 'uk.php.net';
+     $ctx = stream_context_create(['ssl' => $ctxArr]);
+     $client = @stream_socket_client("tls://127.0.0.1:64321", $errno, $errstr, 1, $flags, $ctx);
+     $cert = stream_context_get_options($ctx)['ssl']['peer_certificate'];
+     var_dump(openssl_x509_parse($cert)['subject']['CN']);
+ 
+-    $ctxArr['peer_name'] = 'domain3.com';
++    $ctxArr['peer_name'] = 'us.php.net';
+     $ctx = stream_context_create(['ssl' => $ctxArr]);
+     $client = @stream_socket_client("tls://127.0.0.1:64321", $errno, $errstr, 1, $flags, $ctx);
+     $cert = stream_context_get_options($ctx)['ssl']['peer_certificate'];
+     var_dump(openssl_x509_parse($cert)['subject']['CN']);
+ CODE;
++$clientCode = sprintf($clientCode, $caFile);
+ 
+ include 'ServerClientTestCase.inc';
+ ServerClientTestCase::getInstance()->run($clientCode, $serverCode);
++?>
++--CLEAN--
++<?php
++@unlink(__DIR__ . DIRECTORY_SEPARATOR . 'sni_server_ca.pem.tmp');
++@unlink(__DIR__ . DIRECTORY_SEPARATOR . 'sni_server_cs.pem.tmp');
++@unlink(__DIR__ . DIRECTORY_SEPARATOR . 'sni_server_uk.pem.tmp');
++@unlink(__DIR__ . DIRECTORY_SEPARATOR . 'sni_server_us.pem.tmp');
++?>
+ --EXPECTF--
+-string(%d) "domain1.com"
+-string(%d) "domain2.com"
+-string(%d) "domain3.com"
++string(%d) "cs.php.net"
++string(%d) "uk.php.net"
++string(%d) "us.php.net"
