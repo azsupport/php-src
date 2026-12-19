@@ -1,9 +1,10 @@
 Description: bug #80710: imap_mail_compose() header injection: the envelope, the custom headers, the fields of a body and the names and values of its type.parameters and disposition checked for CR and LF
-Origin: php-src commit 37962c61d29794645ec45d45d78123382d82c2e5 (Christoph M. Becker, 26.04.2021, PHP-7.3), adapted to PHP 5.6 by aZBSD.com, aZsupport.com; ext/imap/tests/bug80710_3.phpt from remicollet/php-src-security PHP-5.6-security-backports-openssl11 commit 1a0b311d64 (jamalofski, 24.11.2026), with the messages of php-src
-Compared: 72e14c75c5 of microsoft/php-src (Remi Collet): ours better: every check of php-src; his port checks the name of a parameter before it reads it (the name of the one before, or none at the first), and the messages of the two lists swapped; jamalofski's 1a0b311d64 (formerly backport-140) reads it first but keeps the messages swapped, and its test expects them so: its test taken with the messages of php-src; a numeric key (no name in PHP 5) skipped, as the foreach of PHP 7; the checks come before a parameter is made, and custom headers left by a failed check are freed; the tests of php-src as they are
+Origin: php-src commit 37962c61d29794645ec45d45d78123382d82c2e5 (Christoph M. Becker, 26.04.2021, PHP-7.3), adapted to PHP 5.6 by aZBSD.com, aZsupport.com; and remicollet/php-src-security PHP-5.6-security-backports-openssl11 commit 1a0b311d64 (jamalofski, 24.11.2026): its test bug80710_3.phpt
+Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 1a0b311d64 (Remi Collet, 04.12.2026)
+Compared: 72e14c75c5 of microsoft/php-src (Remi Collet): ours better: every check of php-src with its messages as they are (in the top-level body php-src names type.parameters and disposition the other way round, and so do his port and the test of 1a0b311d64); his port checks the name of a parameter of the top-level body before it reads it (the name of the one before, or none at the first); a numeric key (no name in PHP 5) skipped, as the foreach of PHP 7; the checks come before a parameter is made, and custom headers left by a failed check are freed; the tests of php-src as they are; 1a0b311d64 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 (formerly backport-140) reads the name first, as php-src: its test taken as it is
 
 diff --git a/ext/imap/php_imap.c b/ext/imap/php_imap.c
-index b30440f000..afd0417949 100644
+index b30440f000..5dec2a43f1 100644
 --- a/ext/imap/php_imap.c
 +++ b/ext/imap/php_imap.c
 @@ -3491,6 +3491,23 @@ PHP_FUNCTION(imap_fetch_overview)
@@ -129,9 +130,9 @@ index b30440f000..afd0417949 100644
 +						zend_hash_move_forward(Z_ARRVAL_PP(pvalue));
 +						continue;
 +					}
-+					CHECK_HEADER_INJECTION(key, 0, "body type.parameters key");
++					CHECK_HEADER_INJECTION(key, 0, "body disposition key");
 +					convert_to_string_ex(disp_data);
-+					CHECK_HEADER_INJECTION(Z_STRVAL_PP(disp_data), 0, "body type.parameters value");
++					CHECK_HEADER_INJECTION(Z_STRVAL_PP(disp_data), 0, "body disposition value");
  					disp_param = mail_newbody_parameter();
 -					zend_hash_get_current_key(Z_ARRVAL_PP(pvalue), &key, &ind, 0);
  					disp_param->attribute = cpystr(key);
@@ -170,9 +171,9 @@ index b30440f000..afd0417949 100644
 +						zend_hash_move_forward(Z_ARRVAL_PP(pvalue));
 +						continue;
 +					}
-+					CHECK_HEADER_INJECTION(key, 0, "body disposition key");
++					CHECK_HEADER_INJECTION(key, 0, "body type.parameters key");
 +					convert_to_string_ex(disp_data);
-+					CHECK_HEADER_INJECTION(Z_STRVAL_PP(disp_data), 0, "body disposition value");
++					CHECK_HEADER_INJECTION(Z_STRVAL_PP(disp_data), 0, "body type.parameters value");
  					disp_param = mail_newbody_parameter();
 -					zend_hash_get_current_key(Z_ARRVAL_PP(pvalue), &key, &ind, 0);
  					disp_param->attribute = cpystr(key);
@@ -361,7 +362,7 @@ index 0000000000..b9f2fa8544
 +Warning: imap_mail_compose(): header injection attempt in remail in %s on line %d
 diff --git a/ext/imap/tests/bug80710_3.phpt b/ext/imap/tests/bug80710_3.phpt
 new file mode 100644
-index 0000000000..487035af8c
+index 0000000000..c41b423200
 --- /dev/null
 +++ b/ext/imap/tests/bug80710_3.phpt
 @@ -0,0 +1,35 @@
@@ -394,9 +395,9 @@ index 0000000000..487035af8c
 +var_dump(is_string(imap_mail_compose($envelope, body(array("format" => "flowed"), array("filename" => "a.txt")))));
 +?>
 +--EXPECTF--
-+Warning: imap_mail_compose(): header injection attempt in body type.parameters key in %s on line %d
++Warning: imap_mail_compose(): header injection attempt in body disposition key in %s on line %d
 +bool(false)
 +
-+Warning: imap_mail_compose(): header injection attempt in body disposition key in %s on line %d
++Warning: imap_mail_compose(): header injection attempt in body type.parameters key in %s on line %d
 +bool(false)
 +bool(true)

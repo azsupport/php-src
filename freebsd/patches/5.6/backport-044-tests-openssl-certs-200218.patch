@@ -1,5 +1,5 @@
 Description: the certificates of the openssl tests made again: bug54992-ca.pem and bug54992.pem by the recipe in bug54992.phpt (php-src 687dad3674): the same subjects, the CA RSA 4096, a new server key RSA 2048, sha256, valid to 31.12.2049; the fingerprints in openssl_peer_fingerprint_basic.phpt; bug65538.phar, binary, which a patch cannot carry: bug65538_003.phpt makes its phar with the two certificates itself
-Origin: aZBSD.com, aZsupport.com: the certificates of php-src commit 687dad3674e9af12cec914bdc250a157680076ca (Alexander Kurilo, 31.12.2018, PHP-7.2) made again
+Origin: php-src commit 687dad3674e9af12cec914bdc250a157680076ca (Alexander Kurilo, 31.12.2018, PHP-7.2): its certificates made again by its recipe, by aZBSD.com, aZsupport.com
 Compared: a5c09a204e of microsoft/php-src (Remi Collet): ours better: his certificates (18.02.2020, a server key of 1024 bits) expired on 24.03.2021, and the tests that use them fail since
 
 diff --git a/ext/openssl/tests/bug54992-ca.pem b/ext/openssl/tests/bug54992-ca.pem

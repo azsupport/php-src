@@ -1,6 +1,6 @@
 Description: pdo_firebird: the initialization of the ibase handles (compiler warnings)
-Origin: php-src commit 3e6c02b91a62e3fd640dfa199f8e4178a6680821 (Anatol Belski, 06.06.2016, PHP-7.0), adapted to PHP 5.6 by aZBSD.com, aZsupport.com
-Compared: 79aadb6195 of microsoft/php-src (Remi Collet): the same code (put_cnt of 5.6, unsigned long, kept); 82b3778dcb of microsoft/php-src (Remi Collet), adapt for 5.6 without ZEND_ULONG_MAX, is the 5.6 form of the fix of bug #76452: in backport-059
+Origin: php-src commit 3e6c02b91a62e3fd640dfa199f8e4178a6680821 (Anatol Belski, 06.06.2016, PHP-7.0)
+Compared: 79aadb6195 of microsoft/php-src (Remi Collet): equivalent, the lines of the php-src fix as they are, in the context of 5.6 (put_cnt of 5.6, unsigned long, kept); 82b3778dcb of microsoft/php-src (Remi Collet), adapt for 5.6 without ZEND_ULONG_MAX, is the 5.6 form of the fix of bug #76452: in backport-059
 
 diff --git a/ext/pdo_firebird/firebird_driver.c b/ext/pdo_firebird/firebird_driver.c
 index 589312ac3a..84de8affd6 100644
