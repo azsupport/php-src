@@ -1,0 +1,113 @@
+Description: GHSA-q8fm-p8fx-h6r6 (CVE-2026-150387): FPM XSS in status.html via innerHTML
+Origin: php-src commit 14891217566016b4a52ab15eda602ee18c013610 (Jakub Zelenka, 17.12.2026, PHP-8.2)
+Compared: remicollet/php-src-security PHP-5.6-security-backports-openssl11 has no port of it (no commit after 4b327540305e, 04.12.2026); against the fix of php-src: the commit as it is (the same lines in status.html.in of 5.6)
+
+diff --git a/sapi/fpm/status.html.in b/sapi/fpm/status.html.in
+index 86492d73df..a719ccdef9 100644
+--- a/sapi/fpm/status.html.in
++++ b/sapi/fpm/status.html.in
+@@ -284,7 +284,11 @@
+ 				try {
+ 					json = JSON.parse(txt);
+ 				} catch (e) {
+-					doc_status.innerHTML =  "Error while parsing json: '" + e + "': <br /><pre>" + txt + "</pre>";
++					var pre = document.createElement("pre");
++					pre.textContent = txt;
++					doc_status.textContent = "Error while parsing json: '" + e + "': ";
++					doc_status.appendChild(document.createElement("br"));
++					doc_status.appendChild(pre);
+ 					return;
+ 				}
+ 
+@@ -301,11 +305,11 @@
+ 					}
+ 					var cell = row.insertCell(row.cells.length);
+ 					cell.className = "e";
+-					cell.innerHTML = key;
++					cell.textContent = key;
+ 
+ 					cell = row.insertCell(row.cells.length);
+ 					cell.className = "v";
+-					cell.innerHTML = value;
++					cell.textContent = value;
+ 				}
+ 
+ 				if (json.processes) {
+@@ -326,52 +330,52 @@
+ 						var c = odd++ % 2 == 0 ? "v" : "w";
+ 						var row = table.insertRow(-1);
+ 						row.className = c;
+-						row.insertCell(-1).innerHTML = proc.pid;
++						row.insertCell(-1).textContent = proc.pid;
+ 						row.cells[row.cells.length - 1].__search_v = proc.pid;
+ 						row.cells[row.cells.length - 1].__search_t = 0;
+ 
+-						row.insertCell(-1).innerHTML = date(proc['start time'] * 1000);;
++						row.insertCell(-1).textContent = date(proc['start time'] * 1000);;
+ 						row.cells[row.cells.length - 1].__search_v = proc['start time'];
+ 						row.cells[row.cells.length - 1].__search_t = 0;
+ 
+-						row.insertCell(-1).innerHTML = time_s(proc['start since']);
++						row.insertCell(-1).textContent = time_s(proc['start since']);
+ 						row.cells[row.cells.length - 1].__search_v = proc['start since'];
+ 						row.cells[row.cells.length - 1].__search_t = 0;
+ 
+-						row.insertCell(-1).innerHTML = proc.requests;
++						row.insertCell(-1).textContent = proc.requests;
+ 						row.cells[row.cells.length - 1].__search_v = proc.requests;
+ 						row.cells[row.cells.length - 1].__search_t = 0;
+ 
+-						row.insertCell(-1).innerHTML = time_u(proc['request duration']);
++						row.insertCell(-1).textContent = time_u(proc['request duration']);
+ 						row.cells[row.cells.length - 1].__search_v = proc['request duration'];
+ 						row.cells[row.cells.length - 1].__search_t = 0;
+ 
+-						row.insertCell(-1).innerHTML = proc['request method'];
++						row.insertCell(-1).textContent = proc['request method'];
+ 						row.cells[row.cells.length - 1].__search_v = proc['request method'];
+ 						row.cells[row.cells.length - 1].__search_t = 1;
+ 
+-						row.insertCell(-1).innerHTML = proc['request uri'];
++						row.insertCell(-1).textContent = proc['request uri'];
+ 						row.cells[row.cells.length - 1].__search_v = proc['request uri'];
+ 						row.cells[row.cells.length - 1].__search_t = 1;
+ 
+-						row.insertCell(-1).innerHTML = proc['content length'];
++						row.insertCell(-1).textContent = proc['content length'];
+ 						row.cells[row.cells.length - 1].__search_v = proc['content length'];
+ 						row.cells[row.cells.length - 1].__search_t = 0;
+ 
+-						row.insertCell(-1).innerHTML = proc.user;
++						row.insertCell(-1).textContent = proc.user;
+ 						row.cells[row.cells.length - 1].__search_v = proc.user;
+ 						row.cells[row.cells.length - 1].__search_t = 1;
+ 
+-						row.insertCell(-1).innerHTML = proc.script;
++						row.insertCell(-1).textContent = proc.script;
+ 						row.cells[row.cells.length - 1].__search_v = proc.script;
+ 						row.cells[row.cells.length - 1].__search_t = 1;
+ 
+ 						if (cpumem) {
+-							row.insertCell(-1).innerHTML = cpu(proc['last request cpu']);
++							row.insertCell(-1).textContent = cpu(proc['last request cpu']);
+ 							row.cells[row.cells.length - 1].__search_v = proc['last request cpu'];
+ 							row.cells[row.cells.length - 1].__search_t = 0;
+ 
+-							row.insertCell(-1).innerHTML = memory(proc['last request memory']);
++							row.insertCell(-1).textContent = memory(proc['last request memory']);
+ 							row.cells[row.cells.length - 1].__search_v = proc['last request memory'];
+ 							row.cells[row.cells.length - 1].__search_t = 0;
+ 						}
+@@ -442,10 +446,10 @@
+ 			function time_u(t) {
+ 				var r = "";
+ 				if (t < 1000) {
+-					return t + '&micro;s'
++					return t + '\u00b5s'
+ 				}
+ 
+-				r = (t % 1000) + '&micro;s';
++				r = (t % 1000) + '\u00b5s';
+ 				t = Math.floor(t / 1000);
+ 				if (t < 1000) {
+ 					return t + 'ms ' + r;

@@ -1,0 +1,16 @@
+Description: GH-14499: rfc1867: SG(rfc1867_uploaded_files) is NULL after it is freed, so that the cleanup of GHSA-626f-5vcj-8h2p does not free it twice
+Origin: php-src commit c47d357db57d312b12b5a1645b61bab848163b82 (Kévin Dunglas, 10.06.2024, PHP-8.2), adapted to PHP 5.6 by aZBSD.com, aZsupport.com
+Compared: remicollet/php-src-security PHP-5.6-security-backports-openssl11 has no port of it (no commit after 4b327540305e, 04.12.2026); against the fix of php-src and its port to 7.4 (backport-105 of 7.4, fdd93f2a1e): ours, the line of the commit, which the fix of GHSA-626f-5vcj-8h2p needs; its whitespace change of a comment left out
+
+diff --git a/main/rfc1867.c b/main/rfc1867.c
+index 659d221fef..e93e3b8ccc 100644
+--- a/main/rfc1867.c
++++ b/main/rfc1867.c
+@@ -204,6 +204,7 @@ void destroy_uploaded_files_hash(TSRMLS_D) /* {{{ */
+ 	zend_hash_apply(SG(rfc1867_uploaded_files), (apply_func_t) unlink_filename TSRMLS_CC);
+ 	zend_hash_destroy(SG(rfc1867_uploaded_files));
+ 	FREE_HASHTABLE(SG(rfc1867_uploaded_files));
++	SG(rfc1867_uploaded_files) = NULL;
+ }
+ /* }}} */
+ 
