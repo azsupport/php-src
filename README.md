@@ -111,9 +111,9 @@ patches (the [upstream check](#upstream-check), [`freebsd/remi.conf`](freebsd/re
 
 **Our patches and Remi Collet's.** Where his branch and a patch of ours fix the same thing, neither
 replaces the other until the code is compared: the better one stays, and what is better in the other
-is added to it. Of <!--n:remi_compared-->61 pairs<!--/n--> compared code against code (as of <!--n:remi_day-->16.12.2026<!--/n-->),
-his commit is the patch of the fix in <!--n:remi_theirs-->51<!--/n-->, ours goes on top of it in
-<!--n:remi_combined-->8<!--/n--> (where ours does more), and <!--n:remi_not_needed-->2<!--/n--> do not apply to
+is added to it. Of <!--n:remi_compared-->108 pairs<!--/n--> compared code against code (as of <!--n:remi_day-->19.12.2026<!--/n-->),
+his commit is the patch of the fix in <!--n:remi_theirs-->73<!--/n-->, ours goes on top of it in
+<!--n:remi_combined-->10<!--/n--> (where ours does more), and <!--n:remi_not_needed-->5<!--/n--> do not apply to
 the branch.
 
 **The PHP security release of 17.12.2026** (PHP 8.2.37, 8.3.38, 8.4.29, 8.5.14 and 8.6.1: GHSA-6mvj-rw88-vq2q,
