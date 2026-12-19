@@ -1,7 +1,7 @@
-Description: GHSA-jm4m-qfqx-967m, GH-24046 (CVE-2026-129291): FPM worker stdio pipe fd closed twice; its tests adapted to PHP 8.1 in the branch of Remi Collet
+Description: GHSA-jm4m-qfqx-967m, GH-24046 (CVE-2026-129291): FPM worker stdio pipe fd closed twice
 Origin: php-src commit 13c4db2987098737278ef78849bb791866021c3c (Ian P. Christian, 19.11.2026, PHP-8.2); the wait for the listening socket to be free at the end of its test by Ondřej Surý in remicollet/php-src-security PHP-8.1-security-backports (8465347277)
 Via: remicollet/php-src-security PHP-8.1-security-backports 8465347277 (Ondřej Surý, 17.11.2026)
-Compared: 11400f4539, 8465347277 of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: combined: the php-src fix and its test as they are (11400f4539 is its cherry-pick); his 8465347277 makes the test wait until the background process lets go of the FPM port, so that the next FPM test can bind it: kept
+Compared: 11400f4539, 8465347277 of remicollet/php-src-security PHP-8.1-security-backports (Ondřej Surý): combined: the php-src fix and its test as they are (11400f4539 is its cherry-pick; our git apply of 13c4db2987 gives the same code); his 8465347277 makes the test wait until the background process lets go of the FPM port, so that the next FPM test can bind it: kept
 
 diff --git a/sapi/fpm/fpm/fpm_children.c b/sapi/fpm/fpm/fpm_children.c
 index 1c9780e3de..13bdd0a1d2 100644

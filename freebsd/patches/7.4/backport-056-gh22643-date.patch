@@ -1,19 +1,16 @@
 Description: GH-22643: Fix leak on double DatePeriod::__construct() call
-Origin: php-src commit 2d86f8cf489ea5410edd19d301c1aefe330599ab (Ilija Tovilo, 15.07.2026, PHP-8.2), adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (bbb027263b); and remicollet/php-src-security PHP-7.4-security-backports commit 575c10c4e0 (Jamal Tantaoui, 25.10.2026)
-Via: remicollet/php-src-security PHP-7.4-security-backports bbb027263b (Remi Collet, 30.07.2026), 575c10c4e0 (Remi Collet, 30.10.2026)
-Compared: bbb027263b, 575c10c4e0 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken: his port of the php-src fix to 7.4 (9 lines of code his own, 1 of php-src not as they are, tests adapted); our own port not made in this review
+Origin: php-src commit 2d86f8cf489ea5410edd19d301c1aefe330599ab (Ilija Tovilo, 15.07.2026, PHP-8.2), adapted to PHP 7.4 by aZBSD.com, aZsupport.com; the check of an uninitialized DateInterval with the error handling restored, and its test, by jamalofski in remicollet/php-src-security PHP-7.4-security-backports (575c10c4e0)
+Via: remicollet/php-src-security PHP-7.4-security-backports 575c10c4e0 (Remi Collet, 30.10.2026)
+Compared: bbb027263b, 575c10c4e0 of remicollet/php-src-security PHP-7.4-security-backports (Remi Collet and jamalofski): combined: the fix of php-src is ours, the same as theirs (date_period_reset() and the reset in the constructor; the proto comment of 7.4 kept); the check of the interval as jamalofski made it (575c10c4e0): a warning, which the error handling of the constructor of 7.4 turns into an exception like its other errors, and that error handling restored before the return; his test of it kept
 
 diff --git a/ext/date/php_date.c b/ext/date/php_date.c
-index e1a427c5ca..f3eb6c99ac 100644
+index e1a427c5ca4c..2b86af657e3c 100644
 --- a/ext/date/php_date.c
 +++ b/ext/date/php_date.c
-@@ -4670,9 +4670,24 @@ static int date_period_initialize(timelib_time **st, timelib_time **et, timelib_
+@@ -4670,6 +4670,23 @@ static int date_period_initialize(timelib_time **st, timelib_time **et, timelib_
  	return retval;
  } /* }}} */
  
--/* {{{ proto DatePeriod::__construct(DateTime $start, DateInterval $interval, int recurrences|DateTime $end)
--   Creates new DatePeriod object.
--*/
 +static void date_period_reset(php_period_obj *period_obj)
 +{
 +	if (period_obj->start) {
@@ -31,11 +28,10 @@ index e1a427c5ca..f3eb6c99ac 100644
 +	memset(period_obj, 0, XtOffsetOf(php_period_obj, std));
 +}
 +
-+/* {{{ Creates new DatePeriod object. */
- PHP_METHOD(DatePeriod, __construct)
- {
- 	php_period_obj   *dpobj;
-@@ -4696,7 +4711,7 @@ PHP_METHOD(DatePeriod, __construct)
+ /* {{{ proto DatePeriod::__construct(DateTime $start, DateInterval $interval, int recurrences|DateTime $end)
+    Creates new DatePeriod object.
+ */
+@@ -4696,7 +4713,7 @@ PHP_METHOD(DatePeriod, __construct)
  	}
  
  	dpobj = Z_PHPPERIOD_P(ZEND_THIS);
@@ -44,22 +40,22 @@ index e1a427c5ca..f3eb6c99ac 100644
  
  	if (isostr) {
  		date_period_initialize(&(dpobj->start), &(dpobj->end), &(dpobj->interval), &recurrences, isostr, isostr_len);
-@@ -4718,6 +4733,12 @@ PHP_METHOD(DatePeriod, __construct)
- 		}
- 		dpobj->start_ce = date_ce_date;
- 	} else {
+@@ -4721,6 +4738,12 @@ PHP_METHOD(DatePeriod, __construct)
+ 		/* init */
+ 		php_interval_obj *intobj = Z_PHPINTERVAL_P(interval);
+ 
 +		if (!Z_PHPINTERVAL_P(interval)->initialized) {
 +			php_error_docref(NULL, E_WARNING, "The DateInterval object has not been correctly initialized by its constructor");
 +			zend_restore_error_handling(&error_handling);
 +			return;
 +		}
 +
- 		/* init */
- 		php_interval_obj *intobj = Z_PHPINTERVAL_P(interval);
- 
+ 		/* start date */
+ 		dateobj = Z_PHPDATE_P(start);
+ 		clone = timelib_time_ctor();
 diff --git a/ext/date/tests/DatePeriod_double_constructor_call.phpt b/ext/date/tests/DatePeriod_double_constructor_call.phpt
 new file mode 100644
-index 0000000000..551d272728
+index 000000000000..551d2727282d
 --- /dev/null
 +++ b/ext/date/tests/DatePeriod_double_constructor_call.phpt
 @@ -0,0 +1,14 @@
@@ -79,7 +75,7 @@ index 0000000000..551d272728
 +===DONE===
 diff --git a/ext/date/tests/DatePeriod_uninitialized_interval.phpt b/ext/date/tests/DatePeriod_uninitialized_interval.phpt
 new file mode 100644
-index 0000000000..a3f5882ad6
+index 000000000000..a3f5882ad612
 --- /dev/null
 +++ b/ext/date/tests/DatePeriod_uninitialized_interval.phpt
 @@ -0,0 +1,27 @@
