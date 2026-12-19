@@ -58,7 +58,7 @@ FreeBSD.
 | Несколько версий рядом | PHP 5.6, 7.4, 8.1, 8.2, 8.3, 8.4, 8.5 и 8.6: пакетами репозитория azbsd (ядро `phpXY` и по пакету на модуль или `phpXY-static`, собранный на сервере) все в `/usr/local`, с версией в именах (`bin/php84`, `sbin/php-fpm84` со своим rc.d-скриптом `php_fpm84`, `etc/php84`), или каждая в своём `/usr/local/phpXY`; у каждой свой файл модуля Apache (`libphp86.so`, …, `libphp56.so`) |
 | Скорость | пакеты [azsupport/ports](https://github.com/azsupport/ports) собирают PHP на GCC 16: с ним Zend VM держит свои регистры в глобальных регистровых переменных (у clang их нет): `Zend/bench.php` и `micro_bench.php` на 33–44% быстрее, чем с clang 19 базовой системы, у 7.4 и на 36–38% у 8.3 без OPcache (5–15% с его JIT), и через `libphp.so` mod_php — столько же (по замерам бенчмарка сборок, он хранится приватно) |
 | Скрипты | [`config-check.sh`](tools/config-check.sh) записывает опции configure того PHP, что стоит на сервере; [`azbsd-ports.sh`](tools/azbsd-ports.sh) ставит пакеты azbsd или выбирает, что войдёт в PHP, диалогами — как `make config` портов, — и собирает его пакет |
-| Пакеты | репозиторий pkg [azbsd](#пакеты-репозиторий-azbsd) для FreeBSD 15, собранный из портов FreeBSD в [azsupport/ports](https://github.com/azsupport/ports), <!--n:packages-->833 пакета<!--/n--> для x86-64-v3 и x86-64-v2: PHP этого форка так, как он в портах (ядро `phpXY`, модуль Apache `apache24-phpXY` и по пакету на модуль), nginx, `curl`, `ffmpeg`, `ImageMagick6`, `ImageMagick7`, OpenSearch и остальное (их библиотеки — пакет `azbsd`) |
+| Пакеты | репозиторий pkg [azbsd](#пакеты-репозиторий-azbsd) для FreeBSD 15, собранный из портов FreeBSD в [azsupport/ports](https://github.com/azsupport/ports), <!--n:packages-->850 пакетов<!--/n--> для x86-64-v3 и x86-64-v2: PHP этого форка так, как он в портах (ядро `phpXY`, модуль Apache `apache24-phpXY` и по пакету на модуль), nginx, `curl`, `ffmpeg`, `imagemagick6`, `imagemagick7`, OpenSearch и остальное (их библиотеки — пакет `azbsd`) |
 | Проверки | ежедневная [проверка апстрима](#проверка-апстрима): встроенный код, порты FreeBSD и конец поддержки PHP |
 
 Не связано с PHP Group, Remi Collet и проектом FreeBSD.
@@ -97,12 +97,15 @@ PHP, собранный на сервере из тарбола релиза: [�
 `freebsd/patches/<версия>/backport-NNN-*.patch`, по номеру в порядке выхода, а его строка `Origin:`
 называет, откуда его код: коммит php-src с автором, днём и веткой и кто перенёс его на старую
 версию, где это понадобилось (Remi Collet, Ondřej Surý и другие, кто работает в ветках Remi); или
-кто его написал, где это не коммит php-src. `Via:` называет коммиты ветки Remi Collet, из которых
-сделан патч: его ветки ([remicollet/php-src-security](https://github.com/remicollet/php-src-security)) —
+кто его написал, где это не коммит php-src. `Via:` называет коммиты ветки Remi Collet, чей перенос
+взят в патч (с 19.12.2026 каждый его новый коммит сначала сверяется с исправлением php-src, которое он
+переносит: где это то же исправление как есть, патч — коммит php-src, без `Via:`; что вышло — строка
+`Compared:`): его ветки ([remicollet/php-src-security](https://github.com/remicollet/php-src-security)) —
 один из источников этих исправлений, наряду с php-src, дистрибутивами и нашими. README ветки и
 заметки каждого релиза перечисляют их все. Это тот же код, что тег с веткой Remi поверх, — проверено
 сборкой обоих и сравнением деревьев: отличаются только NEWS и двоичные файлы тестов, которые патч
-нести не может, с тестами, которым они нужны. Новые коммиты веток Remi разбираются в новые патчи
+нести не может, с тестами, которым они нужны, а в 5.6 — встроенная SQLite в ext/sqlite3 (наши порты
+собирают PHP с SQLite системы, копия не нужна; aZ 19.12.2026). Новые коммиты веток Remi разбираются в новые патчи
 ([проверка апстрима](#проверка-апстрима), [`freebsd/remi.conf`](freebsd/remi.conf)).
 
 **Наши патчи и патчи Remi Collet.** Где его ветка и наш патч закрывают одно и то же, ни один не заменяет
@@ -273,13 +276,13 @@ CVE-2026-109618 ветка завершает процесс на пределе
 блокировку табло и отвечает 503 «Server busy», пока воркер его обновляет; код этой ошибки
 (`fpm_scoreboard_copy()`) появился в 8.0.
 
-**Исправления, которых ещё нет ни в одном выпуске (05.12.2026).** Дыры, которые апстрим
+**Исправления, которых ещё нет ни в одном выпуске (19.12.2026).** Дыры, которые апстрим
 этих веток в выпуске ещё не закрыл; источник каждого патча — в его строке `Origin:`:
 
 | Ветка | Патч | Что исправляет |
 |---|---|---|
-| 7.4, 8.1–8.6 | `backport-mysqlnd-greet-scramble.patch` | mysqlnd: приветствие сервера, оборванное внутри второй части scramble, отдавало в scramble байты за концом пакета (чтение за границей, в php-src тоже открыто); наша проверка из 5.6 с более строгой границей из [pull request 26018](https://github.com/php/php-src/pull/26018) php-src (открыт) и два теста с поддельным сервером |
-| 5.6, 8.2–8.6 | `backport-zz-soap-gh25628-dtd-node.patch` | SOAP, GH-25628: DTD, которое фикс GHSA-4646-p932-gw34 оставляет в документе, принималось за элемент, по имени которого оно названо (Envelope запроса, WSDL, схема); php-src [7d0baa8ae0](https://github.com/php/php-src/commit/7d0baa8ae035620eee1b1f6187b3668cbfa3ac62) от 30.11.2026 (8.6: в php-8.6.1RC1 есть, в 8.6.0 нет), в серии 7.4 и 8.1 есть (из веток Remi Collet), в его 5.6 нет |
+| 7.4, 8.1–8.6 | `backport-mysqlnd-greet-scramble.patch` | mysqlnd: приветствие сервера, вторая часть scramble. php-src закрыл чтение за границей 17.12.2026 (GHSA-588p-2r25-9crr, CVE-2026-151083: PHP 8.2.37, 8.3.38, 8.4.29, 8.5.14, 8.6.1; в серии 7.4 и 8.1 есть, из веток Remi Collet) проверкой 12 байт; наша граница поверх неё считает и 0x0 после них, как в [pull request 26018](https://github.com/php/php-src/pull/26018) php-src (открыт): приветствие без этого 0x0, которого MySQL и MariaDB не шлют, отклоняется как короткое, а не принимается за приветствие сервера 4.1–5.1; два теста с поддельным сервером |
+| 5.6 | `backport-zz-soap-gh25628-dtd-node.patch` | SOAP, GH-25628: DTD, которое фикс GHSA-4646-p932-gw34 оставляет в документе, принималось за элемент, по имени которого оно названо (Envelope запроса, WSDL, схема); php-src [7d0baa8ae0](https://github.com/php/php-src/commit/7d0baa8ae035620eee1b1f6187b3668cbfa3ac62) от 30.11.2026, в PHP 8.2.37, 8.3.38, 8.4.29, 8.5.14 и 8.6.1 от 17.12.2026 (там патча больше нет), в серии 7.4 и 8.1 есть (из веток Remi Collet), в его 5.6 нет |
 | 5.6 | `backport-rename-exdev-eperm-ours.patch` | поверх bug #77630 так, как его несёт патч `backport-008` серии (0c78ce21f9 Remi): `rename()` между файловыми системами срывался, когда `chown()` или `chmod()` копии отказывали с EPERM (процесс не от root, исходный файл группы, в которую он не входит), и шёл дальше при остальных ошибках — наоборот против php-src; условия php-src (14.12.2026) |
 
 **Коммиты.** Каждая ветка — это апстрим плюс такие коммиты, в таком порядке:
@@ -646,7 +649,7 @@ C каждой ветки:
 
 **BUILD** в главном меню собирает PHP с выбранным, делает из него пакет `phpXY-static` и
 предлагает его поставить (`pkg add`). Ему нужны пакеты azbsd, с которыми линкуется
-выбранное (`azbsd`, в нём и curl для PHP; `ImageMagick7` для imagick), — их он ставит
+выбранное (`azbsd`, в нём и curl для PHP; `imagemagick7` для imagick), — их он ставит
 сначала; вне дерева исходников он скачивает тарбол версии. Вручную, внутри дерева
 исходников после `config-check.sh`, собирайте скриптом, который пишет меню, вместо
 `config.installed.sh`:
@@ -663,7 +666,7 @@ sh config.menu.sh
 | Включено по умолчанию | OPcache внутри PHP и запрет загрузки расширений (опции этого форка, [ниже](#встроенный-opcache-и-запрет-загрузки-расширений)); встроенный curl там, где в базовой системе OpenSSL 3 (FreeBSD 14 и новее); Argon2 из OpenSSL — где 3.2 (FreeBSD 15) |
 | Выключено, пока не выбрать | phpdbg: в 7.4 и новее меню пишет `--disable-phpdbg`, потому что `--disable-all` не трогает SAPI |
 | Вводится на последнем экране | каталог установки (по умолчанию `/usr/local`, как у портов): PHP ставится туда в раскладке пакетов (ниже: `--prefix`, `--program-suffix=84`, `--sysconfdir=<каталог>/etc/php84`, `--libdir`, `--includedir` и `--datadir` с `php84`, `--mandir=<каталог>/share/man`); сборка из `/usr/local/phpXY` переезжает в `/usr/local` вместе с прочими путями внутри её старого каталога. С mysqli или pdo_mysql (5.6: с расширением mysql) — сокет MySQL (`/tmp/mysql.sock`): один `--with-mysql-sock` задаёт значение по умолчанию и `mysqli.default_socket`, и `pdo_mysql.default_socket` |
-| Библиотеки | при установленном `azbsd` — статические библиотеки его статического дерева `/usr/local/azbsd/static` (через `config-check.sh` с `PHPDEPS=/usr/local/azbsd/static`; imagick — через `static/bin/MagickWand-config` из `ImageMagick7`), так что `php`, `php-fpm` и `libphp84.so` не требуют ничего из `/usr/local/lib` |
+| Библиотеки | при установленном `azbsd` — статические библиотеки его статического дерева `/usr/local/azbsd/static` (через `config-check.sh` с `PHPDEPS=/usr/local/azbsd/static`; imagick — через `static/bin/MagickWand-config` из `ImageMagick7`, с 14.12.2026 — `libimagemagick7`), так что `php`, `php-fpm` и `libphp84.so` не требуют ничего из `/usr/local/lib` |
 | Не пишется | `--infodir` (PHP не ставит info-страниц); `--localstatedir=/var` — только вместе с FPM (его читает один php-fpm) |
 | Выбор | сохраняется так же, как его сохраняют порты, — в `/var/db/azbsd-ports/phpXY.options` (если своего нет, читается выбор `azsupport-ports.sh`, как скрипт назывался до 13.12.2026, из `/var/db/azsupport-ports`, иначе выбор `php-menu.sh`, как он назывался до 04.11.2026, из `/var/db/php-menu`) — и становится началом следующего запуска (`--reset` начинает заново) |
 | В конце | пакеты, которые нужны выбору |
@@ -690,7 +693,7 @@ sh config.menu.sh
 | `lib/php84`, `include/php84`, `share/php84` | остальное от PHP (их берут `phpize84` и `php-config84`) |
 
 Файлы из `etc` сохраняются, если их поменяли (`@config`). Пакет зависит от пакетов azbsd,
-с которыми слинкован (`azbsd`, `ImageMagick7`), а в его аннотациях — опции
+с которыми слинкован (`azbsd`, `imagemagick7`), а в его аннотациях — опции
 configure, `CFLAGS` и режим `static` (`pkg info -A php84-static`).
 
 | Шаблон | PHP | Для чего |
@@ -1036,7 +1039,7 @@ php-src несёт старую PCRE с известными ошибками б
 |---|---|
 | `azbsd` | статические библиотеки сборок, `/usr/local/azbsd/static`, — для сборки PHP на сервере ([`azbsd-ports.sh`](#azbsd-portssh-пакеты-и-что-войдёт-в-php) и [`config-check.sh`](tools/config-check.sh), у которых `PHPDEPS` — `/usr/local/azbsd/static`); его OpenSSL — пакета `openssl` репозитория |
 | `azbsd-<библиотека>` | разделяемые библиотеки сборок, по пакету на каждую (`azbsd-libxml2`, `azbsd-icu`, ...), в `/usr/local/azbsd` (run path `/usr/local/azbsd/lib`, без ldconfig) — для пакетов, которые с ними слинкованы |
-| `curl`, `ffmpeg`, `ImageMagick6`, `ImageMagick7`, `GraphicsMagick`, `mc`, `yt-dlp` | программы, вместо пакетов портов: [FFmpeg](#ffmpeg-для-видеосайтов), [ImageMagick 6 и 7](#imagemagick-6-и-7-для-видеосайтов), [mc](https://github.com/azsupport/ports/blob/main/README.ru.md#пакеты) (Midnight Commander с SFTP, без X11 и переводов; zip, 7z, rar и ISO открывает через `tar` базы) |
+| `curl`, `ffmpeg`, `imagemagick6`, `imagemagick7`, `imagemagick67`, `graphicsmagick`, `mc`, `yt-dlp` | программы, вместо пакетов портов: [FFmpeg](#ffmpeg-для-видеосайтов), [ImageMagick 6 и 7](#imagemagick-6-и-7-для-видеосайтов), [mc](https://github.com/azsupport/ports/blob/main/README.ru.md#пакеты) (Midnight Commander с SFTP, без X11 и переводов; zip, 7z, rar и ISO открывает через `tar` базы) |
 | `phpXY`, `apache24-phpXY`, `phpXY-<модуль>` | PHP этого форка так, как он в портах: ядро (CLI, php-fpm, phpize), модуль Apache и по пакету на модуль (`php74-gd`, `php74-redis`, …), версии рядом |
 
 На сервере от root `azbsd-ports.sh --repo` записывает репозиторий под версию FreeBSD сервера
@@ -1058,7 +1061,7 @@ SHA-256 ключа. Пока релиза версии FreeBSD сервера и
 ```sh
 fetch https://github.com/azsupport/php-src/releases/download/azbsd-ports/azbsd-ports.sh
 sh azbsd-ports.sh --repo
-pkg install -r azbsd curl ffmpeg ImageMagick6 ImageMagick7
+pkg install -r azbsd curl ffmpeg imagemagick67
 pkg install -r azbsd php84 apache24-php84 php84-opcache php84-gd php84-mbstring php84-openssl-legacy
 ```
 
@@ -1098,7 +1101,7 @@ pkg install -r azbsd php84 apache24-php84 php84-opcache php84-gd php84-mbstring 
 | Настройка или случай | Что делает |
 |---|---|
 | `priority: 100` | для пакета, который есть в обоих, pkg предпочитает azbsd репозиторию FreeBSD (приоритет 0) |
-| С пакетов портов | `pkg install -r azbsd <пакет>` ставит пакет azbsd на место пакета порта. В `ffmpeg`, `ImageMagick6` и `ImageMagick7` из azbsd нет разделяемых библиотек портов (`libavcodec.so`, `libMagickWand-7.so` в `/usr/local/lib`, …): если они нужны другому пакету (`pkg info -r ffmpeg`), оставьте пакет порта |
+| С пакетов портов | `pkg install -r azbsd <пакет>` ставит пакет azbsd на место пакета порта. В `ffmpeg`, `imagemagick6`, `imagemagick7` и `imagemagick67` из azbsd нет разделяемых библиотек портов (`libavcodec.so`, `libMagickWand-7.so` в `/usr/local/lib`, …): если они нужны другому пакету (`pkg info -r ffmpeg`), оставьте пакет порта |
 | Статический PHP | `phpXY-static` (origin `azbsd/phpXY-static`), всё вшито в один PHP и слинковано со статическими библиотеками `azbsd`, собирает на сервере `azbsd-ports.sh` с опциями, выбранными в его меню ([его файлы](#azbsd-portssh-пакеты-и-что-войдёт-в-php)); на версию pkg ставит либо его, либо `phpXY` из репозитория — файлы у них те же. Готовых `phpXY-static` в репозитории нет |
 | С `/usr/local/phpXY` | `sh azbsd-ports.sh` начинает с опций PHP, установленного там, и собирает пакет `phpXY-static` в `/usr/local`: php.ini тогда — `/usr/local/etc/phpXY/php.ini`, php-fpm — `service php_fpmXY`, а модуль Apache остаётся файлом `libexec/apache24/libphpXY.so`. Старый каталог остаётся, пока его не удалить |
 
@@ -1147,18 +1150,19 @@ pipe.
 
 ## ImageMagick 6 и 7 для видеосайтов
 
-Пакеты `ImageMagick6` и `ImageMagick7` из [репозитория azbsd](#пакеты-репозиторий-azbsd)
-вместо пакетов портов, для видеосайтов на FreeBSD 15: статические программы в
-`/usr/local/bin`, ImageMagick 7 — `magick` и имена-ссылки на него (`convert`,
-`identify`, `mogrify`, `composite`, …), ImageMagick 6 — с 6 на конце (`convert6`,
-`identify6`, `mogrify6`, `composite6`, …), так что их можно поставить одновременно
-(пакеты портов конфликтуют): [`graphics/ImageMagick7/files/imagemagick.conf`](https://github.com/azsupport/ports/blob/main/graphics/ImageMagick7/files/imagemagick.conf) в azsupport/ports.
+Пакеты `imagemagick67`, `imagemagick7` и `imagemagick6` из [репозитория azbsd](#пакеты-репозиторий-azbsd)
+(до 17.12.2026 — `ImageMagick67`, `ImageMagick7` и `ImageMagick6`)
+вместо пакетов портов, для видеосайтов на FreeBSD 15: программы в
+`/usr/local/bin`, в `imagemagick67` ImageMagick 7 — `magick` и имена-ссылки на него (`convert`,
+`identify`, `mogrify`, `composite`, …) и ImageMagick 6 — с 6 на конце (`convert6`,
+`identify6`, `mogrify6`, `composite6`, …), оба сразу
+(пакеты портов конфликтуют); `imagemagick7` и `imagemagick6` — каждый отдельно, под обычными именами: [`graphics/imagemagick7/files/imagemagick.conf`](https://github.com/azsupport/ports/blob/main/graphics/imagemagick7/files/imagemagick.conf) в azsupport/ports.
 У ImageMagick 7 ещё есть статические библиотеки, заголовки и `MagickWand-config` в
 `/usr/local/azbsd/static` — с ними линкуется imagick в `phpXY-static`. Как и FFmpeg, ImageMagick
 определяет формат по содержимому файла, а часть его форматов выполняет код или
 читает другие файлы (скрипты MVG и MSL, SVG, PostScript через Ghostscript, `text:` и
 `@файл`); здесь собрано только нужное сайтам, и политика
-[`graphics/ImageMagick7/files/policy.xml`](https://github.com/azsupport/ports/blob/main/graphics/ImageMagick7/files/policy.xml)
+[`graphics/imagemagick7/files/policy.xml`](https://github.com/azsupport/ports/blob/main/graphics/imagemagick7/files/policy.xml)
 (`etc/ImageMagick-6/policy.xml`, `etc/ImageMagick-7/policy.xml`; сохраняются, если их
 поменяли) разрешает только это.
 
@@ -1173,7 +1177,7 @@ pipe.
 На сервере с репозиторием azbsd:
 
 ```sh
-pkg install -r azbsd ImageMagick6 ImageMagick7
+pkg install -r azbsd imagemagick67
 convert6 -version
 magick -version
 ```
@@ -1181,8 +1185,8 @@ magick -version
 Затем в настройках сайтов указать `/usr/local/bin/convert6` и остальные имена с 6
 (ImageMagick 6) или `/usr/local/bin/magick` и `/usr/local/bin/convert` (ImageMagick 7);
 для текста по имени шрифта нужны пакет `fontconfig` и шрифты (например, `dejavu`), как
-и пакетам портов. azsupport/ports собирает оба (свои порты `graphics/ImageMagick6` и
-`graphics/ImageMagick7` с `graphics/ImageMagick7/files/imagemagick.conf` и свой
+и пакетам портов. azsupport/ports собирает оба (свои порты `graphics/imagemagick6`, `graphics/imagemagick7` и
+`graphics/imagemagick67` с `graphics/imagemagick7/files/imagemagick.conf` и свой
 `tools/imagemagick-build.sh`) и проверяет своим `tools/imagemagick-test.sh`: образцы всех форматов
 (сделаны пакетом `ImageMagick7` из FreeBSD), identify, миниатюры, WebP, анимации,
 промежуточный BMP, водяной знак, текст, CMYK; отвергаются SVG, MVG, MSL, PostScript,
@@ -1227,7 +1231,7 @@ push.
 [azsupport/ports](https://github.com/azsupport/ports), который их собирает:
 [`azbsd/azbsd/files/deps.conf`](https://github.com/azsupport/ports/blob/main/azbsd/azbsd/files/deps.conf) (библиотеки `azbsd` и curl),
 [`multimedia/ffmpeg/files/ffmpeg.conf`](https://github.com/azsupport/ports/blob/main/multimedia/ffmpeg/files/ffmpeg.conf) и
-[`graphics/ImageMagick7/files/imagemagick.conf`](https://github.com/azsupport/ports/blob/main/graphics/ImageMagick7/files/imagemagick.conf)
+[`graphics/imagemagick7/files/imagemagick.conf`](https://github.com/azsupport/ports/blob/main/graphics/imagemagick7/files/imagemagick.conf)
 (workflow берёт для них клон azsupport/ports). Новый релиз curl, его
 библиотек, PCRE2 и библиотек и программ azbsd берётся, когда он есть в порту FreeBSD; раньше порта —
 только если закрывает уязвимость, которая нас касается, или нашу ошибку (правило от
@@ -1279,7 +1283,7 @@ push.
 | 7.4, 8.1 | `compat-curl-openssl3.patch` ([7.4](freebsd/patches/7.4/compat-curl-openssl3.patch), [8.1](freebsd/patches/8.1/compat-curl-openssl3.patch)) | libcurl с OpenSSL 3 принимался за старый OpenSSL (`HAVE_CURL_OLD_OPENSSL`, `curl.so` зря линковался с libssl и libcrypto): тестовая программа php-src 8.3 (b222c020bf, GH-13262), с `<stdio.h>`; в 8.2 она есть с 8.2.36 (dc5acdb — бэкпорт GH-13262 с `PHP_SETUP_OPENSSL`) |
 | 7.4 | [`compat-openssl3.patch`](freebsd/patches/7.4/compat-openssl3.patch) | OpenSSL 3: legacy-провайдер, `OPENSSL_SSLV23_PADDING`, открытый ключ CSR |
 | 7.4, 8.1, 8.2, 8.3 | `compat-freebsd-ifunc.patch` ([7.4](freebsd/patches/7.4/compat-freebsd-ifunc.patch), [8.1](freebsd/patches/8.1/compat-freebsd-ifunc.patch), [8.2](freebsd/patches/8.2/compat-freebsd-ifunc.patch), [8.3](freebsd/patches/8.3/compat-freebsd-ifunc.patch)) | кусок `ifunc` из патча `configure.ac` порта `lang/php83` (в портах 7.4, 8.1 и 8.2 такого куска нет; форк берёт его и для них, aZ 09.11.2026): configure проверяет атрибуты функций `ifunc` и `target` и на FreeBSD, где апстрим их пропускает, так что PHP выбирает свой SIMD-код под процессор при запуске (раньше с `-march=x86-64-v3` у crc32 в 8.1–8.3 не было PCLMUL, а у base64 в 8.3 — AVX-512; с `x86-64-v4` так же: PCLMUL нет ни в одном уровне, а AVX-512-вариант base64 8.3 собирает только с атрибутом `target`; с `x86-64-v2` у base64 не было ещё и AVX2, а в 8.3 и у mbstring; SIMD-код 7.4 весь входит в `x86-64-v3`, так что у 7.4 меняется только сборка v2). 8.4 делает эти проверки на FreeBSD 12+ сам; в 5.6 такого кода нет |
-| 7.4, 8.1, 8.2, 8.3, 8.4, 8.5, 8.6 | `compat-opcache-huge-code-pages.patch` ([7.4](freebsd/patches/7.4/compat-opcache-huge-code-pages.patch), [8.1](freebsd/patches/8.1/compat-opcache-huge-code-pages.patch), [8.2](freebsd/patches/8.2/compat-opcache-huge-code-pages.patch), [8.3](freebsd/patches/8.3/compat-opcache-huge-code-pages.patch), [8.4](freebsd/patches/8.4/compat-opcache-huge-code-pages.patch), [8.5](freebsd/patches/8.5/compat-opcache-huge-code-pages.patch), [8.6](freebsd/patches/8.6/compat-opcache-huge-code-pages.patch)) | `opcache.huge_code_pages = 1` работает на FreeBSD 13 и новее: код PHP (исполняемый сегмент, в котором лежит исполнитель; находится через `dl_iterate_phdr()` по этому адресу) переносится на страницы 2 МБ физической памяти — анонимный объект largepage shm (`shm_create_largepage(3)`) ложится поверх кода одним `mmap(MAP_FIXED)`, только чтение и исполнение, они же — максимальные права: код ни в какой момент не доступен на запись, не бывает одновременно записываемым и исполняемым и не пропадает, в том числе при `kern.elf64.allow_wx=0`, а после переноса его не изменит ни отладчик, ни `mprotect()`. php-fpm и встроенный веб-сервер дают ядру освободить страницы 2 МБ (десятки миллисекунд на старте), CLI и CGI берут их, только если они свободны; нет таких страниц — PHP работает как без опции и пишет об этом только на уровне отладки (`opcache.log_verbosity_level=4`). Раньше: 8.5 и 8.6 при каждом старте CLI, CGI и FPM писали два предупреждения («executable base address not found», «program section not found»: программу они ищут по пустому имени объекта, какое даёт glibc, а динамический линкер FreeBSD — нет) и ничего не переносили; 7.4–8.4 не переносили ничего молча (код FreeBSD в `opcache.so` брал адреса своего буфера sysctl вместо адресов программы); а перенос php-src мапит код записываемым и исполняемым с `MAP_FIXED`, в чём FreeBSD с W^X отказывает уже после того, как сняла код. В 7.4–8.4 `configure` линкует программы с `-z max-page-size=2097152` на FreeBSD/amd64, как php-src делает на Linux (8.5 и 8.6 выравнивают себя сами): они грузятся по границе 2 МБ, и блок, в котором код кончается и где лежит исполнитель, переносится тоже; встроенный OPcache (`--enable-opcache-static`) пользуется тем же переносом |
+| 8.1, 8.2, 8.3, 8.4, 8.5, 8.6 | `compat-opcache-huge-code-pages.patch` ([8.1](freebsd/patches/8.1/compat-opcache-huge-code-pages.patch), [8.2](freebsd/patches/8.2/compat-opcache-huge-code-pages.patch), [8.3](freebsd/patches/8.3/compat-opcache-huge-code-pages.patch), [8.4](freebsd/patches/8.4/compat-opcache-huge-code-pages.patch), [8.5](freebsd/patches/8.5/compat-opcache-huge-code-pages.patch), [8.6](freebsd/patches/8.6/compat-opcache-huge-code-pages.patch)) | `opcache.huge_code_pages = 1` работает на FreeBSD 13 и новее: код PHP (исполняемый сегмент, в котором лежит исполнитель; находится через `dl_iterate_phdr()` по этому адресу) переносится на страницы 2 МБ физической памяти — анонимный объект largepage shm (`shm_create_largepage(3)`) ложится поверх кода одним `mmap(MAP_FIXED)`, только чтение и исполнение, они же — максимальные права: код ни в какой момент не доступен на запись, не бывает одновременно записываемым и исполняемым и не пропадает, в том числе при `kern.elf64.allow_wx=0`, а после переноса его не изменит ни отладчик, ни `mprotect()`. php-fpm и встроенный веб-сервер дают ядру освободить страницы 2 МБ (десятки миллисекунд на старте), CLI и CGI берут их, только если они свободны; нет таких страниц — PHP работает как без опции и пишет об этом только на уровне отладки (`opcache.log_verbosity_level=4`). Раньше: 8.5 и 8.6 при каждом старте CLI, CGI и FPM писали два предупреждения («executable base address not found», «program section not found»: программу они ищут по пустому имени объекта, какое даёт glibc, а динамический линкер FreeBSD — нет) и ничего не переносили; 8.1–8.4 не переносили ничего молча (код FreeBSD в `opcache.so` брал адреса своего буфера sysctl вместо адресов программы); а перенос php-src мапит код записываемым и исполняемым с `MAP_FIXED`, в чём FreeBSD с W^X отказывает уже после того, как сняла код. В 8.1–8.4 `configure` линкует программы с `-z max-page-size=2097152` на FreeBSD/amd64, как php-src делает на Linux (8.5 и 8.6 выравнивают себя сами): они грузятся по границе 2 МБ, и блок, в котором код кончается и где лежит исполнитель, переносится тоже; у 7.4 такого патча нет: код опции в пакетах azsupport не компилируется (`--disable-huge-code-pages` самого php-src; выигрыша на 7.4 замеры не показали, программы остаются на выравнивании 4 КБ с полной случайностью адреса загрузки); встроенный OPcache (`--enable-opcache-static`) пользуется тем же переносом |
 | 8.5, 8.6 | `compat-opcache-ioncube-stream.patch` ([8.5](freebsd/patches/8.5/compat-opcache-ioncube-stream.patch), [8.6](freebsd/patches/8.6/compat-opcache-ioncube-stream.patch)) | OPcache берёт время файла, чей поток — не поток PHP (ionCube Loader даёт файлу свой, phar — поток поверх архива), по его пути: раньше он читал его как поток PHP, и `php -l` файла, закодированного ionCube, падал по SIGBUS с загруженным ionCube Loader. 8.5 и 8.6 встраивают OPcache; для 8.4 то же исправление — в порту `www/php84-opcache` azsupport/ports |
 
 ### Опции сборки

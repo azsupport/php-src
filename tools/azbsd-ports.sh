@@ -16,7 +16,7 @@
 # copy with its version: the top line of every screen and --version show it), it
 # takes the source of the branch from the release freebsd-X.Y-latest of the fork
 # (its SHA-256 checked), and the static libraries PHP is linked with (azbsd, with
-# the curl of PHP, and ImageMagick7 for imagick: their static tree
+# the curl of PHP, and imagemagick7 for imagick: their static tree
 # /usr/local/azbsd/static) from the repository azbsd of azsupport/ports
 # (/usr/local/etc/pkg/repos/azbsd.conf: --repo writes it), builds PHP with the
 # choices, makes the package phpXY-static of it (which depends on those packages)
@@ -31,8 +31,8 @@
 #
 # Usage (FreeBSD /bin/sh; from csh run it with sh), inside the PHP source tree or not:
 #   sh azbsd-ports.sh                      outside a PHP source tree: the packages of the
-#                                   repository azbsd (curl, ffmpeg, ImageMagick6 and 7,
-#                                   GraphicsMagick, mc, yt-dlp; azbsd; per version of PHP
+#                                   repository azbsd (curl, ffmpeg, imagemagick6 and 7,
+#                                   graphicsmagick, mc, yt-dlp; azbsd; per version of PHP
 #                                   the core phpXY with its Apache module apache24-phpXY
 #                                   and its packages phpXY-<module>, or
 #                                   phpXY-static), each the ready one (Options:
@@ -1883,11 +1883,13 @@ package_php() {
     # the packages of /usr/local/azbsd it is built with (those of the static tree its
     # configure script names), and the options
     deps=""
-    for d in azbsd ImageMagick7; do
+    # imagemagick7: ImageMagick7 when installed from a repository of before 17.12.2026 (before the ports of
+    # azsupport/ports took their names in lower case)
+    for d in azbsd imagemagick7 ImageMagick7; do
         pkg info -e "$d" || continue
         case "$d" in
             azbsd) grep -q -- "^PKG_CONFIG='$AZS/bin/pkg-config'" "$out_abs" || continue ;;
-            ImageMagick7) grep -q -- "^'--with-imagick=$AZS'" "$out_abs" || continue ;;
+            imagemagick7|ImageMagick7) grep -q -- "^'--with-imagick=$AZS'" "$out_abs" || continue ;;
         esac
         deps="$deps $d=$(pkg query %o "$d")=$(pkg query %v "$d")"
     done
@@ -1986,7 +1988,10 @@ $(repo_conf)" 0 0 || die "no repository azbsd: sh azbsd-ports.sh --repo writes i
     pkg update -r azbsd > /dev/null 2>&1 || say "pkg update -r azbsd failed: the list of the repository may be old"
     mt="$(mktemp -d)" || exit 2
     pkg rquery -r azbsd '%n	%v	%c' > "$mt/ready" 2>/dev/null
-    names="azbsd curl ffmpeg ImageMagick6 ImageMagick7 GraphicsMagick mc yt-dlp"
+    # the names the repository has (ImageMagick6, ImageMagick7 and GraphicsMagick in one of before
+    # 17.12.2026, when the ports of azsupport/ports took their names in lower case): those it has not
+    # are not shown
+    names="azbsd curl ffmpeg imagemagick6 imagemagick7 graphicsmagick ImageMagick6 ImageMagick7 GraphicsMagick mc yt-dlp"
     for b in $BRANCHES; do
         s_="$(echo "$b" | tr -d .)"
         # pkg mode: the core phpXY, its Apache module, the packages of its extensions
@@ -2878,11 +2883,14 @@ confirm() {
 build_here() {
     [ "$(id -u)" = 0 ] || die "building the package needs root (pkg, a stage for make install)"
     need="azbsd"
-    is_on IMAGICK && need="$need ImageMagick7"
+    # imagemagick7 of the repository azbsd, ImageMagick7 in one of before the names in lower case
+    im7_=imagemagick7
+    [ -n "$(pkg rquery -r azbsd '%n' imagemagick7 2>/dev/null)" ] || im7_=ImageMagick7
+    is_on IMAGICK && need="$need $im7_"
     missing=""
-    # azbsd (with the curl of PHP; its static tree $AZS) and ImageMagick7 of the
-    # repository azbsd (its static libraries and static/bin/MagickWand-config are in
-    # $AZS); the package curl is not needed.
+    # azbsd (with the curl of PHP; its static tree $AZS) and imagemagick7 of the
+    # repository azbsd (ImageMagick7 before 17.12.2026; its static libraries and
+    # static/bin/MagickWand-config are in $AZS); the package curl is not needed.
     for d in $need; do
         if [ "$d" = azbsd ]; then
             pkg info -e azbsd || missing="$missing azbsd"

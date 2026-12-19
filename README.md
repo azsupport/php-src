@@ -58,7 +58,7 @@ FreeBSD ports patches and fixes for current FreeBSD.
 | Versions side by side | PHP 5.6, 7.4, 8.1, 8.2, 8.3, 8.4, 8.5 and 8.6: as the packages of the repository azbsd (the core `phpXY` with one package per module, or `phpXY-static` built on the server) all in `/usr/local`, with the version in their names (`bin/php84`, `sbin/php-fpm84` with its rc.d script `php_fpm84`, `etc/php84`), or each in its own `/usr/local/phpXY`; each with its own Apache module file (`libphp86.so`, ..., `libphp56.so`) |
 | Speed | the packages of [azsupport/ports](https://github.com/azsupport/ports) build PHP with GCC 16, with which the Zend VM keeps its registers in global register variables (clang has none): `Zend/bench.php` and `micro_bench.php` 33–44% faster than with the clang 19 of the base system for 7.4, 36–38% for 8.3 without OPcache (5–15% with its JIT), and through the `libphp.so` of mod_php as much (measured by the benchmark of the builds, kept privately) |
 | Scripts | [`config-check.sh`](tools/config-check.sh) writes the configure options of the PHP a server has; [`azbsd-ports.sh`](tools/azbsd-ports.sh) installs the packages of azbsd, or chooses what goes into PHP with dialogs, as `make config` of the ports, and builds its package |
-| Packages | the repository of pkg [azbsd](#packages-the-repository-azbsd) for FreeBSD 15, built from the FreeBSD ports by [azsupport/ports](https://github.com/azsupport/ports), <!--n:packages-->833 packages<!--/n--> for x86-64-v3 and x86-64-v2: the PHP of this fork as the ports have it (the core `phpXY`, the Apache module `apache24-phpXY` and one package per module), nginx, `curl`, `ffmpeg`, `ImageMagick6`, `ImageMagick7`, OpenSearch and the rest (their libraries are the package `azbsd`) |
+| Packages | the repository of pkg [azbsd](#packages-the-repository-azbsd) for FreeBSD 15, built from the FreeBSD ports by [azsupport/ports](https://github.com/azsupport/ports), <!--n:packages-->850 packages<!--/n--> for x86-64-v3 and x86-64-v2: the PHP of this fork as the ports have it (the core `phpXY`, the Apache module `apache24-phpXY` and one package per module), nginx, `curl`, `ffmpeg`, `imagemagick6`, `imagemagick7`, OpenSearch and the rest (their libraries are the package `azbsd`) |
 | Checks | a daily [upstream check](#upstream-check) of the bundled code, the FreeBSD ports and the end of PHP support |
 
 Not affiliated with the PHP Group, Remi Collet or the FreeBSD Project.
@@ -98,12 +98,15 @@ Each security fix that came after the tag is a patch of this fork,
 line names where its code comes from: the php-src commit with its author, day and branch, and who
 adapted it to the old version where it needed that (Remi Collet, Ondřej Surý and the others who
 work in Remi's branches); or who wrote it, where it is no commit of php-src. `Via:` names the commits
-of Remi Collet's branch the patch was made from: his branches
+of Remi Collet's branch whose adaptation the patch takes (since 19.12.2026 each new commit of his is
+first compared with the php-src fix it backports: where it is that fix as it is, the patch is the
+php-src commit, without `Via:`; `Compared:` says which it was): his branches
 ([remicollet/php-src-security](https://github.com/remicollet/php-src-security)) are one of the
 sources of these fixes, with php-src, the distributions and our own. The branch README and the
 notes of each release list them all. The same code as the tag with Remi's branch on it, checked by
 building both and comparing the trees: only NEWS differs, and the binary test files that a patch
-cannot carry, with the tests that need them. New commits of Remi's branches are reviewed into new
+cannot carry, with the tests that need them, and in 5.6 the SQLite bundled in ext/sqlite3 (our ports
+build PHP with the SQLite of the system, so the copy is not taken; aZ, 19.12.2026). New commits of Remi's branches are reviewed into new
 patches (the [upstream check](#upstream-check), [`freebsd/remi.conf`](freebsd/remi.conf)).
 
 **Our patches and Remi Collet's.** Where his branch and a patch of ours fix the same thing, neither
@@ -275,13 +278,13 @@ no shutdown function runs after it. GH-13437 of 7.4: its status page takes the l
 the scoreboard itself and answers 503 "Server busy" while a worker updates it; the code
 of the bug (`fpm_scoreboard_copy()`) came with 8.0.
 
-**Fixes not in any release yet (05.12.2026).** Holes that the upstream of these branches
+**Fixes not in any release yet (19.12.2026).** Holes that the upstream of these branches
 has not closed in a release; each patch names its source in its `Origin:` line:
 
 | Branch | Patch | Fixes |
 |---|---|---|
-| 7.4, 8.1 to 8.6 | `backport-mysqlnd-greet-scramble.patch` | mysqlnd: a greeting of the server that ended inside the second part of the scramble gave the bytes after the packet to the scramble (an over-read, open in php-src too); our check of 5.6, with the stricter bound of php-src [pull request 26018](https://github.com/php/php-src/pull/26018) (open), and two fake server tests |
-| 5.6, 8.2 to 8.6 | `backport-zz-soap-gh25628-dtd-node.patch` | SOAP, GH-25628: the DTD that the fix of GHSA-4646-p932-gw34 keeps in the document was taken for the element it is named after (the Envelope of a request, a WSDL, a schema); php-src [7d0baa8ae0](https://github.com/php/php-src/commit/7d0baa8ae035620eee1b1f6187b3668cbfa3ac62) of 30.11.2026 (8.6: in php-8.6.1RC1, not in 8.6.0), in the series of 7.4 and 8.1 (from Remi Collet's branches), not in his 5.6 |
+| 7.4, 8.1 to 8.6 | `backport-mysqlnd-greet-scramble.patch` | mysqlnd: the greeting of the server, the second part of the scramble. php-src closed the over-read on 17.12.2026 (GHSA-588p-2r25-9crr, CVE-2026-151083: PHP 8.2.37, 8.3.38, 8.4.29, 8.5.14, 8.6.1; the series of 7.4 and 8.1 has it, from Remi Collet's branches) by checking the 12 bytes; our bound over it counts the 0x0 after them too, as php-src [pull request 26018](https://github.com/php/php-src/pull/26018) (open) has it: a greeting without that 0x0, which MySQL and MariaDB never send, fails as too short instead of being taken for one of a 4.1 to 5.1 server; two fake server tests |
+| 5.6 | `backport-zz-soap-gh25628-dtd-node.patch` | SOAP, GH-25628: the DTD that the fix of GHSA-4646-p932-gw34 keeps in the document was taken for the element it is named after (the Envelope of a request, a WSDL, a schema); php-src [7d0baa8ae0](https://github.com/php/php-src/commit/7d0baa8ae035620eee1b1f6187b3668cbfa3ac62) of 30.11.2026, in PHP 8.2.37, 8.3.38, 8.4.29, 8.5.14 and 8.6.1 of 17.12.2026 (there the patch is gone), in the series of 7.4 and 8.1 (from Remi Collet's branches), not in his 5.6 |
 | 5.6 | `backport-rename-exdev-eperm-ours.patch` | on top of bug #77630 as the patch `backport-008` of the series carries it (Remi's 0c78ce21f9): `rename()` between file systems failed when `chown()` or `chmod()` of the copy failed with EPERM (a process that is not root, a source file of a group it is not in) and went on at the other errors, the other way round against php-src; the conditions of php-src (14.12.2026) |
 
 **The commits.** Every branch is upstream plus these commits, in this order:
@@ -652,7 +655,7 @@ sources of every branch:
 
 **BUILD** in the main menu builds PHP with the choices, makes the package `phpXY-static`
 of it and offers to install it (`pkg add`). It needs the packages of azbsd the choices link
-with (`azbsd`, which has the curl of PHP; `ImageMagick7` for imagick) and installs
+with (`azbsd`, which has the curl of PHP; `imagemagick7` for imagick) and installs
 them first; outside a source tree it fetches the tarball of the version. By hand,
 inside the source tree after `config-check.sh`, build with the script the menu writes
 instead of `config.installed.sh`:
@@ -669,7 +672,7 @@ sh config.menu.sh
 | On by default | OPcache built into PHP and no extension loading (the options of this fork, [below](#built-in-opcache-and-no-extension-loading)); the bundled curl where the base system has OpenSSL 3 (FreeBSD 14 and later); the Argon2 of OpenSSL where it has 3.2 (FreeBSD 15) |
 | Off unless chosen | phpdbg: in 7.4 and later the menu writes `--disable-phpdbg`, since `--disable-all` leaves the SAPIs alone |
 | Typed in on the last screen | the install directory (`/usr/local` by default, as the ports): PHP goes there in the layout of the packages (below: `--prefix`, `--program-suffix=84`, `--sysconfdir=<dir>/etc/php84`, `--libdir`, `--includedir` and `--datadir` with `php84`, `--mandir=<dir>/share/man`); a build of `/usr/local/phpXY` moves to `/usr/local`, with the other paths inside its old directory. With mysqli or pdo_mysql (5.6: the mysql extension) the MySQL socket (`/tmp/mysql.sock`): one `--with-mysql-sock` is the default of `mysqli.default_socket` and `pdo_mysql.default_socket` |
-| The libraries | with `azbsd` installed, the static libraries of its static tree `/usr/local/azbsd/static` (through `config-check.sh` with `PHPDEPS=/usr/local/azbsd/static`; imagick with `static/bin/MagickWand-config` of `ImageMagick7`), so that `php`, `php-fpm` and `libphp84.so` need nothing of `/usr/local/lib` |
+| The libraries | with `azbsd` installed, the static libraries of its static tree `/usr/local/azbsd/static` (through `config-check.sh` with `PHPDEPS=/usr/local/azbsd/static`; imagick with `static/bin/MagickWand-config` of `ImageMagick7`, `libimagemagick7` since 14.12.2026), so that `php`, `php-fpm` and `libphp84.so` need nothing of `/usr/local/lib` |
 | Left out | `--infodir` (PHP installs no info pages); `--localstatedir=/var` comes with FPM only (php-fpm alone reads it) |
 | The choices | saved the way the ports save theirs, in `/var/db/azbsd-ports/phpXY.options` (when there are none, those of `azsupport-ports.sh`, its name until 13.12.2026, in `/var/db/azsupport-ports`, else those of `php-menu.sh`, its name before 04.11.2026, in `/var/db/php-menu` are read), and the start of the next run (`--reset` starts over) |
 | At the end | the packages the choices need |
@@ -696,7 +699,7 @@ Without dialogs: `sh azbsd-ports.sh --batch --template=roundcube`.
 | `lib/php84`, `include/php84`, `share/php84` | the rest of PHP (`phpize84` and `php-config84` take them) |
 
 The files of `etc` are kept when changed (`@config`). The package depends on the
-packages of azbsd it is linked with (`azbsd`, `ImageMagick7`), and its
+packages of azbsd it is linked with (`azbsd`, `imagemagick7`), and its
 annotations have the configure options, `CFLAGS` and the mode `static` (`pkg info -A
 php84-static`).
 
@@ -1057,7 +1060,7 @@ Until then this fork built them itself (the workflows `azsupport.yml` and `azsup
 |---|---|
 | `azbsd` | the static libraries of the builds, `/usr/local/azbsd/static`, for a build of PHP on a server ([`azbsd-ports.sh`](#azbsd-portssh-the-packages-and-what-goes-into-php) and [`config-check.sh`](tools/config-check.sh), whose `PHPDEPS` is `/usr/local/azbsd/static`); its OpenSSL is that of the package `openssl` of the repository |
 | `azbsd-<library>` | the shared libraries of the builds, one package each (`azbsd-libxml2`, `azbsd-icu`, ...), in `/usr/local/azbsd` (the run path `/usr/local/azbsd/lib`, no ldconfig), for the packages that link them |
-| `curl`, `ffmpeg`, `ImageMagick6`, `ImageMagick7`, `GraphicsMagick`, `mc`, `yt-dlp` | the programs, in the place of the packages of the ports: [FFmpeg](#ffmpeg-for-the-video-sites), [ImageMagick 6 and 7](#imagemagick-6-and-7-for-the-video-sites), [mc](https://github.com/azsupport/ports#the-packages) (Midnight Commander with SFTP, no X11 and no translations; zip, 7z, rar and ISO open with `tar` of the base system) |
+| `curl`, `ffmpeg`, `imagemagick6`, `imagemagick7`, `imagemagick67`, `graphicsmagick`, `mc`, `yt-dlp` | the programs, in the place of the packages of the ports: [FFmpeg](#ffmpeg-for-the-video-sites), [ImageMagick 6 and 7](#imagemagick-6-and-7-for-the-video-sites), [mc](https://github.com/azsupport/ports#the-packages) (Midnight Commander with SFTP, no X11 and no translations; zip, 7z, rar and ISO open with `tar` of the base system) |
 | `phpXY`, `apache24-phpXY`, `phpXY-<module>` | the PHP of this fork as the ports have it: the core (CLI, php-fpm, phpize), the Apache module and one package per module (`php74-gd`, `php74-redis`, ...), the versions side by side |
 
 On a server, as root, `azbsd-ports.sh --repo` writes the repository for the FreeBSD of the
@@ -1080,7 +1083,7 @@ menu of `sh azbsd-ports.sh`:
 ```sh
 fetch https://github.com/azsupport/php-src/releases/download/azbsd-ports/azbsd-ports.sh
 sh azbsd-ports.sh --repo
-pkg install -r azbsd curl ffmpeg ImageMagick6 ImageMagick7
+pkg install -r azbsd curl ffmpeg imagemagick67
 pkg install -r azbsd php84 apache24-php84 php84-opcache php84-gd php84-mbstring php84-openssl-legacy
 ```
 
@@ -1123,7 +1126,7 @@ file under its name before 13.12.2026, for the copies of `azsupport-ports.sh` on
 | Setting or case | What it does |
 |---|---|
 | `priority: 100` | for a package both have, pkg prefers azbsd to the repository of FreeBSD (priority 0) |
-| From the packages of the ports | `pkg install -r azbsd <package>` puts the package of azbsd in the place of that of the port. `ffmpeg`, `ImageMagick6` and `ImageMagick7` of azbsd do not have the shared libraries of the ports (`libavcodec.so`, `libMagickWand-7.so` in `/usr/local/lib`, ...): when another package needs them (`pkg info -r ffmpeg`), keep the package of the port |
+| From the packages of the ports | `pkg install -r azbsd <package>` puts the package of azbsd in the place of that of the port. `ffmpeg`, `imagemagick6`, `imagemagick7` and `imagemagick67` of azbsd do not have the shared libraries of the ports (`libavcodec.so`, `libMagickWand-7.so` in `/usr/local/lib`, ...): when another package needs them (`pkg info -r ffmpeg`), keep the package of the port |
 | The static PHP | `phpXY-static` (origin `azbsd/phpXY-static`), everything built into one PHP and linked with the static libraries of `azbsd`, is built on the server by `azbsd-ports.sh` with the options chosen in its menu ([its files](#azbsd-portssh-the-packages-and-what-goes-into-php)); per version pkg installs it or `phpXY` of the repository, they have the same files. The repository has no ready `phpXY-static` |
 | From `/usr/local/phpXY` | `sh azbsd-ports.sh` starts from the options of the PHP installed there and builds the package `phpXY-static`, in `/usr/local`: php.ini is then `/usr/local/etc/phpXY/php.ini`, php-fpm `service php_fpmXY`, the Apache module keeps its file `libexec/apache24/libphpXY.so`. The old directory stays until it is removed |
 
@@ -1172,19 +1175,20 @@ FFmpeg, dav1d and libwebp and the commits to their ports.
 
 ## ImageMagick 6 and 7 for the video sites
 
-The packages `ImageMagick6` and `ImageMagick7` of the
-[repository azbsd](#packages-the-repository-azbsd), in the place of those of the ports, for
-the video sites on FreeBSD 15: static programs in `/usr/local/bin`, ImageMagick
+The packages `imagemagick67`, `imagemagick7` and `imagemagick6` of the
+[repository azbsd](#packages-the-repository-azbsd) (`ImageMagick67`, `ImageMagick7` and
+`ImageMagick6` until 17.12.2026), in the place of those of the ports, for
+the video sites on FreeBSD 15: programs in `/usr/local/bin`, in `imagemagick67` ImageMagick
 7 as `magick` and the names linked to it (`convert`, `identify`, `mogrify`,
-`composite`, ...), ImageMagick 6 with 6 at the end (`convert6`, `identify6`,
-`mogrify6`, `composite6`, ...), so that both can be installed at once (the packages
-of the ports conflict): [`graphics/ImageMagick7/files/imagemagick.conf`](https://github.com/azsupport/ports/blob/main/graphics/ImageMagick7/files/imagemagick.conf) of azsupport/ports.
+`composite`, ...) and ImageMagick 6 with 6 at the end (`convert6`, `identify6`,
+`mogrify6`, `composite6`, ...), both at once (the packages
+of the ports conflict); `imagemagick7` and `imagemagick6` each alone, by the usual names: [`graphics/imagemagick7/files/imagemagick.conf`](https://github.com/azsupport/ports/blob/main/graphics/imagemagick7/files/imagemagick.conf) of azsupport/ports.
 ImageMagick 7 also has its static libraries, headers and `MagickWand-config` in
 `/usr/local/azbsd/static`, which imagick of `phpXY-static` is linked with. Like FFmpeg,
 ImageMagick takes the format of a file from its content, and some of its formats
 run code or read other files (MVG and MSL scripts, SVG, PostScript through
 Ghostscript, `text:` and `@file`); here only what the sites need is built, and the
-policy [`graphics/ImageMagick7/files/policy.xml`](https://github.com/azsupport/ports/blob/main/graphics/ImageMagick7/files/policy.xml)
+policy [`graphics/imagemagick7/files/policy.xml`](https://github.com/azsupport/ports/blob/main/graphics/imagemagick7/files/policy.xml)
 (`etc/ImageMagick-6/policy.xml`, `etc/ImageMagick-7/policy.xml`, kept when changed)
 allows only that.
 
@@ -1199,7 +1203,7 @@ allows only that.
 On a server with the repository azbsd:
 
 ```sh
-pkg install -r azbsd ImageMagick6 ImageMagick7
+pkg install -r azbsd imagemagick67
 convert6 -version
 magick -version
 ```
@@ -1208,8 +1212,8 @@ The sites then take `/usr/local/bin/convert6` and the other names with 6
 (ImageMagick 6), or `/usr/local/bin/magick` and `/usr/local/bin/convert`
 (ImageMagick 7) in their settings; text by font name needs the `fontconfig` package
 and fonts (such as `dejavu`), as the packages of the ports do. azsupport/ports
-builds both (its ports `graphics/ImageMagick6` and `graphics/ImageMagick7`, with
-`graphics/ImageMagick7/files/imagemagick.conf`, and its `tools/imagemagick-build.sh`) and tests them with
+builds both (its ports `graphics/imagemagick6`, `graphics/imagemagick7` and `graphics/imagemagick67`, with
+`graphics/imagemagick7/files/imagemagick.conf`, and its `tools/imagemagick-build.sh`) and tests them with
 its `tools/imagemagick-test.sh`: samples of every format
 (made with the `ImageMagick7` package of FreeBSD), identify, thumbnails, WebP,
 animations, the BMP intermediate, a watermark, text, CMYK; refused: SVG, MVG, MSL,
@@ -1254,7 +1258,7 @@ is applied on its own. What it follows is listed in
 files of [azsupport/ports](https://github.com/azsupport/ports), which builds them:
 [`azbsd/azbsd/files/deps.conf`](https://github.com/azsupport/ports/blob/main/azbsd/azbsd/files/deps.conf) (the libraries of `azbsd` and curl),
 [`multimedia/ffmpeg/files/ffmpeg.conf`](https://github.com/azsupport/ports/blob/main/multimedia/ffmpeg/files/ffmpeg.conf) and
-[`graphics/ImageMagick7/files/imagemagick.conf`](https://github.com/azsupport/ports/blob/main/graphics/ImageMagick7/files/imagemagick.conf)
+[`graphics/imagemagick7/files/imagemagick.conf`](https://github.com/azsupport/ports/blob/main/graphics/imagemagick7/files/imagemagick.conf)
 (the workflow checks out azsupport/ports for them). A new release of curl, of its
 libraries, of PCRE2 and of the libraries and programs of azbsd is taken when its
 FreeBSD port has it; before the port only when it fixes a vulnerability
@@ -1307,7 +1311,7 @@ gets reviewed.
 | 7.4, 8.1 | `compat-curl-openssl3.patch` ([7.4](freebsd/patches/7.4/compat-curl-openssl3.patch), [8.1](freebsd/patches/8.1/compat-curl-openssl3.patch)) | a libcurl with OpenSSL 3 was taken for an old OpenSSL (`HAVE_CURL_OLD_OPENSSL`, `curl.so` linked with libssl and libcrypto for nothing): the check program of php-src 8.3 (b222c020bf, GH-13262), with `<stdio.h>`; 8.2 has it from 8.2.36 (dc5acdb, the backport of GH-13262 with `PHP_SETUP_OPENSSL`) |
 | 7.4 | [`compat-openssl3.patch`](freebsd/patches/7.4/compat-openssl3.patch) | OpenSSL 3: legacy provider, `OPENSSL_SSLV23_PADDING`, CSR public key |
 | 7.4, 8.1, 8.2, 8.3 | `compat-freebsd-ifunc.patch` ([7.4](freebsd/patches/7.4/compat-freebsd-ifunc.patch), [8.1](freebsd/patches/8.1/compat-freebsd-ifunc.patch), [8.2](freebsd/patches/8.2/compat-freebsd-ifunc.patch), [8.3](freebsd/patches/8.3/compat-freebsd-ifunc.patch)) | the `ifunc` hunk of the `configure.ac` patch of the port `lang/php83` (the ports of 7.4, 8.1 and 8.2 have no such hunk; the fork takes it for them too, aZ 09.11.2026): configure checks the `ifunc` and `target` function attributes on FreeBSD too, which upstream skips there, so PHP picks its SIMD code by the CPU at run time (before, with `-march=x86-64-v3` crc32 had no PCLMUL in 8.1–8.3, and base64 no AVX-512 in 8.3; with `x86-64-v4` the same, as PCLMUL is in no level and 8.3 builds its AVX-512 base64 only with the `target` attribute; with `x86-64-v2` base64 also had no AVX2, and in 8.3 mbstring neither; the SIMD code of 7.4 is all in `x86-64-v3`, so only its v2 build changes). 8.4 runs these checks upstream on FreeBSD 12+; 5.6 has no such code |
-| 7.4, 8.1, 8.2, 8.3, 8.4, 8.5, 8.6 | `compat-opcache-huge-code-pages.patch` ([7.4](freebsd/patches/7.4/compat-opcache-huge-code-pages.patch), [8.1](freebsd/patches/8.1/compat-opcache-huge-code-pages.patch), [8.2](freebsd/patches/8.2/compat-opcache-huge-code-pages.patch), [8.3](freebsd/patches/8.3/compat-opcache-huge-code-pages.patch), [8.4](freebsd/patches/8.4/compat-opcache-huge-code-pages.patch), [8.5](freebsd/patches/8.5/compat-opcache-huge-code-pages.patch), [8.6](freebsd/patches/8.6/compat-opcache-huge-code-pages.patch)) | `opcache.huge_code_pages = 1` works on FreeBSD 13 and later: the code of PHP (the executable segment that holds the executor, found with `dl_iterate_phdr()` by that address) goes onto 2 MB pages of physical memory, an anonymous largepage shm object (`shm_create_largepage(3)`) put over the code with one `mmap(MAP_FIXED)`, read and execute only and with that as the maximum protection: the code is never writable, never writable and executable and never absent, also with `kern.elf64.allow_wx=0`, and no debugger or `mprotect()` can change it afterwards. php-fpm and the built-in web server let the kernel make 2 MB pages free (tens of milliseconds at their start), the CLI and the CGI take them only when they are free; with none, PHP runs as without the option and says so at the debug level only (`opcache.log_verbosity_level=4`). Before: 8.5 and 8.6 warned twice at every start of the CLI, the CGI and the FPM ("executable base address not found", "program section not found": they look for the program by an empty object name, which glibc gives and the run-time linker of FreeBSD does not) and moved nothing; 7.4 to 8.4 moved nothing, silently (the FreeBSD code of `opcache.so` took the addresses of its own sysctl buffer for those of the program); and the move of php-src maps the code writable and executable with `MAP_FIXED`, which FreeBSD with W^X refuses after it has removed the code. For 7.4 to 8.4 `configure` links the programs with `-z max-page-size=2097152` on FreeBSD/amd64, as php-src does on Linux (8.5 and 8.6 align themselves), so that they load at a 2 MB boundary and the block the code ends in, where the executor is, is taken too; an OPcache built into PHP (`--enable-opcache-static`) uses the same move |
+| 8.1, 8.2, 8.3, 8.4, 8.5, 8.6 | `compat-opcache-huge-code-pages.patch` ([8.1](freebsd/patches/8.1/compat-opcache-huge-code-pages.patch), [8.2](freebsd/patches/8.2/compat-opcache-huge-code-pages.patch), [8.3](freebsd/patches/8.3/compat-opcache-huge-code-pages.patch), [8.4](freebsd/patches/8.4/compat-opcache-huge-code-pages.patch), [8.5](freebsd/patches/8.5/compat-opcache-huge-code-pages.patch), [8.6](freebsd/patches/8.6/compat-opcache-huge-code-pages.patch)) | `opcache.huge_code_pages = 1` works on FreeBSD 13 and later: the code of PHP (the executable segment that holds the executor, found with `dl_iterate_phdr()` by that address) goes onto 2 MB pages of physical memory, an anonymous largepage shm object (`shm_create_largepage(3)`) put over the code with one `mmap(MAP_FIXED)`, read and execute only and with that as the maximum protection: the code is never writable, never writable and executable and never absent, also with `kern.elf64.allow_wx=0`, and no debugger or `mprotect()` can change it afterwards. php-fpm and the built-in web server let the kernel make 2 MB pages free (tens of milliseconds at their start), the CLI and the CGI take them only when they are free; with none, PHP runs as without the option and says so at the debug level only (`opcache.log_verbosity_level=4`). Before: 8.5 and 8.6 warned twice at every start of the CLI, the CGI and the FPM ("executable base address not found", "program section not found": they look for the program by an empty object name, which glibc gives and the run-time linker of FreeBSD does not) and moved nothing; 8.1 to 8.4 moved nothing, silently (the FreeBSD code of `opcache.so` took the addresses of its own sysctl buffer for those of the program); and the move of php-src maps the code writable and executable with `MAP_FIXED`, which FreeBSD with W^X refuses after it has removed the code. For 8.1 to 8.4 `configure` links the programs with `-z max-page-size=2097152` on FreeBSD/amd64, as php-src does on Linux (8.5 and 8.6 align themselves), so that they load at a 2 MB boundary and the block the code ends in, where the executor is, is taken too; 7.4 has no such patch: its code of the option is not compiled in the packages of azsupport (`--disable-huge-code-pages` of php-src; no gain was measured on 7.4, its programs keep the alignment of 4 KB and the whole randomness of their load address); an OPcache built into PHP (`--enable-opcache-static`) uses the same move |
 | 8.5, 8.6 | `compat-opcache-ioncube-stream.patch` ([8.5](freebsd/patches/8.5/compat-opcache-ioncube-stream.patch), [8.6](freebsd/patches/8.6/compat-opcache-ioncube-stream.patch)) | OPcache takes the time of a file whose stream is not a PHP stream (the ionCube Loader gives the file one of its own, phar one over its archive) by its path: it read it as a PHP stream, and `php -l` of a file encoded by ionCube died of SIGBUS with the ionCube Loader loaded. 8.5 and 8.6 build OPcache in; for 8.4 the same fix is in the port `www/php84-opcache` of azsupport/ports |
 
 ### Build options

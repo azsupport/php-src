@@ -1,8 +1,8 @@
-Description: mysqlnd, the greeting of the server: the 12 bytes of the second part of the scramble were copied when one byte of them was left in the packet, so that a greeting that ended inside them gave the bytes after the packet in the command buffer, or after that buffer, to the scramble (an over-read a hostile or man-in-the-middle server triggers; the fix of GHSA-r6x9-5r99-36j7 left it out, php-src has it too); the 12 bytes and the 0x0 after them have to be in the packet now, otherwise the greeting fails as too short. Two tests for the fake MySQL server, their scenarios in ext/mysqli/tests/fake_server.inc
-Origin: azsupport: our check of PHP 5.6 (backport-mysqlnd-overread.patch, 22.10.2026 to 04.12.2026) with its test and scenario, the bound of php-src pull request 26018 (Ian Mattas, 02.12.2026, open, not merged): it counts the 0x0 after the 12 bytes too, stricter than our check, and a greeting of MySQL or MariaDB always has it; the second test is for that byte
+Description: mysqlnd, the greeting of the server: the 0x0 after the 12 bytes of the second part of the scramble has to be in the packet too. The fix of php-src for GHSA-588p-2r25-9crr (CVE-2026-151083) checks the 12 bytes, which ends the over-read; a greeting that ends right after them, without the 0x0, it takes for one of a 4.1 to 5.1 server and goes on. MySQL and MariaDB always end the scramble with 0x0, so here such a greeting fails as too short, as the bound of php-src pull request 26018 has it. Two tests for the fake MySQL server, their scenarios in ext/mysqli/tests/fake_server.inc: a greeting that ends inside the 12 bytes and one without the 0x0 after them
+Origin: azsupport: over the fix of php-src b7fee457cb1d1faa5eaf301f0ba3120ac010ebdb (Kamil Tekiela, 06.11.2026, PHP-8.2, in PHP 8.2.37, 8.3.38, 8.4.29, 8.5.14 and 8.6.1 of 17.12.2026; here: Remi Collet's backport of it to 7.4, 3162a166d647 of PHP-7.4-security-backports), which checks the 12 bytes: our bound counts the 0x0 after them too (our check of PHP 5.6, backport-mysqlnd-overread.patch, 22.10.2026 to 04.12.2026, with its test and scenario; the bound of php-src pull request 26018, Ian Mattas, 02.12.2026, open, not merged); made again over it on 19.12.2026 and checked with patch -F0 on PHP 7.4.33 with the fixes after it (PHP-7.4-security-backports at acc72f72a44a)
 
 diff --git a/ext/mysqli/tests/fake_server.inc b/ext/mysqli/tests/fake_server.inc
-index 4d9de97..fa37a0d 100644
+index dc74a64..0255398 100644
 --- a/ext/mysqli/tests/fake_server.inc
 +++ b/ext/mysqli/tests/fake_server.inc
 @@ -1247,6 +1247,31 @@ function my_mysqli_test_greet_scramble_len_over_read(my_mysqli_fake_server_conn
@@ -130,16 +130,17 @@ index 0000000..c6bcdbb
 +Warning: mysqli::__construct(): (HY000/2002):  in %s
 +done!
 diff --git a/ext/mysqlnd/mysqlnd_wireprotocol.c b/ext/mysqlnd/mysqlnd_wireprotocol.c
-index 066f82f..85fe0b1 100644
+index 574b1a8..65a7e32 100644
 --- a/ext/mysqlnd/mysqlnd_wireprotocol.c
 +++ b/ext/mysqlnd/mysqlnd_wireprotocol.c
-@@ -443,6 +443,10 @@ php_mysqlnd_greet_read(MYSQLND_CONN_DATA * conn, void * _packet)
+@@ -443,7 +443,10 @@ php_mysqlnd_greet_read(MYSQLND_CONN_DATA * conn, void * _packet)
  
  	if ((size_t) (p - buf) < packet->header.size) {
  		/* auth_plugin_data is split into two parts */
-+		/* The 12 bytes of the second part and the 0x0 after them have to be in the packet:
-+		 * a packet that ends inside them would give what follows it in the buffer to the
-+		 * scramble. */
+-		BAIL_IF_NOT_ENOUGH_DATA_EX(SCRAMBLE_LENGTH - SCRAMBLE_LENGTH_323);
++		/* The 0x0 after the 12 bytes of the second part has to be in the packet too:
++		 * MySQL and MariaDB always send it, so a greeting that ends right after the
++		 * 12 bytes fails here instead of being taken for one of a 4.1 to 5.1 server. */
 +		BAIL_IF_NOT_ENOUGH_DATA_EX(SCRAMBLE_LENGTH - SCRAMBLE_LENGTH_323 + 1);
  		memcpy(packet->authentication_plugin_data.s + SCRAMBLE_LENGTH_323, p, SCRAMBLE_LENGTH - SCRAMBLE_LENGTH_323);
  		p+= SCRAMBLE_LENGTH - SCRAMBLE_LENGTH_323;

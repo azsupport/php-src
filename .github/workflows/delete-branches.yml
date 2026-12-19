@@ -59,14 +59,20 @@ jobs:
             # does not ask for (master is small; a work branch starts from it)
             git fetch -q --unshallow --filter=blob:none origin "+refs/heads/master:refs/remotes/origin/master" "+refs/heads/$b:refs/remotes/origin/$b" 2> /dev/null ||
               git fetch -q --filter=blob:none origin "+refs/heads/master:refs/remotes/origin/master" "+refs/heads/$b:refs/remotes/origin/$b"
-            left="$(git cherry origin/master "origin/$b" | grep -c '^+' || true)"
+            # a branch that is an ancestor of master is merged: nothing to compare by patch (git cherry kept a fully merged branch with
+            # "1 commit(s) not in main by their patch", 50033408475, 17.12.2026)
+            if git merge-base --is-ancestor "origin/$b" origin/master; then
+              left=0
+            else
+              left="$(git cherry origin/master "origin/$b" | grep -c '^+' || true)"
+            fi
             if [ "$left" != 0 ] && [ "$FORCE" != true ]; then
               echo "::error title=$b::$left commit(s) not in master by their patch: kept"
               git cherry -v origin/master "origin/$b" | grep '^+'
               rc=1
               continue
             fi
-            if git push -q origin --delete "$b"; then
+            if git push -q origin --delete "refs/heads/$b"; then
               echo "$b: deleted (commits not in master by their patch: $left; force: $FORCE)" | tee -a "$GITHUB_STEP_SUMMARY"
               gh api --paginate "repos/$GITHUB_REPOSITORY/actions/caches?ref=refs/heads/$b&per_page=100" --jq '.actions_caches[] | "\(.id) \(.key)"' |
               while read -r id key; do
