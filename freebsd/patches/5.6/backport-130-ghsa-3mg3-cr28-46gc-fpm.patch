@@ -1,10 +1,10 @@
-Description: GHSA-3mg3-cr28-46gc (CVE-2026-129292): FPM XSS within status endpoint via user and script; its tests adapted to PHP 5.6 in the branch of Remi Collet; the port escapes the request method, the URI, the query string, the user and the script for the HTML and XML pages only, and the JSON page gave them raw (a quote in the user made it invalid JSON); for 5.6 these five fields escaped for the JSON page too, by an escaper of its own that writes them as php_json_encode_string() of 8.x does with PHP_JSON_INVALID_UTF8_IGNORE (the json of 5.6 can be a module of its own, which FPM cannot call), as for 7.4; the JSON part of our backport of 20.11.2026, which the move onto f98c3c2b dropped (21.11.2026); its tests not taken (formerly backport-zz-ghsa-3mg3-cr28-46gc-json.patch)
-Origin: php-src commit 37abd0a7f7b444ad8f9fb1b5c7993488b1cf5fb3 (Jakub Zelenka, 19.11.2026, PHP-8.2), adapted to PHP 5.6 by Ondřej Surý in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (1b3cbf1658); and remicollet/php-src-security PHP-5.6-security-backports-openssl11 commit 814ee5033e (Ondřej Surý, 17.11.2026); php-src commit 1ecb92f2cdeb235bb10d6c220c9be4a13f527243 (Jakub Zelenka, 26.10.2026, PHP 8.2.36): its escaping of the JSON page, adapted to PHP 5.6 by aZBSD.com, aZsupport.com
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 1b3cbf1658 (Ondřej Surý, 20.11.2026), 814ee5033e (Ondřej Surý, 20.11.2026)
-Compared: 1b3cbf1658, 814ee5033e of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: combined: his port of the php-src fix to 5.6 (41 lines of code his own, 68 of php-src not as they are, tests adapted), with our escaping of the JSON page over it
+Description: GHSA-3mg3-cr28-46gc (CVE-2026-129292): FPM XSS within status endpoint via user and script: the request method, the URI, the query string, the user and the script escaped for the HTML and XML pages, and for the JSON page by an escaper of its own that writes them as php_json_encode_string() of 8.x does with PHP_JSON_INVALID_UTF8_IGNORE (the json of 5.6 can be a module of its own, which FPM cannot call), as for 7.4
+Origin: php-src commits 37abd0a7f7b444ad8f9fb1b5c7993488b1cf5fb3 (Jakub Zelenka, 19.11.2026, PHP-8.2), 1ecb92f2cdeb235bb10d6c220c9be4a13f527243 (Jakub Zelenka, 16.11.2026, PHP-8.2), adapted to PHP 5.6 by aZBSD.com, aZsupport.com; its test rewritten for the FPM test helpers of 5.6 by Ondřej Surý in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (814ee5033e)
+Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 814ee5033e (Ondřej Surý, 20.11.2026)
+Compared: 1b3cbf1658, 814ee5033e of remicollet/php-src-security PHP-5.6-security-backports-openssl11 (Ondřej Surý): combined: the code is ours (fpm_status_escape() of php-src 37abd0a7f7 on the API of 5.6: char *, php_escape_html_entities_ex() with its length and TSRMLS; the two flags of php-src for the HTML and XML pages and for the JSON page, as our 7.4 port): the same as his for the HTML and XML pages; the JSON page escaped by our escaper as php-src 1ecb92f2cd escapes it, which his port left raw (a quote in the user made the page invalid JSON; the json of 5.6 is a module FPM cannot call); his test rewritten for the FPM test helpers of 5.6 kept (814ee5033e)
 
 diff --git a/sapi/fpm/fpm/fpm_status.c b/sapi/fpm/fpm/fpm_status.c
-index d9a8263089..d3abdf4cd0 100644
+index d9a8263089..cd58eb21e4 100644
 --- a/sapi/fpm/fpm/fpm_status.c
 +++ b/sapi/fpm/fpm/fpm_status.c
 @@ -16,6 +16,7 @@
@@ -15,7 +15,7 @@ index d9a8263089..d3abdf4cd0 100644
  
  static char *fpm_status_uri = NULL;
  static char *fpm_status_ping_uri = NULL;
-@@ -46,6 +47,98 @@ int fpm_status_init_child(struct fpm_worker_pool_s *wp) /* {{{ */
+@@ -46,13 +47,104 @@ int fpm_status_init_child(struct fpm_worker_pool_s *wp) /* {{{ */
  }
  /* }}} */
  
@@ -90,8 +90,7 @@ index d9a8263089..d3abdf4cd0 100644
 +	return buf.c ? buf.c : estrdup("");
 +}
 +
-+/* encode: 0 as it is, 1 for the HTML and XML pages, 2 for the JSON page */
-+static char *fpm_status_escape(char *str, int encode, char **tmp TSRMLS_DC)
++static char *fpm_status_escape(char *str, int encode, int encode_json, char **tmp TSRMLS_DC)
 +{
 +	size_t len;
 +
@@ -99,13 +98,13 @@ index d9a8263089..d3abdf4cd0 100644
 +	if (str[0] == '\0') {
 +		return NULL;
 +	}
-+	if (encode == 2) {
-+		*tmp = fpm_status_json_escape(str);
-+		return *tmp;
-+	}
 +	if (encode) {
 +		*tmp = php_escape_html_entities_ex((unsigned char *) str, strlen(str), &len, 1,
 +				ENT_DISALLOWED | ENT_HTML_DOC_XML1 | ENT_COMPAT, NULL, /* double_encode */ 1 TSRMLS_CC);
++		return *tmp;
++	}
++	if (encode_json) {
++		*tmp = fpm_status_json_escape(str);
 +		return *tmp;
 +	}
 +	return str;
@@ -114,11 +113,27 @@ index d9a8263089..d3abdf4cd0 100644
  int fpm_status_handle_request(TSRMLS_D) /* {{{ */
  {
  	struct fpm_scoreboard_s scoreboard, *scoreboard_p;
+ 	struct fpm_scoreboard_proc_s proc;
+ 	char *buffer, *time_format, time_buffer[64];
+ 	time_t now_epoch;
+-	int full, encode;
++	int full, encode, encode_json;
+ 	char *short_syntax, *short_post;
+ 	char *full_pre, *full_syntax, *full_post, *full_separator;
+ 
+@@ -130,6 +222,7 @@ int fpm_status_handle_request(TSRMLS_D) /* {{{ */
+ 		short_syntax = short_post = NULL;
+ 		full_separator = full_pre = full_syntax = full_post = NULL;
+ 		encode = 0;
++		encode_json = 0;
+ 
+ 		/* HTML */
+ 		if (fpm_php_get_string_from_table("_GET", "html" TSRMLS_CC)) {
 @@ -262,6 +355,7 @@ int fpm_status_handle_request(TSRMLS_D) /* {{{ */
  		} else if (fpm_php_get_string_from_table("_GET", "json" TSRMLS_CC)) {
  			sapi_add_header_ex(ZEND_STRL("Content-Type: application/json"), 1, 1 TSRMLS_CC);
  			time_format = "%s";
-+			encode = 2;
++			encode_json = 1;
  
  			short_syntax =
  				"{"
@@ -157,11 +172,11 @@ index d9a8263089..d3abdf4cd0 100644
 -						query_string = php_escape_html_entities_ex((unsigned char *)proc.query_string, strlen(proc.query_string), &len, 1, ENT_DISALLOWED | ENT_HTML_DOC_XML1 | ENT_COMPAT, NULL, 1 TSRMLS_CC);
 -					}
 -				}
-+				request_method_string = fpm_status_escape(proc.request_method, encode, &tmp_request_method_string TSRMLS_CC);
-+				request_uri_string = fpm_status_escape(proc.request_uri, encode, &tmp_request_uri_string TSRMLS_CC);
-+				query_string = fpm_status_escape(proc.query_string, encode, &tmp_query_string TSRMLS_CC);
-+				auth_user_string = fpm_status_escape(proc.auth_user, encode, &tmp_auth_user_string TSRMLS_CC);
-+				script_filename_string = fpm_status_escape(proc.script_filename, encode, &tmp_script_filename_string TSRMLS_CC);
++				request_method_string = fpm_status_escape(proc.request_method, encode, encode_json, &tmp_request_method_string TSRMLS_CC);
++				request_uri_string = fpm_status_escape(proc.request_uri, encode, encode_json, &tmp_request_uri_string TSRMLS_CC);
++				query_string = fpm_status_escape(proc.query_string, encode, encode_json, &tmp_query_string TSRMLS_CC);
++				auth_user_string = fpm_status_escape(proc.auth_user, encode, encode_json, &tmp_auth_user_string TSRMLS_CC);
++				script_filename_string = fpm_status_escape(proc.script_filename, encode, encode_json, &tmp_script_filename_string TSRMLS_CC);
  
  #ifdef HAVE_FPM_LQ
  				/* prevent NaN */
