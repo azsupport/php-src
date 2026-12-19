@@ -1,0 +1,53 @@
+Description: bug #76846: segfault in a shutdown function after a memory limit error: the object store doubled its size before the reallocation, which the memory limit stops, so that the next object went past the end of the old buffer; the size is set after the reallocation
+Origin: php-src commits 45cdcb2d0be89fe7bc404dd150240ec83f5de401 and fa84b8ebb4ab14ca841d7e479865548dadc5eb88 (Nikita Popov, 28.09.2018, PHP-7.1: the fix and its test for release builds), adapted to PHP 5.6 by aZBSD.com, aZsupport.com
+Compared: the RPM php56 of rpms.remirepo.net carries it (php-bug76846.patch; remicollet/php-src-security has no commit of it): the same code, zend_uint and zend_object_store_bucket of 5.6
+
+diff --git a/Zend/tests/bug76846.phpt b/Zend/tests/bug76846.phpt
+new file mode 100644
+index 0000000000000000000000000000000000000000..fbef2010338cf2aa6f91b41793f389fc75311202
+--- /dev/null
++++ b/Zend/tests/bug76846.phpt
+@@ -0,0 +1,26 @@
++--TEST--
++Bug #76846: Segfault in shutdown function after memory limit error
++--INI--
++memory_limit=33M
++--SKIPIF--
++<?php
++$zend_mm_enabled = getenv("USE_ZEND_ALLOC");
++if ($zend_mm_enabled === "0") {
++	die("skip Zend MM disabled");
++}
++?>
++--FILE--
++<?php
++
++register_shutdown_function(function() {
++    new stdClass;
++});
++
++$ary = [];
++while (true) {
++    $ary[] = new stdClass;
++}
++
++?>
++--EXPECTF--
++Fatal error: Allowed memory size of %d bytes exhausted%s(tried to allocate %d bytes) in %s on line %d%A
+diff --git a/Zend/zend_objects_API.c b/Zend/zend_objects_API.c
+index cdc0b69fbf29081d70986999a92584756d4379e4..561260eaea2f8d96cd66d49ba183a7f9ac3f668a 100644
+--- a/Zend/zend_objects_API.c
++++ b/Zend/zend_objects_API.c
+@@ -114,8 +114,10 @@ ZEND_API zend_object_handle zend_objects_store_put(void *object, zend_objects_st
+ 		EG(objects_store).free_list_head = EG(objects_store).object_buckets[handle].bucket.free_list.next;
+ 	} else {
+ 		if (EG(objects_store).top == EG(objects_store).size) {
+-			EG(objects_store).size <<= 1;
+-			EG(objects_store).object_buckets = (zend_object_store_bucket *) erealloc(EG(objects_store).object_buckets, EG(objects_store).size * sizeof(zend_object_store_bucket));
++			zend_uint new_size = 2 * EG(objects_store).size;
++			EG(objects_store).object_buckets = (zend_object_store_bucket *) erealloc(EG(objects_store).object_buckets, new_size * sizeof(zend_object_store_bucket));
++			/* Assign size after realloc, in case it fails */
++			EG(objects_store).size = new_size;
+ 		}
+ 		handle = EG(objects_store).top++;
+ 	}

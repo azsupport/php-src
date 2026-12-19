@@ -1,5 +1,5 @@
 Description: GHSA-658j-r8rw-q6mx (CVE-2026-115560): session.upload_progress.enabled is off by default
-Origin: php-src commit 548bd27949b00bfe01ff38d692dae99cf904b281 (Arnaud Le Blanc, 19.11.2026, PHP-8.2), (the default of session.upload_progress.enabled; the rest of the fix: backport-zz-ghsa-658j-r8rw-q6mx-runtime.patch)
+Origin: php-src commit 548bd27949b00bfe01ff38d692dae99cf904b281 (Arnaud Le Blanc, 19.11.2026, PHP-8.2) (the default of session.upload_progress.enabled; the rest of the fix: backport-zz-ghsa-658j-r8rw-q6mx-runtime.patch)
 Compared: 5a80b303fc of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: equivalent: the lines of the default change of the php-src fix as they are; the run-time part of the fix, which his port leaves out, is our backport-zz-ghsa-658j-r8rw-q6mx-runtime.patch
 
 diff --git a/ext/session/session.c b/ext/session/session.c

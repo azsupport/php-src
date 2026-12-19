@@ -1,7 +1,6 @@
 Description: GHSA-8mvj-9vcm-2r68 (CVE-2026-150728): Validate the session ID before building a files handler path
-Origin: php-src commit 8d80d694ebabd677e3fe66cf14626931e5901751 (Alexandre Daubois, 17.12.2026, PHP-8.2), adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (baea8de750)
-Via: remicollet/php-src-security PHP-7.4-security-backports baea8de750 (Remi Collet, 15.12.2026)
-Compared: baea8de750 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken: his port of the php-src fix to 7.4 (2 lines of code his own, 2 of php-src not as they are); our own port not made in this review
+Origin: php-src commit 8d80d694ebabd677e3fe66cf14626931e5901751 (Alexandre Daubois, 17.12.2026, PHP-8.2), adapted to PHP 7.4 by aZBSD.com, aZsupport.com
+Compared: baea8de750 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: ours, the same code as his port: the check in ps_files_path_create() of 7.4, where the key is a char * (php_session_valid_key(key), key_len); the tests of php-src as they are (his take out --EXTENSIONS--, which run-tests.php of 7.4 reads)
 
 diff --git a/ext/session/mod_files.c b/ext/session/mod_files.c
 index b9f5427e97..bb15644c85 100644
@@ -18,12 +17,14 @@ index b9f5427e97..bb15644c85 100644
  	}
 diff --git a/ext/session/tests/GHSA-8mvj-9vcm-2r68-cookie.phpt b/ext/session/tests/GHSA-8mvj-9vcm-2r68-cookie.phpt
 new file mode 100644
-index 0000000000..d7c9da93ae
+index 0000000000..97fed2213f
 --- /dev/null
 +++ b/ext/session/tests/GHSA-8mvj-9vcm-2r68-cookie.phpt
-@@ -0,0 +1,31 @@
+@@ -0,0 +1,33 @@
 +--TEST--
 +GHSA-8mvj-9vcm-2r68 (Strict mode files handler stats paths outside save_path from a cookie)
++--EXTENSIONS--
++session
 +--SKIPIF--
 +<?php include('skipif.inc'); ?>
 +--INI--
@@ -55,12 +56,14 @@ index 0000000000..d7c9da93ae
 +bool(false)
 diff --git a/ext/session/tests/GHSA-8mvj-9vcm-2r68-destroy.phpt b/ext/session/tests/GHSA-8mvj-9vcm-2r68-destroy.phpt
 new file mode 100644
-index 0000000000..0565572036
+index 0000000000..f916774561
 --- /dev/null
 +++ b/ext/session/tests/GHSA-8mvj-9vcm-2r68-destroy.phpt
-@@ -0,0 +1,38 @@
+@@ -0,0 +1,40 @@
 +--TEST--
 +GHSA-8mvj-9vcm-2r68 (SessionHandler::destroy() unlinks paths outside save_path)
++--EXTENSIONS--
++session
 +--SKIPIF--
 +<?php include('skipif.inc'); ?>
 +--INI--
@@ -99,12 +102,14 @@ index 0000000000..0565572036
 +bool(false)
 diff --git a/ext/session/tests/GHSA-8mvj-9vcm-2r68.phpt b/ext/session/tests/GHSA-8mvj-9vcm-2r68.phpt
 new file mode 100644
-index 0000000000..4dd33ccf8b
+index 0000000000..2876f4d279
 --- /dev/null
 +++ b/ext/session/tests/GHSA-8mvj-9vcm-2r68.phpt
-@@ -0,0 +1,44 @@
+@@ -0,0 +1,46 @@
 +--TEST--
 +GHSA-8mvj-9vcm-2r68 (Strict mode files handler stats paths outside save_path)
++--EXTENSIONS--
++session
 +--SKIPIF--
 +<?php include('skipif.inc'); ?>
 +--INI--
