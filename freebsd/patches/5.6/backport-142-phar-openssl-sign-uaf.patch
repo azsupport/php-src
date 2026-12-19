@@ -1,7 +1,7 @@
 Description: phar: the result of openssl_sign() read after it was freed
 Origin: remicollet/php-src-security PHP-5.6-security-backports-openssl11 commit af3e7bb315 (jamalofski, 24.11.2026)
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 af3e7bb315 (Remi Collet, 04.12.2026)
-Compared: af3e7bb315 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken, his own commit: no php-src commit to set it against
+Compared: af3e7bb315 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: equivalent, no php-src commit: in phar_call_openssl_signverify() efree(retval_ptr) came before Z_BVAL_P(retval_ptr) was read, a read of freed memory (the result of the OpenSSL signature could flip); the bug is only in the 5.x code (PHP 7+ keeps retval on the stack); the fix, freeing after the read, is minimal and correct, ours would be the same; the author (jamalofski) stays
 
 diff --git a/ext/phar/tests/phar_setsignaturealgo_openssl_repeat.phpt b/ext/phar/tests/phar_setsignaturealgo_openssl_repeat.phpt
 new file mode 100644
