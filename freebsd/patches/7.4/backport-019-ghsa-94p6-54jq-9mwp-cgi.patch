@@ -3,10 +3,10 @@ Origin: php-src commit c1c14c8a0f1067baac1b22474df19266afe21a4d (Niels Dossche, 
 Compared: c7308ba7cd of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 7.4 and gives his tree)
 
 diff --git a/sapi/cgi/cgi_main.c b/sapi/cgi/cgi_main.c
-index a2761aafd7..ebce6302b9 100644
+index a36f426d26..e573421f76 100644
 --- a/sapi/cgi/cgi_main.c
 +++ b/sapi/cgi/cgi_main.c
-@@ -1939,18 +1939,17 @@ int main(int argc, char *argv[])
+@@ -1928,18 +1928,17 @@ int main(int argc, char *argv[])
  
  	/* check force_cgi after startup, so we have proper output */
  	if (cgi && CGIG(force_redirect)) {

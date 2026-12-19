@@ -17,7 +17,7 @@ index ecf02f2dcd..9387c982d5 100644
  		free(cmd);
  		return NULL;
 diff --git a/ext/standard/exec.c b/ext/standard/exec.c
-index db92ea724b..5534e58067 100644
+index 90fb049d8a..92b65a80d9 100644
 --- a/ext/standard/exec.c
 +++ b/ext/standard/exec.c
 @@ -280,6 +280,111 @@ PHP_FUNCTION(passthru)
@@ -339,10 +339,10 @@ index db92ea724b..5534e58067 100644
  #endif
  	ZSTR_VAL(cmd)[y] = '\0';
 diff --git a/ext/standard/proc_open.c b/ext/standard/proc_open.c
-index fd3bf21460..741c0fdd09 100644
+index 25a5f7fe3b..5eafa2d0b6 100644
 --- a/ext/standard/proc_open.c
 +++ b/ext/standard/proc_open.c
-@@ -1011,7 +1011,7 @@ PHP_FUNCTION(proc_open)
+@@ -942,7 +942,7 @@ PHP_FUNCTION(proc_open)
  		}
  	}
  
@@ -897,7 +897,7 @@ diff --git a/sapi/cli/tests/bug44564.phpt b/sapi/cli/tests/bug44564.phpt
 index 7dca62a7e8..c10e3f4260 100644
 --- a/sapi/cli/tests/bug44564.phpt
 +++ b/sapi/cli/tests/bug44564.phpt
-@@ -16,7 +16,7 @@
+@@ -16,7 +16,7 @@ var_dump(escapeshellarg('aŊł€'));
  
  ?>
  --EXPECT--
