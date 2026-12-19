@@ -1,7 +1,7 @@
 Description: GHSA-3mg3-cr28-46gc (CVE-2026-129292): FPM XSS within status endpoint via user and script: the request method, the URI, the query string, the user and the script escaped for the HTML and XML pages (php-src 37abd0a7f7) and for the JSON page (php-src 1ecb92f2cd: as php_json_encode_string() of 8.x writes them with PHP_JSON_INVALID_UTF8_IGNORE, by an escaper of its own: the json of 7.4 can be a module of its own, which FPM cannot call; formerly backport-zz-ghsa-3mg3-cr28-46gc-json.patch)
 Origin: php-src commits 37abd0a7f7b444ad8f9fb1b5c7993488b1cf5fb3 (Jakub Zelenka, 19.11.2026, PHP-8.2), 1ecb92f2cdeb235bb10d6c220c9be4a13f527243 (Jakub Zelenka, 26.10.2026, PHP 8.2.36), adapted to PHP 7.4 by aZBSD.com, aZsupport.com; the delay option of Tester::multiRequest() by Ondřej Surý in remicollet/php-src-security PHP-7.4-security-backports (cbc13b6b6b)
 Via: remicollet/php-src-security PHP-7.4-security-backports cbc13b6b6b (Ondřej Surý, 17.11.2026)
-Compared: 00922d4f01, cbc13b6b6b of remicollet/php-src-security PHP-7.4-security-backports (Ondřej Surý): combined: the code is ours, the same as his for the HTML and XML pages (fpm_status_escape() of php-src 37abd0a7f7 on the API of 7.4: the char fields of the copied scoreboard, php_escape_html_entities_ex() with the 6 arguments of 7.4), with our escaping of the JSON page over it as before; the test of php-src as it is, with its JSON checks, which our escaping of the JSON page passes (his cbc13b6b6b took them out: his port did not escape JSON); his delay option of Tester::multiRequest() (cbc13b6b6b), which the test of php-src uses, kept
+Compared: 00922d4f01, cbc13b6b6b of remicollet/php-src-security PHP-7.4-security-backports (Ondřej Surý): combined: the code is ours, the same as his for the HTML and XML pages (fpm_status_escape() of php-src 37abd0a7f7 on the API of 7.4: the char fields of the copied scoreboard, php_escape_html_entities_ex() with the 6 arguments of 7.4), with our escaping of the JSON page over it as before; the test of php-src with its JSON checks (skipped where json, a module of its own in 7.4, is not loaded), which our escaping of the JSON page passes (his cbc13b6b6b took them out: his port did not escape JSON); his delay option of Tester::multiRequest() (cbc13b6b6b), which the test of php-src uses, kept
 
 diff --git a/sapi/fpm/fpm/fpm_status.c b/sapi/fpm/fpm/fpm_status.c
 index d974b91f78..df8ee135e5 100644
@@ -234,14 +234,14 @@ index d974b91f78..df8ee135e5 100644
  			if (full_post) {
 diff --git a/sapi/fpm/tests/ghsa-3mg3-cr28-46gc-status-xss.phpt b/sapi/fpm/tests/ghsa-3mg3-cr28-46gc-status-xss.phpt
 new file mode 100644
-index 0000000000..0a40a5ad4b
+index 0000000000..3f011b20ea
 --- /dev/null
 +++ b/sapi/fpm/tests/ghsa-3mg3-cr28-46gc-status-xss.phpt
 @@ -0,0 +1,70 @@
 +--TEST--
 +FPM: GHSA-3mg3-cr28-46gc - status xss via request method, auth user and script filename
 +--SKIPIF--
-+<?php include "skipif.inc"; ?>
++<?php include "skipif.inc"; if (!extension_loaded('json')) die('skip json extension not available'); ?>
 +--FILE--
 +<?php
 +
