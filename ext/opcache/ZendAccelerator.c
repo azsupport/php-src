@@ -2964,7 +2964,173 @@ static void accel_globals_ctor(zend_accel_globals *accel_globals)
 #  endif
 # endif
 
-# if defined(MAP_HUGETLB) || defined(MADV_HUGEPAGE)
+# if defined(__FreeBSD__) && defined(SHM_LARGEPAGE_ALLOC_DEFAULT) && defined(PROT_MAX) && defined(MAP_EXCL)
+#  define ZEND_HUGE_PAGE_SIZE (2UL * 1024 * 1024)
+
+/*
+ * FreeBSD 13 and later (azsupport/php-src): the code of PHP onto 2 MB pages of
+ * physical memory, safe with W^X and while that code runs.
+ *
+ * The executable segment that holds execute_ex() is found with
+ * dl_iterate_phdr() by that address, not by a name: the run-time linker of
+ * FreeBSD names every object by its path, the program too. Its whole 2 MB
+ * blocks, and the block its end lies in when the rest of that block is free
+ * address space (reserved first, MAP_EXCL), are written with pwrite() into an
+ * anonymous largepage shm object (shm_create_largepage(3): 2 MB pages of
+ * contiguous memory, or nothing), and one mmap(MAP_FIXED) puts the object over
+ * the code: read and execute, with that as the maximum protection (PROT_MAX).
+ * The kernel swaps the mapping in one step and with the same bytes: the code
+ * is never writable, never writable and executable and never absent, so it may
+ * be the code that is running, and kern.elf64.allow_wx=0 has nothing to
+ * refuse. When a step fails (no free 2 MB pages, above all) nothing has
+ * changed and PHP runs as without opcache.huge_code_pages, with a line of the
+ * debug level only.
+ */
+#  include <sys/param.h>
+#  include <link.h>
+
+#  define ACCEL_HUGE_CODE_PAGES_SWAP 1
+
+typedef struct _accel_code_segment {
+	uintptr_t addr;  /* an address in the code of PHP */
+	uintptr_t start; /* the executable segment that holds it */
+	uintptr_t end;
+} accel_code_segment;
+
+static int accel_find_code_segment(struct dl_phdr_info *info, size_t size, void *data)
+{
+	accel_code_segment *code = (accel_code_segment *) data;
+	int i;
+
+	for (i = 0; i < info->dlpi_phnum; i++) {
+		const Elf_Phdr *ph = &info->dlpi_phdr[i];
+		uintptr_t start = (uintptr_t) info->dlpi_addr + ph->p_vaddr;
+
+		if (ph->p_type == PT_LOAD && (ph->p_flags & (PF_X | PF_W)) == PF_X &&
+		    code->addr >= start && code->addr < start + ph->p_memsz) {
+			code->start = start;
+			code->end = start + ph->p_memsz;
+			return 1;
+		}
+	}
+	return 0;
+}
+
+/* The code is mapped at [code_start, code_end), whole 4 KB pages. Returns the
+ * bytes that are on 2 MB pages now, from *moved on; 0: nothing has changed. */
+static size_t accel_remap_huge_pages(uintptr_t code_start, uintptr_t code_end, int policy, uintptr_t *moved)
+{
+	size_t sizes[MAXPAGESIZES], size, copy, done, gap_size = 0;
+	uintptr_t start = ZEND_MM_ALIGNED_SIZE_EX(code_start, ZEND_HUGE_PAGE_SIZE);
+	uintptr_t end = code_end & ~(ZEND_HUGE_PAGE_SIZE - 1);
+	void *gap = MAP_FAILED;
+	struct stat sb;
+	ssize_t written;
+	int n, psind = 0, fd = -1;
+
+	n = getpagesizes(sizes, MAXPAGESIZES);
+	while (n-- > 1) {
+		if (sizes[n] == ZEND_HUGE_PAGE_SIZE) {
+			psind = n;
+			break;
+		}
+	}
+	if (psind == 0) {
+		return 0;
+	}
+
+	/* The code ends inside a 2 MB block (the executor is at the end of the
+	 * code): that block too, when at least 1/8 of it is code and nothing is
+	 * mapped in the rest of it. MAP_EXCL: fails if anything is mapped there. */
+	if (end >= start && code_end - end >= ZEND_HUGE_PAGE_SIZE / 8) {
+		gap_size = end + ZEND_HUGE_PAGE_SIZE - code_end;
+		gap = mmap((void *) code_end, gap_size, PROT_NONE,
+			MAP_PRIVATE | MAP_ANON | MAP_FIXED | MAP_EXCL, -1, 0);
+		if (gap != MAP_FAILED) {
+			end += ZEND_HUGE_PAGE_SIZE;
+		}
+	}
+	if (end <= start) {
+		goto failure;
+	}
+	size = end - start;
+
+	fd = shm_create_largepage(SHM_ANON, O_RDWR | O_CLOEXEC, psind, policy, 0600);
+	if (fd == -1) {
+		goto failure;
+	}
+	if (ftruncate(fd, (off_t) size) != 0) {
+		/* fewer 2 MB pages than asked for stay in the object: the end of the
+		 * code goes onto them */
+		if (fstat(fd, &sb) != 0 || sb.st_size < (off_t) ZEND_HUGE_PAGE_SIZE || (size_t) sb.st_size >= size) {
+			goto failure;
+		}
+		size = (size_t) sb.st_size;
+		start = end - size;
+	}
+
+	/* the code into the object: no writable mapping of it at any time; what
+	 * follows the code in the last block stays zero */
+	copy = (code_end < end ? code_end : end) - start;
+	for (done = 0; done < copy; ) {
+		written = pwrite(fd, (const char *) start + done, copy - done, (off_t) done);
+		if (written > 0) {
+			done += (size_t) written;
+		} else if (written == 0 || errno != EINTR) {
+			goto failure;
+		}
+	}
+
+	/* the object over the code, in one step; a refusal leaves the code as it is */
+	if (mmap((void *) start, size, PROT_READ | PROT_EXEC | PROT_MAX(PROT_READ | PROT_EXEC),
+			MAP_SHARED | MAP_FIXED, fd, 0) == MAP_FAILED) {
+		goto failure;
+	}
+	close(fd);
+	*moved = start;
+	return size;
+
+failure:
+	if (fd != -1) {
+		close(fd);
+	}
+	if (gap != MAP_FAILED) {
+		munmap(gap, gap_size);
+	}
+	return 0;
+}
+
+static void accel_move_code_to_huge_pages(void)
+{
+	accel_code_segment code;
+	size_t page = (size_t) getpagesize(), size;
+	uintptr_t moved = 0;
+	int policy;
+
+	code.addr = (uintptr_t) execute_ex;
+	code.start = code.end = 0;
+	if (dl_iterate_phdr(accel_find_code_segment, &code) != 1) {
+		zend_accel_error(ACCEL_LOG_DEBUG, "huge_code_pages: no executable segment of the process holds the code of PHP");
+		return;
+	}
+	/* A server that runs for long lets the kernel make 2 MB pages free
+	 * (tens of milliseconds, once); a short run takes them only if they are
+	 * free now (microseconds when they are not). */
+	if (strcmp(sapi_module.name, "fpm-fcgi") == 0 || strcmp(sapi_module.name, "cli-server") == 0) {
+		policy = SHM_LARGEPAGE_ALLOC_DEFAULT;
+	} else {
+		policy = SHM_LARGEPAGE_ALLOC_NOWAIT;
+	}
+	size = accel_remap_huge_pages(code.start & ~(page - 1), (code.end + page - 1) & ~(page - 1), policy, &moved);
+	if (size != 0) {
+		zend_accel_error(ACCEL_LOG_DEBUG, "huge_code_pages: the code of PHP at %p-%p is on 2 MB pages",
+			(void *) moved, (void *) (moved + size));
+	} else {
+		zend_accel_error(ACCEL_LOG_DEBUG, "huge_code_pages: no 2 MB pages for the code of PHP at %p-%p, it stays as it is",
+			(void *) code.start, (void *) code.end);
+	}
+}
+# elif defined(MAP_HUGETLB) || defined(MADV_HUGEPAGE)
 static int accel_remap_huge_pages(void *start, size_t size, size_t real_size, const char *name, size_t offset)
 {
 	void *ret = MAP_FAILED;
