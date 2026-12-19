@@ -1,0 +1,155 @@
+Description: GHSA-8mvj-9vcm-2r68 (CVE-2026-150728): Validate the session ID before building a files handler path
+Origin: php-src commit 8d80d694ebabd677e3fe66cf14626931e5901751 (Alexandre Daubois, 17.12.2026, PHP-8.2), adapted to PHP 8.1 by Remi Collet in remicollet/php-src-security PHP-8.1-security-backports (83031fe133)
+Via: remicollet/php-src-security PHP-8.1-security-backports 83031fe133 (Remi Collet, 15.12.2026)
+Compared: 83031fe133 of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: taken, the check of the commit in ps_files_path_create() of 8.1, which takes the key as char * with its length
+
+diff --git a/ext/session/mod_files.c b/ext/session/mod_files.c
+index 8932b41e89..4687f15e7e 100644
+--- a/ext/session/mod_files.c
++++ b/ext/session/mod_files.c
+@@ -112,7 +112,7 @@ static char *ps_files_path_create(char *buf, size_t buflen, ps_files *data, cons
+ 	size_t n;
+ 
+ 	key_len = strlen(key);
+-	if (!data || key_len <= data->dirdepth ||
++	if (!data || key_len <= data->dirdepth || php_session_valid_key(key) == FAILURE ||
+ 		buflen < (strlen(data->basedir) + 2 * data->dirdepth + key_len + 5 + sizeof(FILE_PREFIX))) {
+ 		return NULL;
+ 	}
+diff --git a/ext/session/tests/GHSA-8mvj-9vcm-2r68-cookie.phpt b/ext/session/tests/GHSA-8mvj-9vcm-2r68-cookie.phpt
+new file mode 100644
+index 0000000000..97fed2213f
+--- /dev/null
++++ b/ext/session/tests/GHSA-8mvj-9vcm-2r68-cookie.phpt
+@@ -0,0 +1,33 @@
++--TEST--
++GHSA-8mvj-9vcm-2r68 (Strict mode files handler stats paths outside save_path from a cookie)
++--EXTENSIONS--
++session
++--SKIPIF--
++<?php include('skipif.inc'); ?>
++--INI--
++session.save_handler=files
++session.name=PHPSESSID
++session.use_cookies=1
++session.use_only_cookies=1
++session.use_strict_mode=1
++session.cache_limiter=
++--COOKIE--
++PHPSESSID=x/../../GHSA-8mvj-9vcm-2r68-cookie.php
++--FILE--
++<?php
++$savePath = __DIR__ . '/GHSA-8mvj-9vcm-2r68-cookie';
++mkdir($savePath . '/sess_x', 0777, true);
++session_save_path($savePath);
++
++var_dump(session_start(), session_id() === $_COOKIE['PHPSESSID']);
++session_destroy();
++?>
++--CLEAN--
++<?php
++$savePath = __DIR__ . '/GHSA-8mvj-9vcm-2r68-cookie';
++@rmdir($savePath . '/sess_x');
++@rmdir($savePath);
++?>
++--EXPECT--
++bool(true)
++bool(false)
+diff --git a/ext/session/tests/GHSA-8mvj-9vcm-2r68-destroy.phpt b/ext/session/tests/GHSA-8mvj-9vcm-2r68-destroy.phpt
+new file mode 100644
+index 0000000000..f916774561
+--- /dev/null
++++ b/ext/session/tests/GHSA-8mvj-9vcm-2r68-destroy.phpt
+@@ -0,0 +1,40 @@
++--TEST--
++GHSA-8mvj-9vcm-2r68 (SessionHandler::destroy() unlinks paths outside save_path)
++--EXTENSIONS--
++session
++--SKIPIF--
++<?php include('skipif.inc'); ?>
++--INI--
++session.save_handler=files
++session.use_cookies=0
++session.use_strict_mode=0
++session.cache_limiter=
++--FILE--
++<?php
++$savePath = __DIR__ . '/GHSA-8mvj-9vcm-2r68-destroy';
++$victim = __DIR__ . '/GHSA-8mvj-9vcm-2r68-destroy.txt';
++mkdir($savePath . '/sess_x', 0777, true);
++touch($savePath . '/sess_other');
++touch($victim);
++session_save_path($savePath);
++
++$handler = new SessionHandler();
++session_set_save_handler($handler);
++session_start();
++var_dump($handler->destroy('x/../../' . basename($victim)), file_exists($victim));
++var_dump($handler->destroy('other'), file_exists($savePath . '/sess_other'));
++?>
++--CLEAN--
++<?php
++$savePath = __DIR__ . '/GHSA-8mvj-9vcm-2r68-destroy';
++foreach (glob($savePath . '/sess_*') as $file) {
++    is_dir($file) ? rmdir($file) : unlink($file);
++}
++@rmdir($savePath);
++@unlink(__DIR__ . '/GHSA-8mvj-9vcm-2r68-destroy.txt');
++?>
++--EXPECT--
++bool(false)
++bool(true)
++bool(true)
++bool(false)
+diff --git a/ext/session/tests/GHSA-8mvj-9vcm-2r68.phpt b/ext/session/tests/GHSA-8mvj-9vcm-2r68.phpt
+new file mode 100644
+index 0000000000..2876f4d279
+--- /dev/null
++++ b/ext/session/tests/GHSA-8mvj-9vcm-2r68.phpt
+@@ -0,0 +1,46 @@
++--TEST--
++GHSA-8mvj-9vcm-2r68 (Strict mode files handler stats paths outside save_path)
++--EXTENSIONS--
++session
++--SKIPIF--
++<?php include('skipif.inc'); ?>
++--INI--
++session.save_handler=files
++session.use_cookies=0
++session.use_strict_mode=1
++session.cache_limiter=
++--FILE--
++<?php
++$savePath = __DIR__ . '/GHSA-8mvj-9vcm-2r68';
++mkdir($savePath . '/sess_x', 0777, true);
++touch($savePath . '/sess_existing');
++session_save_path($savePath);
++
++function probe(string $id): void {
++    session_id($id);
++    var_dump(session_start(), session_id() === $id);
++    session_destroy();
++}
++
++probe('x/../../' . basename(__FILE__));
++probe('x/../../missing');
++probe('existing');
++probe('missing');
++?>
++--CLEAN--
++<?php
++$savePath = __DIR__ . '/GHSA-8mvj-9vcm-2r68';
++foreach (glob($savePath . '/sess_*') as $file) {
++    is_dir($file) ? rmdir($file) : unlink($file);
++}
++@rmdir($savePath);
++?>
++--EXPECT--
++bool(true)
++bool(false)
++bool(true)
++bool(false)
++bool(true)
++bool(true)
++bool(true)
++bool(false)

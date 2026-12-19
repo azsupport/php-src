@@ -114,6 +114,17 @@ PHP, собранный на сервере из тарбола релиза: [�
 <!--n:remi_theirs-->51<!--/n-->, наш идёт поверх него в <!--n:remi_combined-->8<!--/n--> (где наш делает больше), к
 ветке неприменимы — <!--n:remi_not_needed-->2<!--/n-->.
 
+**Релиз безопасности PHP от 17.12.2026** (PHP 8.2.37, 8.3.38, 8.4.29, 8.5.14 и 8.6.1: GHSA-6mvj-rw88-vq2q,
+GHSA-q3c8-9r63-7m6r, GHSA-626f-5vcj-8h2p, GHSA-2cjx-4p9f-p5vq, GHSA-q8fm-p8fx-h6r6, GHSA-2pc2-jj6q-5rph,
+GHSA-588p-2r25-9crr, GHSA-72xx-jh52-448m, GHSA-846w-7xwm-8x7c, GHSA-jh9v-8282-q3w8, GHSA-8mvj-9vcm-2r68,
+GHSA-m3cq-rxj5-32q9, GHSA-2j6r-mvv5-p6pf, GHSA-8w5p-3fr7-83xp, GHSA-m3cg-vcm6-v2vc): `freebsd/8.2`–`freebsd/8.6`
+собираются из этих выпусков; в `freebsd/7.4` и `freebsd/8.1` исправления — патчи серии
+[`backport-088`–`backport-105`](freebsd/patches/7.4) и [`backport-041`–`backport-063`](freebsd/patches/8.1), каждый
+сначала сверен с исправлением php-src, которое он переносит (строка `Compared:`: из 46 коммитов веток Remi Collet 20 —
+это исправление как есть, 22 переносят его на старую версию верно и полностью, в 2 наш поверх, 2 — только его NEWS);
+7.4 не нужны ни исправление переходов часового пояса (GHSA-2cjx-4p9f-p5vq: этот код появился в 8.1), ни исправления
+JIT. В `freebsd/5.6` их пока нет: в ветке 5.6 у Remi Collet нет коммитов с 04.12.2026.
+
 **Релиз безопасности PHP от 21.10.2026** (CVE-2026-109618, CVE-2026-109619,
 [анонс](https://www.php.net/archive/2026.php)):
 

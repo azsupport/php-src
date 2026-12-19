@@ -116,6 +116,18 @@ his commit is the patch of the fix in <!--n:remi_theirs-->51<!--/n-->, ours goes
 <!--n:remi_combined-->8<!--/n--> (where ours does more), and <!--n:remi_not_needed-->2<!--/n--> do not apply to
 the branch.
 
+**The PHP security release of 17.12.2026** (PHP 8.2.37, 8.3.38, 8.4.29, 8.5.14 and 8.6.1: GHSA-6mvj-rw88-vq2q,
+GHSA-q3c8-9r63-7m6r, GHSA-626f-5vcj-8h2p, GHSA-2cjx-4p9f-p5vq, GHSA-q8fm-p8fx-h6r6, GHSA-2pc2-jj6q-5rph,
+GHSA-588p-2r25-9crr, GHSA-72xx-jh52-448m, GHSA-846w-7xwm-8x7c, GHSA-jh9v-8282-q3w8, GHSA-8mvj-9vcm-2r68,
+GHSA-m3cq-rxj5-32q9, GHSA-2j6r-mvv5-p6pf, GHSA-8w5p-3fr7-83xp, GHSA-m3cg-vcm6-v2vc): `freebsd/8.2` to `freebsd/8.6`
+build those releases; `freebsd/7.4` and `freebsd/8.1` carry the fixes as the patches
+[`backport-088` to `backport-105`](freebsd/patches/7.4) and [`backport-041` to `backport-063`](freebsd/patches/8.1) of
+the series, each compared first with the fix of php-src it backports (its `Compared:` line: 20 of the 46 commits of
+Remi Collet's branches are that fix as it is, 22 adapt it to the old version, rightly and in full, 2 are ours on top
+of it, 2 are only his NEWS); 7.4 needs neither the fix of the transitions of a time zone (GHSA-2cjx-4p9f-p5vq: its
+code came with 8.1) nor those of the JIT. `freebsd/5.6` has none of them yet: Remi Collet's 5.6 branch has had no
+commit since 04.12.2026.
+
 **The PHP security release of 21.10.2026** (CVE-2026-109618, CVE-2026-109619,
 [announcement](https://www.php.net/archive/2026.php)):
 
