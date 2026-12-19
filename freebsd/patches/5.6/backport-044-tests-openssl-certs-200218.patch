@@ -1,7 +1,7 @@
 Description: the certificates of the openssl tests renewed; left out: bug65538.phar, binary, which a patch cannot carry
-Origin: remicollet/php-src-security PHP-5.6-security-backports-openssl11 commit a5c09a204e (Remi Collet, 18.02.2020)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 a5c09a204e (Remi Collet, 18.02.2020)
-Compared: a5c09a204e of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken, his own commit: no php-src commit to set it against
+Origin: microsoft/php-src PHP-5.6-security-backports-openssl11 commit a5c09a204e (Remi Collet, 18.02.2020)
+Via: microsoft/php-src PHP-5.6-security-backports-openssl11 a5c09a204e (Remi Collet, 18.02.2020)
+Compared: a5c09a204e of microsoft/php-src PHP-5.6-security-backports-openssl11 against the fix of php-src: taken, his own commit: no php-src commit to set it against
 
 diff --git a/ext/openssl/tests/bug54992-ca.pem b/ext/openssl/tests/bug54992-ca.pem
 index 743a11e8fd..dd075405a7 100644

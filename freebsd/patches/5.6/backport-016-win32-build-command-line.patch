@@ -1,7 +1,7 @@
 Description: Windows build: the expanded command line too long
-Origin: remicollet/php-src-security PHP-5.6-security-backports-openssl11 commit e8b84faf89 (Christoph M. Becker, 30.04.2019)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 e8b84faf89 (Christoph M. Becker, 30.04.2019)
-Compared: e8b84faf89 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken, his own commit: no php-src commit to set it against
+Origin: microsoft/php-src PHP-5.6-security-backports-openssl11 commit e8b84faf89 (Christoph M. Becker, 30.04.2019)
+Via: microsoft/php-src PHP-5.6-security-backports-openssl11 e8b84faf89 (Christoph M. Becker, 30.04.2019)
+Compared: e8b84faf89 of microsoft/php-src PHP-5.6-security-backports-openssl11 against the fix of php-src: taken, his own commit: no php-src commit to set it against
 
 diff --git a/win32/build/Makefile b/win32/build/Makefile
 index 87a3e81a55..ae3cbfccf1 100644

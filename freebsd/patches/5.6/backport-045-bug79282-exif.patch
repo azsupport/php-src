@@ -1,7 +1,7 @@
 Description: bug #79282 (CVE-2020-7064): exif: one byte read past the buffer of a malformed tag; its tests adapted to PHP 5.6 in the branch of Remi Collet
-Origin: php-src commits 2c081b7e269d0f63cd9d60a40997f18b5cf793be (Stanislav Malyshev, 15.03.2020, PHP-7.2), 41f66e2a2cfd611e35be5ac3bf747f0b56161216 (Stanislav Malyshev, 15.03.2020, PHP-7.2); its tests adapted to PHP 5.6 by Remi Collet in remicollet/php-src-security (5ac3ebcd4f, 90ca028814, 4a281e2096)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 5ac3ebcd4f (Remi Collet, 17.03.2020), 90ca028814 (Remi Collet, 17.03.2020), 4a281e2096 (Remi Collet, 17.03.2020)
-Compared: 5ac3ebcd4f, 90ca028814, 4a281e2096 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: combined: the code of the php-src fix as it is; its tests adapted to PHP 5.6 in his port, kept (3 lines of his own, 5 of php-src not taken)
+Origin: php-src commits 2c081b7e269d0f63cd9d60a40997f18b5cf793be (Stanislav Malyshev, 15.03.2020, PHP-7.2), 41f66e2a2cfd611e35be5ac3bf747f0b56161216 (Stanislav Malyshev, 15.03.2020, PHP-7.2); its tests adapted to PHP 5.6 by Remi Collet in microsoft/php-src (5ac3ebcd4f, 90ca028814, 4a281e2096)
+Via: microsoft/php-src PHP-5.6-security-backports-openssl11 5ac3ebcd4f (Remi Collet, 17.03.2020), 90ca028814 (Remi Collet, 17.03.2020), 4a281e2096 (Remi Collet, 17.03.2020)
+Compared: 5ac3ebcd4f, 90ca028814, 4a281e2096 of microsoft/php-src PHP-5.6-security-backports-openssl11 against the fix of php-src: combined: the code of the php-src fix as it is; its tests adapted to PHP 5.6 in his port, kept (3 lines of his own, 5 of php-src not taken)
 
 diff --git a/ext/exif/exif.c b/ext/exif/exif.c
 index f64a14ed9c..bf2fd61cd1 100644

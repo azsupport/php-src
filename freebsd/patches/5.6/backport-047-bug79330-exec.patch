@@ -1,7 +1,7 @@
 Description: bug #79330: shell_exec() and the backtick operator refuse a blank command and a command with a NUL byte (which cut it short), as exec(), system() and passthru() do
-Origin: php-src commit 14fcc813948254b84f382ff537247d8a7e5e0e62 (Stanislav Malyshev, 13.04.2020, PHP-7.2); and remicollet/php-src-security PHP-5.6-security-backports-openssl11 commit 6117c16263 (Remi Collet, 14.04.2020)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 258ad37fe3 (Remi Collet, 14.04.2020), 6117c16263 (Remi Collet, 14.04.2020)
-Compared: 258ad37fe3, 6117c16263 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (2 lines of code his own, 2 of php-src not as they are); our own port not made in this review
+Origin: php-src commit 14fcc813948254b84f382ff537247d8a7e5e0e62 (Stanislav Malyshev, 13.04.2020, PHP-7.2); and microsoft/php-src PHP-5.6-security-backports-openssl11 commit 6117c16263 (Remi Collet, 14.04.2020)
+Via: microsoft/php-src PHP-5.6-security-backports-openssl11 258ad37fe3 (Remi Collet, 14.04.2020), 6117c16263 (Remi Collet, 14.04.2020)
+Compared: 258ad37fe3, 6117c16263 of microsoft/php-src PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (2 lines of code his own, 2 of php-src not as they are); our own port not made in this review
 
 diff --git a/ext/standard/exec.c b/ext/standard/exec.c
 index 88a6b4ab79..40eca2b2c6 100644

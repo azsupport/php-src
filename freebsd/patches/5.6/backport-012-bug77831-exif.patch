@@ -1,7 +1,7 @@
 Description: bug #77831 (CVE-2019-11035): Heap-buffer-overflow in exif_iif_add_value in EXIF; left out: bug77831.tiff, binary, which a patch cannot carry, and the test that needs it (bug77831.phpt)
-Origin: php-src commits 01a4de5c5821f67daeff487ef9b3047ce7b47c4c (Christoph M. Becker, 02.04.2019, PHP-7.1), 887a7b571407f7a49a5e7cf1e612d21ef83fedb4 (Stanislav Malyshev, 02.04.2019, PHP-7.1), adapted to PHP 5.6 by Remi Collet in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (1f2fdcd9a2)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 1f2fdcd9a2 (Remi Collet, 02.04.2019), 8b4b035dcd (Remi Collet, 02.04.2019)
-Compared: 1f2fdcd9a2, 8b4b035dcd of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (19 lines of code his own, 23 of php-src not as they are); our own port not made in this review
+Origin: php-src commits 01a4de5c5821f67daeff487ef9b3047ce7b47c4c (Christoph M. Becker, 02.04.2019, PHP-7.1), 887a7b571407f7a49a5e7cf1e612d21ef83fedb4 (Stanislav Malyshev, 02.04.2019, PHP-7.1), adapted to PHP 5.6 by Remi Collet in microsoft/php-src PHP-5.6-security-backports-openssl11 (1f2fdcd9a2)
+Via: microsoft/php-src PHP-5.6-security-backports-openssl11 1f2fdcd9a2 (Remi Collet, 02.04.2019), 8b4b035dcd (Remi Collet, 02.04.2019)
+Compared: 1f2fdcd9a2, 8b4b035dcd of microsoft/php-src PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (19 lines of code his own, 23 of php-src not as they are); our own port not made in this review
 
 diff --git a/ext/exif/exif.c b/ext/exif/exif.c
 index 4350124305..81cf438a8e 100644

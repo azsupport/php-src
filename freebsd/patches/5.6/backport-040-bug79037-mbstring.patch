@@ -1,7 +1,7 @@
 Description: bug #79037 (CVE-2020-7060): Global buffer-overflow in `mbfl_filt_conv_big5_wchar`
-Origin: php-src commit 2bcbc95f033c31b00595ed39f79c3a99b4ed0501 (Stanislav Malyshev, 20.01.2020, PHP-7.2); and remicollet/php-src-security PHP-5.6-security-backports-openssl11 commit c24976f086 (Christoph M. Becker, 22.01.2020)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 31b5f37365 (Remi Collet, 21.01.2020), c24976f086 (Christoph M. Becker, 22.01.2020)
-Compared: 31b5f37365, c24976f086 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (3 lines of code his own, 0 of php-src not as they are); our own port not made in this review
+Origin: php-src commit 2bcbc95f033c31b00595ed39f79c3a99b4ed0501 (Stanislav Malyshev, 20.01.2020, PHP-7.2); and microsoft/php-src PHP-5.6-security-backports-openssl11 commit c24976f086 (Christoph M. Becker, 22.01.2020)
+Via: microsoft/php-src PHP-5.6-security-backports-openssl11 31b5f37365 (Remi Collet, 21.01.2020), c24976f086 (Christoph M. Becker, 22.01.2020)
+Compared: 31b5f37365, c24976f086 of microsoft/php-src PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: their port of the php-src fix to 5.6 (3 lines of code his own, 0 of php-src not as they are); our own port not made in this review
 
 diff --git a/ext/mbstring/libmbfl/filters/mbfilter_big5.c b/ext/mbstring/libmbfl/filters/mbfilter_big5.c
 index 099f8e6af0..47813d4ea6 100644

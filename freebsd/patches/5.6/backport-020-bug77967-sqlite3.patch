@@ -1,7 +1,7 @@
 Description: bug #77967: Bypassing open_basedir restrictions via file uris
-Origin: php-src commit c34895e837b50213c2bb201c612904342d2bd216 (Stanislav Malyshev, 27.05.2019, PHP-7.1), adapted to PHP 5.6 by Remi Collet in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (7de8c0284c)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 7de8c0284c (Remi Collet, 28.05.2019)
-Compared: 7de8c0284c of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (1 lines of code his own, 1 of php-src not as they are); our own port not made in this review
+Origin: php-src commit c34895e837b50213c2bb201c612904342d2bd216 (Stanislav Malyshev, 27.05.2019, PHP-7.1), adapted to PHP 5.6 by Remi Collet in microsoft/php-src PHP-5.6-security-backports-openssl11 (7de8c0284c)
+Via: microsoft/php-src PHP-5.6-security-backports-openssl11 7de8c0284c (Remi Collet, 28.05.2019)
+Compared: 7de8c0284c of microsoft/php-src PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (1 lines of code his own, 1 of php-src not as they are); our own port not made in this review
 
 diff --git a/ext/sqlite3/sqlite3.c b/ext/sqlite3/sqlite3.c
 index 761b777d06..7bf873ff69 100644

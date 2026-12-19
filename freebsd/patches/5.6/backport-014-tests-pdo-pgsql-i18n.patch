@@ -1,7 +1,7 @@
 Description: the pdo_pgsql tests independent of the language of the PostgreSQL server
-Origin: php-src commit d07a6fdedfa3d894024f33431cad10d6c64d428f (Christoph M. Becker, 12.04.2019, PHP-7.2); its tests adapted to PHP 5.6 by Remi Collet in remicollet/php-src-security (163c0148d3)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 163c0148d3 (Christoph M. Becker, 12.04.2019)
-Compared: 163c0148d3 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: combined: the code of the php-src fix as it is; its tests adapted to PHP 5.6 in his port, kept (8 lines of his own, 4 of php-src not taken)
+Origin: php-src commit d07a6fdedfa3d894024f33431cad10d6c64d428f (Christoph M. Becker, 12.04.2019, PHP-7.2); its tests adapted to PHP 5.6 by Christoph M. Becker in microsoft/php-src (163c0148d3)
+Via: microsoft/php-src PHP-5.6-security-backports-openssl11 163c0148d3 (Christoph M. Becker, 12.04.2019)
+Compared: 163c0148d3 of microsoft/php-src PHP-5.6-security-backports-openssl11 against the fix of php-src: combined: the code of the php-src fix as it is; its tests adapted to PHP 5.6 in his port, kept (8 lines of his own, 4 of php-src not taken)
 
 diff --git a/ext/pdo_pgsql/tests/bug_33876.phpt b/ext/pdo_pgsql/tests/bug_33876.phpt
 index 15c4275d80..45c65c6663 100644

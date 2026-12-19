@@ -1,7 +1,7 @@
 Description: bug #75457: Heap-use-after-free in php7.0.25; its tests adapted to PHP 5.6 in the branch of Remi Collet
-Origin: php-src commit 7bf1f9d561826c4a3ed748e55bb756375cdf28b9 (Christoph M. Becker, 25.08.2019, PHP-7.1); its tests adapted to PHP 5.6 by Remi Collet in remicollet/php-src-security (582128d6b5, 131e95a4c1)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 582128d6b5 (Remi Collet, 28.08.2019), 131e95a4c1 (Remi Collet, 28.08.2019)
-Compared: 582128d6b5, 131e95a4c1 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: combined: the code of the php-src fix as it is; its tests adapted to PHP 5.6 in his port, kept (1 lines of his own, 1 of php-src not taken)
+Origin: php-src commit 7bf1f9d561826c4a3ed748e55bb756375cdf28b9 (Christoph M. Becker, 25.08.2019, PHP-7.1); its tests adapted to PHP 5.6 by Remi Collet in microsoft/php-src (582128d6b5, 131e95a4c1)
+Via: microsoft/php-src PHP-5.6-security-backports-openssl11 582128d6b5 (Remi Collet, 28.08.2019), 131e95a4c1 (Remi Collet, 28.08.2019)
+Compared: 582128d6b5, 131e95a4c1 of microsoft/php-src PHP-5.6-security-backports-openssl11 against the fix of php-src: combined: the code of the php-src fix as it is; its tests adapted to PHP 5.6 in his port, kept (1 lines of his own, 1 of php-src not taken)
 
 diff --git a/ext/pcre/pcrelib/pcre_compile.c b/ext/pcre/pcrelib/pcre_compile.c
 index c9171cbee9..1d37671635 100644

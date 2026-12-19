@@ -1,7 +1,7 @@
 Description: bug #80710: imap_mail_compose() header injection
-Origin: php-src commit 37962c61d29794645ec45d45d78123382d82c2e5 (Christoph M. Becker, 26.04.2021, PHP-7.3), adapted to PHP 5.6 by Remi Collet in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (72e14c75c5)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 72e14c75c5 (Remi Collet, 28.04.2021)
-Compared: 72e14c75c5 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (30 lines of code his own, 31 of php-src not as they are); our own port not made in this review
+Origin: php-src commit 37962c61d29794645ec45d45d78123382d82c2e5 (Christoph M. Becker, 26.04.2021, PHP-7.3), adapted to PHP 5.6 by Remi Collet in microsoft/php-src PHP-5.6-security-backports-openssl11 (72e14c75c5)
+Via: microsoft/php-src PHP-5.6-security-backports-openssl11 72e14c75c5 (Remi Collet, 28.04.2021)
+Compared: 72e14c75c5 of microsoft/php-src PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (30 lines of code his own, 31 of php-src not as they are); our own port not made in this review
 
 diff --git a/ext/imap/php_imap.c b/ext/imap/php_imap.c
 index b30440f000..5dfe1220ed 100644
