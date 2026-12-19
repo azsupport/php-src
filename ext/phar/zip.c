@@ -682,7 +682,7 @@ foundit:
 			efree(actual_alias);
 		}
 
-		zend_hash_add(&(PHAR_GLOBALS->phar_alias_map), actual_alias, mydata->alias_len, (void*)&mydata, sizeof(phar_archive_data*), NULL);
+		zend_hash_add(&(PHAR_GLOBALS->phar_alias_map), mydata->alias, mydata->alias_len, (void*)&mydata, sizeof(phar_archive_data*), NULL);
 	} else {
 		phar_archive_data **fd_ptr;
 
@@ -1420,6 +1420,14 @@ nocentralerror:
 	}
 
 	if (FAILURE == phar_zip_applysignature(phar, &pass, &main_metadata_str TSRMLS_CC)) {
+		/* the error of the signature to the caller: without it the flush failed
+		 * silently, and the file kept the archive of the flush before */
+		if (error) {
+			spprintf(error, 4096, "phar zip flush of \"%s\" failed: %s", phar->fname, temperr ? temperr : "unable to write the signature");
+		}
+		if (temperr) {
+			efree(temperr);
+		}
 		goto temperror;
 	}
 

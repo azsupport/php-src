@@ -21,12 +21,20 @@
 #ifndef PHP_OPEN_TEMPORARY_FILE_H
 #define PHP_OPEN_TEMPORARY_FILE_H
 
+/* The flags of php_open_temporary_fd_ex(): 1, the open_basedir check of the default directory as before, and */
+#define PHP_TMP_FILE_OPEN_BASEDIR_CHECK (1<<0)
+/* removes the file on a hard exit until php_untrack_temporary_file() is called */
+#define PHP_TMP_FILE_TRACK (1<<3)
+
 BEGIN_EXTERN_C()
 PHPAPI FILE *php_open_temporary_file(const char *dir, const char *pfx, char **opened_path_p TSRMLS_DC);
-PHPAPI int php_open_temporary_fd_ex(const char *dir, const char *pfx, char **opened_path_p, zend_bool open_basedir_check TSRMLS_DC);
+PHPAPI int php_open_temporary_fd_ex(const char *dir, const char *pfx, char **opened_path_p, zend_bool flags TSRMLS_DC);
 PHPAPI int php_open_temporary_fd(const char *dir, const char *pfx, char **opened_path_p TSRMLS_DC);
 PHPAPI const char *php_get_temporary_directory(TSRMLS_D);
 PHPAPI void php_shutdown_temporary_directory(void);
+PHPAPI void php_untrack_temporary_file(const char *path);
+void php_startup_tracked_temporary_files(void);
+void php_shutdown_tracked_temporary_files(void);
 END_EXTERN_C()
 
 #endif /* PHP_OPEN_TEMPORARY_FILE_H */

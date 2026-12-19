@@ -584,6 +584,7 @@ static void php_soap_init_globals(zend_soap_globals *soap_globals TSRMLS_DC)
 	soap_globals->soap_version = SOAP_1_1;
 	soap_globals->mem_cache = NULL;
 	soap_globals->ref_map = NULL;
+	soap_globals->decode_depth = 0;
 }
 
 PHP_MSHUTDOWN_FUNCTION(soap)
@@ -1837,7 +1838,17 @@ PHP_METHOD(SoapServer, handle)
 					php_output_discard(TSRMLS_C);
 					soap_server_fault_ex(function, &h->retval, h TSRMLS_CC);
 					efree(fn_name);
-					if (service->type == SOAP_CLASS && soap_obj) {zval_ptr_dtor(&soap_obj);}
+					if (service->type == SOAP_CLASS && soap_obj) {
+#if HAVE_PHP_SESSION && !defined(COMPILE_DL_SESSION)
+					    if (service->soap_class.persistance != SOAP_PERSISTENCE_SESSION) {
+						zval_ptr_dtor(&soap_obj);
+						soap_obj = NULL;
+					    }
+#else
+					    zval_ptr_dtor(&soap_obj);
+					    soap_obj = NULL;
+#endif
+					}
 					goto fail;
 				} else if (EG(exception)) {
 					php_output_discard(TSRMLS_C);
@@ -1852,7 +1863,17 @@ PHP_METHOD(SoapServer, handle)
 						soap_server_fault_ex(function, EG(exception), h TSRMLS_CC);
 					}
 					efree(fn_name);
-					if (service->type == SOAP_CLASS && soap_obj) {zval_ptr_dtor(&soap_obj);}
+					if (service->type == SOAP_CLASS && soap_obj) {
+#if HAVE_PHP_SESSION && !defined(COMPILE_DL_SESSION)
+					    if (service->soap_class.persistance != SOAP_PERSISTENCE_SESSION) {
+						zval_ptr_dtor(&soap_obj);
+						soap_obj = NULL;
+					    }
+#else
+					    zval_ptr_dtor(&soap_obj);
+					    soap_obj = NULL;
+#endif
+					}
 					goto fail;
 				}
 			} else if (h->mustUnderstand) {
@@ -2838,7 +2859,7 @@ static void do_soap_call(zval* this_ptr,
 	} zend_catch {
 		_bailout = 1;
 	} zend_end_try();
-	
+
 	if (SOAP_GLOBAL(encoding) != NULL) {
 		xmlCharEncCloseFunc(SOAP_GLOBAL(encoding));
 	}
@@ -4499,8 +4520,10 @@ static xmlNodePtr serialize_zval(zval *val, sdlParamPtr param, char *paramName, 
 		enc = NULL;
 	}
 	xmlParam = master_to_xml(enc, val, style, parent TSRMLS_CC);
-	if (!strcmp((char*)xmlParam->name, "BOGUS")) {
-		xmlNodeSetName(xmlParam, BAD_CAST(paramName));
+	if (xmlParam != NULL) { 
+		if (xmlParam->name == NULL || strcmp((char*)xmlParam->name, "BOGUS") == 0) {
+			xmlNodeSetName(xmlParam, BAD_CAST(paramName));
+		}
 	}
 	return xmlParam;
 }

@@ -307,6 +307,10 @@ void shutdown_executor(TSRMLS_D) /* {{{ */
 		}
 	} zend_end_try();
 
+	/* may be used by zend_error before init_executor */
+	EG(error_handling) = EH_NORMAL;
+	EG(exception) = NULL;
+
 	zend_try {
 		clean_non_persistent_constants(TSRMLS_C);
 	} zend_end_try();
@@ -327,6 +331,19 @@ void shutdown_executor(TSRMLS_D) /* {{{ */
 			FREE_HASHTABLE(EG(in_autoload));
 		}
 	} zend_end_try();
+
+	/* May be used by an error before the next init_executor(): the stacks are
+	 * destroyed above (zend_ptr_stack_destroy() leaves the freed pointer in
+	 * them) and the autoload guard table is freed, or a bailout out of the
+	 * blocks above left them and the handlers behind (the official fix resets
+	 * them where PHP 7.4 and later do not destroy them). */
+	EG(user_error_handler) = NULL;
+	EG(user_exception_handler) = NULL;
+	memset(&EG(user_error_handlers_error_reporting), 0, sizeof(EG(user_error_handlers_error_reporting)));
+	memset(&EG(user_error_handlers), 0, sizeof(EG(user_error_handlers)));
+	memset(&EG(user_exception_handlers), 0, sizeof(EG(user_exception_handlers)));
+	EG(exception_class) = NULL;
+	EG(in_autoload) = NULL;
 
 	zend_shutdown_fpu(TSRMLS_C);
 
