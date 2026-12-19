@@ -144,7 +144,7 @@ Usage: python3 tools/upstream-check.py [--dry-run] [--repo OWNER/NAME]
                                        [--only CHECK,...] [--workers N]
   --dry-run   print the findings, do not read or change issues
   --only      only these checks (releases, bundles, ports, eol, trees, github, pulls,
-              upstreams, defaults, debian, launchpad, cves, distgit, slackware,
+              git, upstreams, defaults, debian, launchpad, cves, distgit, slackware,
               remi, arch, suse, support, archives, files); the issues of the others
               stay as they are
   --repo      repository of the issues (default: $GITHUB_REPOSITORY)
@@ -3033,6 +3033,82 @@ def check_remi(workdir):
     return findings, checked
 
 
+# hosts whose web page of a commit is <repository>/-/commit/<id> (GitLab)
+GITLAB_HOSTS = ("code.videolan.org", "gitlab.com", "gitlab.freedesktop.org", "gitlab.gnome.org", "salsa.debian.org")
+
+
+def git_rows():
+    """The rows "git <url>@<branch> <commit> <ours>" of upstream.conf: (src, url, branch, commit, ours)."""
+    rows = []
+    for r in conf("upstream.conf"):
+        if r[0] != "git" or len(r) < 4:
+            continue
+        url, _, branch = r[1].rpartition("@")
+        if not url or not branch or "/" in branch:
+            warn("upstream.conf: git %s: not <url>@<branch>" % r[1])
+            continue
+        rows.append((r[1], url, branch, r[2], r[3]))
+    return rows
+
+
+def git_fetch(workdir, url, branch):
+    """The commits of a branch of a git repository (commits only) into a clone of its own: its directory."""
+    g = os.path.join(workdir, "git", re.sub(r"[^A-Za-z0-9._-]+", "_", url))
+    if not os.path.isdir(g):
+        os.makedirs(os.path.dirname(g), exist_ok=True)
+        run(["git", "init", "-q", "--bare", g])
+    p = subprocess.run(["git", "fetch", "-q", "--no-tags", "--filter=tree:0", url,
+                        "+refs/heads/%s:refs/heads/%s" % (branch, branch)], cwd=g, capture_output=True, text=True,
+                       env=GIT_ENV, timeout=GIT_TIMEOUT)
+    if p.returncode:
+        raise RuntimeError("git fetch: %s" % p.stderr.strip()[-300:])
+    return g
+
+
+def check_git(workdir):
+    """The rows "git <url>@<branch> <commit> <ours>" of upstream.conf: the commits of a branch of a git repository
+    that is not on GitHub after <commit>, the last one reviewed, read with git (commits only): the "github" rows
+    for other servers (x264 of code.videolan.org, 19.12.2026: no releases, its version is the number of its API
+    and the count of the commits of master)."""
+    findings, checked = [], set()
+    rows = git_rows()
+    prefetch(git_fetch, [(workdir, url, branch) for _s, url, branch, _c, _w in rows])
+    for src, url, branch, base, what in rows:
+        try:
+            g = prefetched(git_fetch, workdir, url, branch)
+        except (RuntimeError, OSError, subprocess.TimeoutExpired) as e:  # the source is down: leave its issue alone
+            warn("git %s: %s" % (src, e))
+            continue
+        checked.add("git:%s:" % src)
+        known = run(["git", "rev-parse", "--verify", "-q", base + "^{commit}"], cwd=g, check=False).strip()
+        rng = "%s..refs/heads/%s" % (known, branch) if known else "refs/heads/%s" % branch
+        out = run(["git", "log", "--format=%H%x09%cs%x09%an%x09%s", "-n", "60", rng], cwd=g)
+        commits = [l.split("\t", 3) for l in out.splitlines() if l.count("\t") >= 3]
+        if known and not commits:
+            continue
+        web = re.sub(r"\.git$", "", url)
+        host = urllib.parse.urlsplit(url).netloc
+        name = re.sub(r"^https?://", "", web)
+        mine = ", ".join(ours(w) for w in what.split(","))
+        lines = ["Commits of the branch `%s` of [%s](%s) after `%s` (newest first, 60 at most), for %s:" % (
+            branch, name, web, base, mine), ""]
+        if not known:
+            lines += ["**`%s` is not on the branch** (rewritten?): review the branch whole; its last commits:" % base, ""]
+        for sha, day, author, subject in commits:
+            ref = "[`%s`](%s/-/commit/%s)" % (sha[:12], web, sha) if host in GITLAB_HOSTS else "`%s`" % sha[:12]
+            lines.append("- %s %s %s: %s" % (ref, day, author, subject.replace("|", "\\|")))
+        lines += ["", "After the review: what %s needs from them (a fix of a vulnerability or of a bug we have) into "
+                      "its patches or the port to a newer commit, then set the commit of `git %s` in "
+                      "`freebsd/upstream.conf` to the newest one reviewed; the next check closes this issue."
+                      % (mine, src)]
+        n = len(commits)
+        findings.append({"key": "git:%s:%s" % (src, base), "kind": "ports",
+                         "title": "%s %s: %s after %s" % (name, branch, ("%d commit%s" % (n, "" if n == 1 else "s"))
+                                                         if known else "%s gone" % base, base[:12]),
+                         "body": "\n".join(lines)[:BODY_LIMIT]})
+    return findings, checked
+
+
 ARCH_GITLAB = "https://gitlab.archlinux.org"
 
 
@@ -3927,7 +4003,7 @@ def main():
     ap.add_argument("--days", type=int, default=180)
     ap.add_argument("--only", default="",
                     help="only these checks, separated by commas (%s)" % ", ".join(
-                        ("releases", "bundles", "ports", "eol", "trees", "github", "pulls", "upstreams", "defaults",
+                        ("releases", "bundles", "ports", "eol", "trees", "github", "pulls", "git", "upstreams", "defaults",
                          "debian", "launchpad", "cves", "distgit", "slackware", "remi", "arch", "suse", "support",
                          "archives")))
     ap.add_argument("--ports", default=PORTS_DIR,
@@ -3974,6 +4050,7 @@ def main():
         ("trees", lambda: check_trees(workdir)),
         ("github", check_github),
         ("pulls", check_pulls),
+        ("git", lambda: check_git(workdir)),
         ("upstreams", check_release_rows),
         ("defaults", check_defaults),
         ("debian", check_debian),
