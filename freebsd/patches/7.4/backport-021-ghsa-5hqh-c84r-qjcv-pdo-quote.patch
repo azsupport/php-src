@@ -1,21 +1,21 @@
-Description: GHSA-5hqh-c84r-qjcv (CVE-2024-11236): Integer overflow in the dblib quoter causing OOB writes
-Origin: php-src commits 69c5f68fdc3deed9ebce2cc44b4bf5e0c47cd28f (Niels Dossche, 17.11.2024, PHP-8.1), d9baa9fed8c3ba692a36b388c0c7762e5102e2e0 (Niels Dossche, 17.11.2024, PHP-8.1), adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (97546df8d6, 0530cbfe5c)
-Via: remicollet/php-src-security PHP-7.4-security-backports 97546df8d6 (Remi Collet, 22.11.2024), 0530cbfe5c (Remi Collet, 22.11.2024)
-Compared: 97546df8d6, 0530cbfe5c of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken: his port of the php-src fix to 7.4 (8 lines of code his own, 9 of php-src not as they are); our own port not made in this review
+Description: GHSA-5hqh-c84r-qjcv (CVE-2024-11236): Integer overflow in the dblib and the firebird quoters causing OOB writes
+Origin: php-src commits 69c5f68fdc3deed9ebce2cc44b4bf5e0c47cd28f (Niels Dossche, 17.11.2024, PHP-8.1), d9baa9fed8c3ba692a36b388c0c7762e5102e2e0 (Niels Dossche, 17.11.2024, PHP-8.1), adapted to PHP 7.4 by aZBSD.com, aZsupport.com
+Compared: 97546df8d6, 0530cbfe5c of remicollet/php-src-security PHP-7.4-security-backports (Remi Collet): ours better: the same code: the checks of php-src in the quoters of 7.4, which return 0 where those of php-src return NULL, and the count of quotes of the firebird quoter size_t (as an int it wrapped on 64 bits too); the test of php-src: ours takes the connection $db that config.inc of 7.4 makes (his calls getDbConnection(), which config.inc of 7.4 does not define: by the code it ends in a fatal error wherever it is not skipped, that is on 32 bits with a server)
 
 diff --git a/ext/pdo_dblib/dblib_driver.c b/ext/pdo_dblib/dblib_driver.c
-index f36451afee..1dc75a4d2e 100644
+index f36451afee..67da270f71 100644
 --- a/ext/pdo_dblib/dblib_driver.c
 +++ b/ext/pdo_dblib/dblib_driver.c
-@@ -154,6 +154,7 @@ static int dblib_handle_quoter(pdo_dbh_t *dbh, const char *unquoted, size_t unqu
+@@ -152,7 +152,7 @@ static int dblib_handle_quoter(pdo_dbh_t *dbh, const char *unquoted, size_t unqu
+ 	pdo_dblib_db_handle *H = (pdo_dblib_db_handle *)dbh->driver_data;
+ 	zend_bool use_national_character_set = 0;
  
- 	size_t i;
+-	size_t i;
++	size_t i, extralen = 0;
  	char * q;
-+	size_t extralen = 0;
  	*quotedlen = 0;
  
- 	if (H->assume_national_character_set_strings) {
-@@ -168,7 +169,7 @@ static int dblib_handle_quoter(pdo_dbh_t *dbh, const char *unquoted, size_t unqu
+@@ -168,7 +168,7 @@ static int dblib_handle_quoter(pdo_dbh_t *dbh, const char *unquoted, size_t unqu
  
  	/* Detect quoted length, adding extra char for doubled single quotes */
  	for (i = 0; i < unquotedlen; i++) {
@@ -24,10 +24,11 @@ index f36451afee..1dc75a4d2e 100644
  		++*quotedlen;
  	}
  
-@@ -176,6 +177,11 @@ static int dblib_handle_quoter(pdo_dbh_t *dbh, const char *unquoted, size_t unqu
+@@ -176,6 +176,12 @@ static int dblib_handle_quoter(pdo_dbh_t *dbh, const char *unquoted, size_t unqu
  	if (use_national_character_set) {
  		++*quotedlen; /* N prefix */
  	}
++
 +	if (UNEXPECTED(*quotedlen > ZSTR_MAX_LEN - extralen)) {
 +		return 0;
 +	}
@@ -38,21 +39,19 @@ index f36451afee..1dc75a4d2e 100644
  		*q++ = 'N';
 diff --git a/ext/pdo_dblib/tests/GHSA-5hqh-c84r-qjcv.phpt b/ext/pdo_dblib/tests/GHSA-5hqh-c84r-qjcv.phpt
 new file mode 100644
-index 0000000000..431c61951e
+index 0000000000..c334468c08
 --- /dev/null
 +++ b/ext/pdo_dblib/tests/GHSA-5hqh-c84r-qjcv.phpt
-@@ -0,0 +1,24 @@
+@@ -0,0 +1,21 @@
 +--TEST--
 +GHSA-5hqh-c84r-qjcv (Integer overflow in the dblib quoter causing OOB writes)
-+--EXTENSIONS--
-+pdo_dblib
 +--SKIPIF--
 +<?php
++if (!extension_loaded('pdo_dblib')) die('skip not loaded');
 +if (PHP_INT_SIZE != 4) die("skip for 32bit platforms only");
 +if (PHP_OS_FAMILY === "Windows") die("skip not for Windows because the virtual address space for application is only 2GiB");
 +if (getenv("SKIP_SLOW_TESTS")) die("skip slow test");
 +require __DIR__ . '/config.inc';
-+getDbConnection();
 +?>
 +--INI--
 +memory_limit=-1
@@ -60,7 +59,6 @@ index 0000000000..431c61951e
 +<?php
 +
 +require __DIR__ . '/config.inc';
-+$db = getDbConnection();
 +var_dump($db->quote(str_repeat("'", 2147483646)));
 +
 +?>
@@ -70,7 +68,7 @@ diff --git a/ext/pdo_firebird/firebird_driver.c b/ext/pdo_firebird/firebird_driv
 index 3e403afd36..5b74290abc 100644
 --- a/ext/pdo_firebird/firebird_driver.c
 +++ b/ext/pdo_firebird/firebird_driver.c
-@@ -243,7 +243,7 @@ static zend_long firebird_handle_doer(pdo_dbh_t *dbh, const char *sql, size_t sq
+@@ -243,7 +243,7 @@ free_statement:
  static int firebird_handle_quoter(pdo_dbh_t *dbh, const char *unquoted, size_t unquotedlen, /* {{{ */
  	char **quoted, size_t *quotedlen, enum pdo_param_type paramtype)
  {
