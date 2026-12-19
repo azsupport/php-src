@@ -135,9 +135,13 @@ another one. An open issue whose finding is gone (the PECL port has the version,
 the reviewed revision moved on) is closed; a closed one stays closed, so
 closing an issue is how to say "not wanted". Nothing is applied.
 
+The sources of the release, github, port and cve rows are polled 13 at a time (aZ, 19.12.2026: one at a time
+they took long; POLL_WORKERS, --workers); each check then goes through its rows in their order, so what it
+prints and finds is as when they were read one by one, and a source that fails fails alone.
+
 Usage: python3 tools/upstream-check.py [--dry-run] [--repo OWNER/NAME]
                                        [--workdir DIR] [--days N] [--ports DIR]
-                                       [--only CHECK,...]
+                                       [--only CHECK,...] [--workers N]
   --dry-run   print the findings, do not read or change issues
   --only      only these checks (releases, bundles, ports, eol, trees, github,
               upstreams, defaults, debian, launchpad, cves, distgit, slackware,
@@ -149,10 +153,12 @@ Usage: python3 tools/upstream-check.py [--dry-run] [--repo OWNER/NAME]
   --ports     a checkout of azsupport/ports, for the conf files of the bundles
               (default: ports/ of this checkout); without them azbsd, FFmpeg and
               ImageMagick are not checked, and their issues stay as they are
+  --workers   sources polled at a time (default 13; 1: one by one)
 """
 
 import argparse
 import atexit
+import concurrent.futures
 import datetime
 import email.utils
 import glob
@@ -166,6 +172,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -216,6 +223,52 @@ def run(cmd, cwd=None, data=None, check=True):
 
 def ok(cmd, cwd=None):
     return subprocess.run(cmd, cwd=cwd, capture_output=True).returncode == 0
+
+
+# The sources of the rows of upstream.conf (release, github, port and cve rows; aZ, 19.12.2026 17:43: «надо
+# сделать чтобы скрипт работал в 13 потоках одновременно, а то долго он будет все иначе опрашивать») are polled
+# POLL_WORKERS at a time (--workers): prefetch() reads them all at once before the loop of a check, the loop
+# takes each result or error in the order of the rows (prefetched()), so the findings, the warnings and the
+# log come out as when they were read one by one, and a source that fails or does not answer fails alone,
+# with its own timeouts. Nothing prints while the pool runs.
+POLL_WORKERS = 13
+_PREFETCHED = {}
+_POLL = threading.local()
+
+
+def prefetch(fn, calls, keep=True):
+    """fn(*args) for each args of calls (unique, in order), POLL_WORKERS at a time; with keep, each result or
+    exception is kept for prefetched(fn, *args), the first one; without, what the calls fetch stays where fn
+    keeps it (the objects of a clone, a cache of the module) and the results are dropped."""
+    calls = list(dict.fromkeys(calls))
+
+    def one(args):
+        _POLL.ahead = True
+        try:
+            return True, fn(*args)
+        except Exception as e:  # noqa: BLE001 - raised again where the check reads it
+            return False, e
+        finally:
+            _POLL.ahead = False
+
+    if not calls:
+        return
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(POLL_WORKERS, len(calls)))) as pool:
+        for args, res in zip(calls, pool.map(one, calls)):
+            if keep:
+                _PREFETCHED[(fn.__name__, args)] = res
+
+
+def prefetched(fn, *args):
+    """The result of fn(*args) that prefetch() kept (its exception raised again), once; fn(*args) when there is
+    none (not prefetched, or asked again: as the loop of the check asked before the pool)."""
+    res = _PREFETCHED.pop((fn.__name__, args), None)
+    if res is None:
+        return fn(*args)
+    done, value = res
+    if not done:
+        raise value
+    return value
 
 
 # GitHub turns "#<n>", "GH-<n>", "<owner>/<repo>#<n>" and the URL of an issue or a pull request
@@ -524,16 +577,30 @@ def docker_tags(image):
     return names
 
 
+def pypi_versions(project):
+    """The releases of a project of PyPI, from its JSON API (https://pypi.org/pypi/<project>/json): the versions
+    that have files, not all of them yanked (a release pulled back). 19.12.2026: the Python ports whose
+    repositories have no tags of their releases (PySocks 1.7.1, pyspf after 2.0.12) or no repository on GitHub
+    (authres, spf-engine of Launchpad)."""
+    data = json.loads(http("https://pypi.org/pypi/%s/json" % urllib.parse.quote(project, safe="")))
+    return [v for v, files in sorted((data.get("releases") or {}).items())
+            if files and not all(f.get("yanked") for f in files)]
+
+
 def deps_versions(source, pattern, series):
     """The final releases of a library of phpdeps or FFmpeg: the tags of a git repository, the
     names in a directory listing (a source ending in "/"), the tags of an image of Docker Hub
     (docker://<namespace>/<image>) or what the pattern finds in the text of a page
     (text:<url>, its tags dropped, its spaces one: the news of ionCube, "Loader 15.5.1 Release";
-    08.12.2026, it has no listing of its loaders and no repository), that match the pattern
-    (group 1 the version, or a group "patch", a patch level of the series)."""
+    08.12.2026, it has no listing of its loaders and no repository) or the releases of a project
+    of PyPI (pypi:<project>, pypi_versions), that match the pattern (group 1 the version, or a
+    group "patch", a patch level of the series; a group "level", a patch level after the version:
+    sudo 1.9.17p2 as 1.9.17.2)."""
     rx = re.compile(pattern) if pattern else None
     if source.startswith("docker://"):
         names = docker_tags(source[len("docker://"):])
+    elif source.startswith("pypi:"):
+        names = pypi_versions(source[len("pypi:"):])
     elif source.startswith("text:"):
         if not rx:
             raise RuntimeError("a text: source needs a pattern")
@@ -555,6 +622,8 @@ def deps_versions(source, pattern, series):
                 v = "%s.%d" % (series, int(m.group("patch")))
             else:
                 v = norm_version(m.group(1))
+                if "level" in rx.groupindex and m.group("level"):
+                    v = "%s.%s" % (v, m.group("level"))
         else:
             v = tag_version(name)
             if not v:
@@ -1021,35 +1090,25 @@ def check_ports(workdir, days):
         return [], set()
     findings, checked = [], set()
     copies = port_copies()
-    for port, rev, kept in ports_followed():
-        exists = ok(["git", "cat-file", "-e", "main:" + port], cwd=git)
+    followed = ports_followed()
+    # the clone has no file contents: each file a port's check reads is fetched then, POLL_WORKERS ports at a
+    # time; what the end of the check reads (check_distinfo, check_takes) is fetched with them
+    calls = [(git, port, rev, port in copies) for port, rev, _kept in followed]
+    prefetch(port_poll, calls)
+    files = [(git, "%s/%s" % (port, name)) for _n, _v, port, _d, _s, _w in bundled_dists()
+             for name in ("distinfo", "Makefile")]
+    for cfile, _bundle, _prefix, _workflow, _steps in BUNDLES:
+        ports = deps_ports(cfile)
+        files += [(git, "%s/Makefile" % ports[r[0]]) for r in deps_rows("take", cfile)
+                  if ports.get(r[0]) not in (None, "bundle")]
+    prefetch(git_file, files, keep=False)
+    for (port, rev, kept), args in zip(followed, calls):
+        exists, base, commits, moved = prefetched(port_poll, *args)
         if not exists and port.startswith("lang/"):
             continue  # an old PHP whose port is gone long ago: nothing to follow
         checked.add("ports:%s:" % port)
-        base = run(["git", "rev-parse", "--verify", "-q", rev + "^{commit}"], cwd=git, check=False).strip()
         if not base:
             warn("%s: reviewed revision %s is not in the last %d days of freebsd-ports" % (port, rev, days))
-        log_range = "%s..main" % base if base else "main"
-        out = run(["git", "log", "--format=%H%x09%cs%x09%s", log_range, "--", port], cwd=git)
-        commits = []
-        for line in out.splitlines():
-            sha, date, subject = line.split("\t", 2)
-            names = run(["git", "show", "--format=", "--name-status", sha, "--", port], cwd=git)
-            files = [l.split("\t")[-1] for l in names.splitlines() if "\t" in l]
-            patches = [f for f in files if "/files/" in f]
-            make = []
-            if port + "/Makefile" in files:
-                diff = run(["git", "show", "--format=", sha, "--", port + "/Makefile"], cwd=git)
-                make = [l for l in diff.splitlines()
-                        if l[:1] in "+-" and not l.startswith(("+++", "---")) and not VERSION_LINE.match(l)]
-            removed = any(l[:1] in "DR" for l in names.splitlines())
-            if patches or make or removed:
-                commits.append((sha, date, subject, files, patches, make))
-        moved = None
-        if not exists:
-            for line in run(["git", "show", "main:MOVED"], cwd=git).splitlines():
-                if line.startswith(port + "|"):
-                    moved = line.split("|")
         if commits or not exists:
             findings.append(port_finding(git, port, rev, kept, commits, moved, base))
         if exists and port in copies:
@@ -1061,6 +1120,60 @@ def check_ports(workdir, days):
     more, chk = check_distinfo(git)
     more2, chk2 = check_takes(git)
     return findings + more + more2, checked | chk | chk2
+
+
+def port_commits(git, port, rev):
+    """What check_ports reads of a followed port in the clone of freebsd-ports: (whether the port is on main, the
+    reviewed revision there or "", the commits after it that change its patches or its build (newest first),
+    its line of MOVED when it is gone). An old PHP whose port is gone: (False, "", [], None)."""
+    exists = ok(["git", "cat-file", "-e", "main:" + port], cwd=git)
+    if not exists and port.startswith("lang/"):
+        return exists, "", [], None
+    base = run(["git", "rev-parse", "--verify", "-q", rev + "^{commit}"], cwd=git, check=False).strip()
+    log_range = "%s..main" % base if base else "main"
+    out = run(["git", "log", "--format=%H%x09%cs%x09%s", log_range, "--", port], cwd=git)
+    commits = []
+    for line in out.splitlines():
+        sha, date, subject = line.split("\t", 2)
+        names = run(["git", "show", "--format=", "--name-status", sha, "--", port], cwd=git)
+        files = [l.split("\t")[-1] for l in names.splitlines() if "\t" in l]
+        patches = [f for f in files if "/files/" in f]
+        make = []
+        if port + "/Makefile" in files:
+            diff = run(["git", "show", "--format=", sha, "--", port + "/Makefile"], cwd=git)
+            make = [l for l in diff.splitlines()
+                    if l[:1] in "+-" and not l.startswith(("+++", "---")) and not VERSION_LINE.match(l)]
+        removed = any(l[:1] in "DR" for l in names.splitlines())
+        if patches or make or removed:
+            commits.append((sha, date, subject, files, patches, make))
+    moved = None
+    if not exists:
+        for line in run(["git", "show", "main:MOVED"], cwd=git).splitlines():
+            if line.startswith(port + "|"):
+                moved = line.split("|")
+    return exists, base, commits, moved
+
+
+def port_poll(git, port, rev, copy):
+    """port_commits() of a port, and what port_finding() and check_port_version() read of it next fetched into
+    the clone (copy: a port row with "version"), for the pool of check_ports."""
+    exists, base, commits, moved = port_commits(git, port, rev)
+    for sha, _date, _subject, _files, patches, make in commits:
+        if patches or make:
+            run(finding_diff(sha, port, patches, make), cwd=git, check=False)
+    if exists and copy:
+        make_version(lambda path: git_file(git, path), port)
+    return exists, base, commits, moved
+
+
+def git_file(git, path):
+    """A file of main of the clone of freebsd-ports, "" when there is none."""
+    return run(["git", "show", "main:" + path], cwd=git, check=False) or ""
+
+
+def finding_diff(sha, port, patches, make):
+    """The command of the diff of a commit that port_finding() shows: its patches, and the Makefile."""
+    return ["git", "show", "--format=", sha, "--", *(patches or []), *([port + "/Makefile"] if make else [])]
 
 
 def github_json(path):
@@ -1634,6 +1747,22 @@ def tags_title(title, tags):
     return ("%s, %d tags" % (title, len(tags)))[:TITLE_LIMIT]
 
 
+def github_commits(path):
+    """(compare, its commits, how many) of a compare of the REST API of GitHub (repos/<repo>/compare/<base>...
+    <branch>); more commits than the compare gives at once (250, the newest): read page by page."""
+    cmp = github_json(path)
+    commits = cmp.get("commits") or []
+    n = cmp.get("ahead_by", len(commits))
+    if n > len(commits):
+        commits = []
+        for page in range(1, 101):
+            more = github_json("%s?per_page=100&page=%d" % (path, page)).get("commits") or []
+            commits += more
+            if len(more) < 100 or len(commits) >= n:
+                break
+    return cmp, commits, n
+
+
 def check_github():
     """The rows "github <owner>/<repo>@<branch> <commit> <ours>" of upstream.conf: the
     commits of a branch of an upstream on GitHub after <commit>, the last one reviewed,
@@ -1646,26 +1775,28 @@ def check_github():
     one git ls-remote a repository; when they cannot be read, the issue is left as it is.
     More commits than the compare gives at once (250, the newest): read page by page."""
     findings, checked, tags_of = [], set(), {}
+    rows = []
     for r in conf("upstream.conf"):
         if r[0] != "github" or len(r) < 4:
             continue
         src, base, what = r[1], r[2], r[3]
         repo, _, branch = src.partition("@")
         branch = branch or "master"
-        path = "repos/%s/compare/%s...%s" % (repo, base, urllib.parse.quote(branch, safe=""))
+        rows.append((src, base, what, repo, branch,
+                     "repos/%s/compare/%s...%s" % (repo, base, urllib.parse.quote(branch, safe=""))))
+    # the compares POLL_WORKERS at a time, then the tags of the repositories that have commits to list
+    prefetch(github_commits, [(path,) for *_r, path in rows])
+
+    def has_commits(path):
+        done, value = _PREFETCHED.get(("github_commits", (path,)), (False, None))
+        return done and bool(value[1])
+
+    prefetch(repo_tags, [(repo,) for _s, _b, _w, repo, _br, path in rows if has_commits(path)])
+    for src, base, what, repo, branch, path in rows:
         try:
-            cmp = github_json(path)
-            commits = cmp.get("commits") or []
-            n = cmp.get("ahead_by", len(commits))
-            if n > len(commits):
-                commits = []
-                for page in range(1, 101):
-                    more = github_json("%s?per_page=100&page=%d" % (path, page)).get("commits") or []
-                    commits += more
-                    if len(more) < 100 or len(commits) >= n:
-                        break
+            cmp, commits, n = prefetched(github_commits, path)
             if commits and repo not in tags_of:
-                tags_of[repo] = repo_tags(repo)
+                tags_of[repo] = prefetched(repo_tags, repo)
         except Exception as e:  # noqa: BLE001 - the source is down: leave its issue alone
             warn("%s %s: %s" % (repo, branch, e))
             continue
@@ -1754,6 +1885,15 @@ def check_pulls():
     return findings, checked
 
 
+def row_series(pattern, line):
+    """The series of a release row whose pattern has a group "patch" (the patches of bash 5.3 in their
+    listing, bash53-021: 5.3.21): its line; None for the others."""
+    try:
+        return line if pattern and "patch" in re.compile(pattern).groupindex else None
+    except re.error:
+        return None  # deps_versions says why
+
+
 def release_line(v, depth):
     """The first <depth> numbers of a version: its line."""
     return ".".join(v.split(".")[:depth])
@@ -1765,9 +1905,12 @@ def check_release_rows():
     (Manticore Search has no FreeBSD port; it fixes no older line, a release is a tag of
     its master), from the tags of its git repository, the names of a download listing
     (a source ending in "/"), the tags of an image of Docker Hub (docker://<namespace>/<image>:
-    YouTrack Server of JetBrains, only an image since 2025.2) or the text of a page (text:<url>:
-    the news of ionCube), as deps_versions() reads them. <pattern>: a regular
-    expression the whole tag or file name matches, its group 1 the version; "-": the tag
+    YouTrack Server of JetBrains, only an image since 2025.2), the text of a page (text:<url>:
+    the news of ionCube, the latest release of a distribution of CPAN) or the releases of a project
+    of PyPI (pypi:<project>), as deps_versions() reads them. <pattern>: a regular
+    expression the whole tag or file name matches, its group 1 the version (a group "level": a
+    patch level after it, sudo 1.9.17p2 as 1.9.17.2; a group "patch": the patch of the line of
+    the row, bash53-021 as 5.3.21); "-": the tag
     itself (v1.2.3 too); a pattern of one line alone keeps a row to it. <version>: ours,
     "<line>:<version>" when its line is more than its first number (1.31:1.31.9), "*:" for
     an upstream whose every release is of one line (yt-dlp, a date). <ours>: the ports,
@@ -1792,14 +1935,18 @@ def check_release_rows():
         if name not in newest or vkey(version) > vkey(newest[name]):
             newest[name] = version
     cache = {}
+    # the sources POLL_WORKERS at a time; the rows below in their order, as before
+    prefetch(deps_versions, [(source, pattern, row_series(pattern, line))
+                             for _n, line, _v, source, pattern, _w in rows])
     for name, line, version, source, pattern, what in rows:
-        if (source, pattern) not in cache:
+        series = row_series(pattern, line)
+        if (source, pattern, series) not in cache:
             try:
-                cache[(source, pattern)] = deps_versions(source, pattern, None)
+                cache[(source, pattern, series)] = prefetched(deps_versions, source, pattern, series)
             except Exception as e:  # noqa: BLE001 - the source is down: leave its issues alone
                 warn("release %s: no releases from %s: %s" % (name, source, e))
-                cache[(source, pattern)] = None
-        found = cache[(source, pattern)]
+                cache[(source, pattern, series)] = None
+        found = cache[(source, pattern, series)]
         if found is None:
             continue
         if not found:
@@ -1820,6 +1967,8 @@ def check_release_rows():
         def link(v):
             if base:
                 return "[`%s`](%s/releases/tag/%s)" % (found[v], base, found[v])
+            if source.startswith("pypi:"):
+                return "[`%s`](https://pypi.org/project/%s/%s/)" % (found[v], source[len("pypi:"):], found[v])
             if hub:
                 return "[`%s`](%s/tags?name=%s)" % (found[v], hub, found[v])
             return "`%s`" % found[v]
@@ -2497,6 +2646,21 @@ def check_cves():
     distributions): those of the CVE List on GitHub, with NVD for the days the CVE List is
     not read back to; NVD alone when the CVE List cannot be read."""
     findings, checked = [], set()
+    # the days of the CVE List the rows read (cvelist_search), POLL_WORKERS at a time into CVELIST; a day that
+    # failed there is read again by its row, as before
+    today = datetime.datetime.now(datetime.timezone.utc).date()
+    days = set()
+    for r in conf("upstream.conf"):
+        if r[0] != "cve" or len(r) < 4:
+            continue
+        try:
+            d = max(datetime.date.fromisoformat(norm_time(r[2])[:10]), today - datetime.timedelta(days=CVELIST_DAYS))
+        except ValueError:
+            continue  # not a point: the loop below says so
+        while d <= today:
+            days.add(d)
+            d += datetime.timedelta(days=1)
+    prefetch(cvelist_day, [(d.isoformat(), today.isoformat()) for d in sorted(days)], keep=False)
     for r in conf("upstream.conf"):
         if r[0] != "cve" or len(r) < 4:
             continue
@@ -2558,6 +2722,9 @@ def http_bytes(url, tries=3, timeout=60):
     host = urllib.parse.urlsplit(url).netloc
     if HOST_FAILS.get(host, 0) >= HOST_DOWN:
         raise RuntimeError("%s: down for this run (%d requests in a row failed)" % (host, HOST_FAILS[host]))
+    if getattr(_POLL, "ahead", False):
+        # a request of prefetch(): not counted, the row that reads it again counts it as before
+        return _http_bytes(url, tries, timeout)
     try:
         body = _http_bytes(url, tries, timeout)
     except RuntimeError:
@@ -3575,8 +3742,7 @@ def port_finding(git, port, rev, kept, commits, moved, base):
         for sha, date, subject, files, patches, make in commits:
             if not (patches or make):
                 continue
-            diff = run(["git", "show", "--format=", sha, "--", *(patches or []),
-                        *( [port + "/Makefile"] if make else [])], cwd=git)
+            diff = run(finding_diff(sha, port, patches, make), cwd=git)
             diff = diff.splitlines()
             more = len(diff) - 200
             lines += ["<details><summary><code>%s</code> %s</summary>" % (sha[:12], subject), "",
@@ -3699,7 +3865,7 @@ class Issues:
 
 
 def main():
-    global PORTS_DIR
+    global PORTS_DIR, POLL_WORKERS
     ap = argparse.ArgumentParser(description="Releases of the PECL extensions of azsupport/ports and FreeBSD ports changes.")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", ""))
@@ -3712,8 +3878,12 @@ def main():
                          "archives")))
     ap.add_argument("--ports", default=PORTS_DIR,
                     help="a checkout of azsupport/ports, for the conf files of the bundles (default: ports/ here)")
+    ap.add_argument("--workers", type=int, default=POLL_WORKERS,
+                    help="the sources of the release, github, port and cve rows polled at a time (default %d)"
+                         % POLL_WORKERS)
     args = ap.parse_args()
     PORTS_DIR = os.path.abspath(args.ports)
+    POLL_WORKERS = max(1, args.workers)
     # a checkout of the ports of before 13.12.2026 (azsupport/azsupport, not azbsd/azbsd)
     if not os.path.exists(conf_file("deps.conf")) and os.path.exists(os.path.join(PORTS_DIR, PORTS_CONF_BEFORE)):
         PORTS_CONF["deps.conf"] = PORTS_CONF_BEFORE
