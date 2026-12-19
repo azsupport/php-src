@@ -3082,7 +3082,7 @@ def make_version(read, port, depth=0):
         return None
     text += "\n" + read(port + "/Makefile.version")
     var = {}
-    for m in re.finditer(r"^([A-Z][A-Z0-9_]*)[ \t]*[?:]?=[ \t]*([^#\n]*?)[ \t]*(?:#.*)?$", text, re.M):
+    for m in re.finditer(r"^(?:\.MAKEFLAGS:[ \t]*)?([A-Z][A-Z0-9_]*)[ \t]*[?:]?=[ \t]*([^#\n]*?)[ \t]*(?:#.*)?$", text, re.M):
         var.setdefault(m.group(1), m.group(2))
     v = (var.get("AZBSD_UPSTREAM_VERSION") or var.get("AZSUPPORT_UPSTREAM_VERSION") or var.get("DISTVERSION")
          or var.get("PORTVERSION"))
@@ -3121,6 +3121,8 @@ def check_port_version(git, port, mine):
     if not os.path.isdir(PORTS_DIR):
         return None
     pv, ov = make_version(official, port), make_version(ours_file, mine)
+    if pv and not ov and re.search(r"^AZBSD_OFFICIAL[ \t]*[?:]?=", ours_file(mine + "/Makefile"), re.M):
+        return {}
     if not pv or not ov or not vkey(pv) or not vkey(ov):
         warn("%s: no versions to compare (official %s, %s of ours %s)" % (port, pv, mine, ov))
         return None
