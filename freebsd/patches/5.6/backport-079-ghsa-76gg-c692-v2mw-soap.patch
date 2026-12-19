@@ -1,25 +1,207 @@
-Description: GHSA-76gg-c692-v2mw (CVE-2023-3247): SOAP HTTP Digest authentication: the client nonce made of 16 random bytes instead of 4 (four php_rand() values; 5.6 has no php_random_bytes())
-Origin: remicollet/php-src-security PHP-5.6-security-backports-openssl11 commit 66e67c73b8 (Remi Collet, 07.06.2023): his minimal fix of the advisory that php-src commit ac4254ad764c70cb1f05c9270d8d12689fc3aeb6 (Niels Dossche, 06.06.2023, PHP-8.0) fixes with php_random_bytes(), which 5.6 does not have
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 66e67c73b8 (Remi Collet, 07.06.2023)
-Compared: 66e67c73b8 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (5 lines of code his own, 19 of php-src not as they are); our own port not made in this review
+Description: GHSA-76gg-c692-v2mw (CVE-2023-3247): SOAP HTTP Digest authentication: the client nonce is 16 bytes of the random number generator of the system (arc4random_buf() of the BSDs, /dev/urandom elsewhere, CryptGenRandom on Windows; 5.6 has no php_random_bytes()), all 32 hexadecimal digits of it sent and hashed, and the request fails when no random bytes can be had
+Origin: php-src commit ac4254ad764c70cb1f05c9270d8d12689fc3aeb6 (Niels Dossche, 06.06.2023, PHP-8.0), adapted to PHP 5.6 by aZBSD.com, aZsupport.com
+Compared: 66e67c73b8 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 (Remi Collet): ours better: his port hashes four php_rand() values (the generator of the C library, seeded from the time and the process id: no random bytes of the system, and no error to check) and still sends 8 hexadecimal digits of the nonce, 32 bits, as php-src does to this day; ours takes 16 bytes from the system, fails the request with a SoapFault when there are none (the check of the php-src fix), frees the compressed request on that path (php-src does not) and sends all 128 bits, so that a repeated pair of client nonce and count and a table of precomputed responses, the two points of the advisory, are out of reach; make_digest() of ext/standard in place of php_hash_bin2hex() (php-src 0572448263 had to add the header of ext/hash for it; 5.6 builds without ext/hash too); a test of our own (php-src has none): the digits, the response made with the nonce that is sent, two requests with two nonces
 
 diff --git a/ext/soap/php_http.c b/ext/soap/php_http.c
-index 324609197a..f3935cb1b7 100644
+index 324609197a..45c3d49624 100644
 --- a/ext/soap/php_http.c
 +++ b/ext/soap/php_http.c
-@@ -639,10 +639,13 @@ int make_http_soap_request(zval  *this_ptr,
+@@ -24,6 +24,18 @@
+ #include "ext/standard/md5.h"
+ #include "ext/standard/php_rand.h"
+ 
++#ifdef PHP_WIN32
++# include "win32/winutil.h"
++#else
++# include <sys/types.h>
++# include <sys/stat.h>
++# include <fcntl.h>
++# include <errno.h>
++# if defined(__FreeBSD__) || defined(__NetBSD__) || defined(__DragonFly__)
++#  include <sys/param.h>
++# endif
++#endif
++
+ static char *get_http_header_value(char *headers, char *type);
+ static int get_http_body(php_stream *socketd, int close, char *headers,  char **response, int *out_size TSRMLS_DC);
+ static int get_http_headers(php_stream *socketd,char **response, int *out_size TSRMLS_DC);
+@@ -31,6 +43,46 @@ static int get_http_headers(php_stream *socketd,char **response, int *out_size T
+ #define smart_str_append_const(str, const) \
+ 	smart_str_appendl(str,const,sizeof(const)-1)
+ 
++/* Bytes of the random number generator of the system, for the client nonce of
++   HTTP Digest authentication (PHP 5.6 has no php_random_bytes()). There is no
++   fallback to a weaker generator: on failure the request is not sent. */
++static int soap_random_bytes(unsigned char *bytes, size_t size)
++{
++#ifdef PHP_WIN32
++	return php_win32_get_random_bytes(bytes, size);
++#elif (defined(__FreeBSD__) && __FreeBSD_version >= 1200000) || defined(__OpenBSD__) || \
++	(defined(__NetBSD__) && __NetBSD_Version__ >= 700000001) || \
++	(defined(__DragonFly__) && __DragonFly_version >= 500700) || defined(__APPLE__)
++	/* ChaCha20 keyed by the kernel, cannot fail, needs no /dev in a chroot */
++	arc4random_buf(bytes, size);
++	return SUCCESS;
++#else
++	struct stat st;
++	size_t done = 0;
++	int fd = open("/dev/urandom", O_RDONLY);
++
++	if (fd < 0) {
++		return FAILURE;
++	}
++	/* Does the file exist and is it a character device? */
++	if (fstat(fd, &st) != 0 || !S_ISCHR(st.st_mode)) {
++		close(fd);
++		return FAILURE;
++	}
++	while (done < size) {
++		ssize_t n = read(fd, bytes + done, size - done);
++
++		if (n > 0) {
++			done += (size_t) n;
++		} else if (n == 0 || errno != EINTR) {
++			break;
++		}
++	}
++	close(fd);
++	return done == size ? SUCCESS : FAILURE;
++#endif
++}
++
+ /* Proxy HTTP Authentication */
+ int proxy_authentication(zval* this_ptr, smart_str* soap_headers TSRMLS_DC)
+ {
+@@ -637,14 +689,24 @@ try_again:
+ 			if (zend_hash_find(Z_OBJPROP_P(this_ptr), "_digest", sizeof("_digest"), (void **)&digest) == SUCCESS) {
+ 				if (Z_TYPE_PP(digest) == IS_ARRAY) {
  					char          HA1[33], HA2[33], response[33], cnonce[33], nc[9];
++					unsigned char nonce[16];
  					PHP_MD5_CTX   md5ctx;
  					unsigned char hash[16];
-+					int i;
  
- 					PHP_MD5Init(&md5ctx);
+-					PHP_MD5Init(&md5ctx);
 -					snprintf(cnonce, sizeof(cnonce), "%ld", php_rand(TSRMLS_C));
 -					PHP_MD5Update(&md5ctx, (unsigned char*)cnonce, strlen(cnonce));
-+					for (i = 0; i < 4; i++) { /* 16 bytes of randomness*/
-+						snprintf(cnonce, sizeof(cnonce), "%ld", php_rand(TSRMLS_C));
-+						PHP_MD5Update(&md5ctx, (unsigned char*)cnonce, strlen(cnonce));
+-					PHP_MD5Final(hash, &md5ctx);
+-					make_digest(cnonce, hash);
++					if (UNEXPECTED(soap_random_bytes(nonce, sizeof(nonce)) != SUCCESS)) {
++						if (request != buf) {efree(request);}
++						php_stream_close(stream);
++						zend_hash_del(Z_OBJPROP_P(this_ptr), "httpurl", sizeof("httpurl"));
++						zend_hash_del(Z_OBJPROP_P(this_ptr), "httpsocket", sizeof("httpsocket"));
++						zend_hash_del(Z_OBJPROP_P(this_ptr), "_use_proxy", sizeof("_use_proxy"));
++						add_soap_fault(this_ptr, "HTTP", "Could not gather sufficient random data", NULL, NULL TSRMLS_CC);
++						smart_str_free(&soap_headers_z);
++						smart_str_free(&soap_headers);
++						return FALSE;
 +					}
- 					PHP_MD5Final(hash, &md5ctx);
- 					make_digest(cnonce, hash);
++
++					/* the 16 bytes as 32 hexadecimal digits, all of them sent and hashed */
++					make_digest(cnonce, nonce);
  
+ 					if (zend_hash_find(Z_ARRVAL_PP(digest), "nc", sizeof("nc"), (void **)&tmp) == SUCCESS &&
+ 					    Z_TYPE_PP(tmp) == IS_LONG) {
+@@ -681,7 +743,7 @@ try_again:
+ 							PHP_MD5Update(&md5ctx, (unsigned char*)Z_STRVAL_PP(tmp), Z_STRLEN_PP(tmp));
+ 						}
+ 						PHP_MD5Update(&md5ctx, (unsigned char*)":", 1);
+-						PHP_MD5Update(&md5ctx, (unsigned char*)cnonce, 8);
++						PHP_MD5Update(&md5ctx, (unsigned char*)cnonce, 32);
+ 						PHP_MD5Final(hash, &md5ctx);
+ 						make_digest(HA1, hash);
+ 					}
+@@ -723,7 +785,7 @@ try_again:
+ 					    Z_TYPE_PP(tmp) == IS_STRING) {
+ 						PHP_MD5Update(&md5ctx, (unsigned char*)nc, 8);
+ 						PHP_MD5Update(&md5ctx, (unsigned char*)":", 1);
+-						PHP_MD5Update(&md5ctx, (unsigned char*)cnonce, 8);
++						PHP_MD5Update(&md5ctx, (unsigned char*)cnonce, 32);
+ 						PHP_MD5Update(&md5ctx, (unsigned char*)":", 1);
+ 						/* TODO: Support for qop="auth-int" */
+ 						PHP_MD5Update(&md5ctx, (unsigned char*)"auth", sizeof("auth")-1);
+@@ -766,7 +828,7 @@ try_again:
+ 						smart_str_append_const(&soap_headers, "\", nc=\"");
+ 						smart_str_appendl(&soap_headers, nc, 8);
+ 						smart_str_append_const(&soap_headers, "\", cnonce=\"");
+-						smart_str_appendl(&soap_headers, cnonce, 8);
++						smart_str_appendl(&soap_headers, cnonce, 32);
+ 					}
+ 					smart_str_append_const(&soap_headers, "\", response=\"");
+ 					smart_str_appendl(&soap_headers, response, 32);
+diff --git a/ext/soap/tests/GHSA-76gg-c692-v2mw.phpt b/ext/soap/tests/GHSA-76gg-c692-v2mw.phpt
+new file mode 100644
+index 0000000000..bf73c6f8af
+--- /dev/null
++++ b/ext/soap/tests/GHSA-76gg-c692-v2mw.phpt
+@@ -0,0 +1,70 @@
++--TEST--
++GHSA-76gg-c692-v2mw (CVE-2023-3247): the client nonce of HTTP Digest authentication is 16 random bytes, all sent and hashed
++--SKIPIF--
++<?php
++require_once('skipif.inc');
++if (!file_exists(dirname(__FILE__) . "/../../../sapi/cli/tests/php_cli_server.inc")) {
++	echo "skip sapi/cli/tests/php_cli_server.inc required but not found";
++}
++?>
++--INI--
++soap.wsdl_cache_enabled=0
++--FILE--
++<?php
++include dirname(__FILE__) . "/../../../sapi/cli/tests/php_cli_server.inc";
++
++$router = "ghsa-76gg-c692-v2mw_server.php";
++$code = <<<'PHP'
++header('HTTP/1.0 401 Unauthorized');
++header('WWW-Authenticate: Digest realm="realm", qop="auth", nonce="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", opaque="bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"');
++file_get_contents("php://input");
++PHP;
++
++php_cli_server_start($code, $router);
++
++function request()
++{
++	$client = new SoapClient(NULL, array(
++		'location' => 'http://' . PHP_CLI_SERVER_ADDRESS . '/',
++		'uri' => 'misc-uri',
++		'authentication' => SOAP_AUTHENTICATION_DIGEST,
++		'login' => 'user',
++		'password' => 'pass',
++		'trace' => 1,
++	));
++
++	try {
++		$client->__soapCall("foo", array());
++	} catch (SoapFault $e) {
++		echo get_class($e), ': ', $e->getMessage(), "\n";
++	}
++
++	if (!preg_match('/^Authorization: Digest (.*)$/m', $client->__getLastRequestHeaders(), $m)) {
++		die("no Authorization header\n");
++	}
++	preg_match_all('/(\w+)="?([^",\r\n]*)"?/', $m[1], $mm);
++	$p = array_combine($mm[1], $mm[2]);
++
++	/* 32 hexadecimal digits */
++	var_dump(preg_match('/^[0-9a-f]{32}$/', $p['cnonce']));
++
++	/* the response is made with the client nonce that is sent */
++	$ha1 = md5('user:' . $p['realm'] . ':pass');
++	$ha2 = md5('POST:' . $p['uri']);
++	var_dump($p['response'] === md5($ha1 . ':' . $p['nonce'] . ':' . $p['nc'] . ':' . $p['cnonce'] . ':auth:' . $ha2));
++
++	return $p['cnonce'];
++}
++
++$first = request();
++$second = request();
++var_dump($first !== $second);
++?>
++--EXPECT--
++SoapFault: Unauthorized
++int(1)
++bool(true)
++SoapFault: Unauthorized
++int(1)
++bool(true)
++bool(true)

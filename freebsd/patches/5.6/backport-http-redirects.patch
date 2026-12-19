@@ -2,7 +2,7 @@ Description: GH-11274: 307 and 308 redirects of the http:// stream wrapper keep 
 Origin: php-src commit 1ede3137c9abe19da1fafef66d8e4038c63516b4 (GH-11274, Niels Dossche, 19.05.2023, PHP-8.1), adapted to PHP 5.6 by aZBSD.com, aZsupport.com, with its test; the GHSA-fpwc-w8rq-cr92 part (php-src 5af9465ca890) is backport-114
 
 diff --git a/ext/standard/http_fopen_wrapper.c b/ext/standard/http_fopen_wrapper.c
-index b96621f38cb0c6728f46df152c260987acac2e41..72d618954736811743a8505c0d16ce9ab88b53ae 100644
+index e467d664d9..515de3c487 100644
 --- a/ext/standard/http_fopen_wrapper.c
 +++ b/ext/standard/http_fopen_wrapper.c
 @@ -84,6 +84,7 @@
@@ -21,7 +21,7 @@ index b96621f38cb0c6728f46df152c260987acac2e41..72d618954736811743a8505c0d16ce9a
  	int follow_location = 1;
  	php_stream_filter *transfer_encoding = NULL;
  	int response_code;
-@@ -433,7 +435,7 @@ finish:
+@@ -428,7 +430,7 @@ finish:
  		if (Z_TYPE_PP(tmpzval) == IS_STRING && Z_STRLEN_PP(tmpzval) > 0) {
  			/* As per the RFC, automatically redirected requests MUST NOT use other methods than
  			 * GET and HEAD unless it can be confirmed by the user */
@@ -30,7 +30,7 @@ index b96621f38cb0c6728f46df152c260987acac2e41..72d618954736811743a8505c0d16ce9a
  				|| (Z_STRLEN_PP(tmpzval) == 3 && memcmp("GET", Z_STRVAL_PP(tmpzval), 3) == 0)
  				|| (Z_STRLEN_PP(tmpzval) == 4 && memcmp("HEAD",Z_STRVAL_PP(tmpzval), 4) == 0)
  			) {
-@@ -525,7 +527,7 @@ finish:
+@@ -520,7 +522,7 @@ finish:
  			/* Make lowercase for easy comparison against 'standard' headers */
  			php_strtolower(tmp, strlen(tmp));
  
@@ -39,7 +39,7 @@ index b96621f38cb0c6728f46df152c260987acac2e41..72d618954736811743a8505c0d16ce9a
  				/* strip POST headers on redirect */
  				strip_header(user_headers, tmp, "content-length");
  				strip_header(user_headers, tmp, "content-type");
-@@ -686,7 +688,7 @@ finish:
+@@ -681,7 +683,7 @@ finish:
  		 * see bug #44603 for details. Since Content-Type maybe part of user's headers we need to do this check first.
  		 */
  		if (
@@ -48,7 +48,7 @@ index b96621f38cb0c6728f46df152c260987acac2e41..72d618954736811743a8505c0d16ce9a
  				context &&
  				!(have_header & HTTP_HEADER_CONTENT_LENGTH) &&
  				php_stream_context_get_option(context, "http", "content", &tmpzval) == SUCCESS &&
-@@ -703,7 +705,7 @@ finish:
+@@ -698,7 +700,7 @@ finish:
  	}
  
  	/* Request content, such as for POST requests */
@@ -57,7 +57,7 @@ index b96621f38cb0c6728f46df152c260987acac2e41..72d618954736811743a8505c0d16ce9a
  		php_stream_context_get_option(context, "http", "content", &tmpzval) == SUCCESS &&
  		Z_TYPE_PP(tmpzval) == IS_STRING && Z_STRLEN_PP(tmpzval) > 0) {
  		if (!(have_header & HTTP_HEADER_CONTENT_LENGTH)) {
-@@ -996,6 +998,12 @@ finish:
+@@ -991,6 +993,12 @@ finish:
  			if (!same_origin) {
  				new_flags |= HTTP_WRAPPER_STRIP_AUTH;
  			}
@@ -72,7 +72,7 @@ index b96621f38cb0c6728f46df152c260987acac2e41..72d618954736811743a8505c0d16ce9a
  			php_stream_wrapper_log_error(wrapper, options TSRMLS_CC, "HTTP request failed! %s", tmp_line);
 diff --git a/ext/standard/tests/http/gh11274.phpt b/ext/standard/tests/http/gh11274.phpt
 new file mode 100644
-index 0000000000000000000000000000000000000000..25f9bdee7371345d48f00d7a70fd4513ff6845df
+index 0000000000..25f9bdee73
 --- /dev/null
 +++ b/ext/standard/tests/http/gh11274.phpt
 @@ -0,0 +1,62 @@

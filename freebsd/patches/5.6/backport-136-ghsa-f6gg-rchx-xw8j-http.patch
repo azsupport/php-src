@@ -17,11 +17,11 @@ index 5bffa47855..736359ac10 100644
  	/* use port 21 if one wasn't specified */
  	if (resource->port == 0)
 diff --git a/ext/standard/http_fopen_wrapper.c b/ext/standard/http_fopen_wrapper.c
-index 046d134a14..b96621f38c 100644
+index ac4897b9b8..e467d664d9 100644
 --- a/ext/standard/http_fopen_wrapper.c
 +++ b/ext/standard/http_fopen_wrapper.c
-@@ -246,7 +246,7 @@ php_stream *php_stream_url_wrap_http_ex(php_stream_wrapper *wrapper,
- 			zval_dtor(&ztmp);
+@@ -241,7 +241,7 @@ php_stream *php_stream_url_wrap_http_ex(php_stream_wrapper *wrapper,
+ 			request_fulluri = zend_is_true(*tmpzval) ? 1 : 0;
  		}
  
 -		use_ssl = resource->scheme && (strlen(resource->scheme) > 4) && resource->scheme[4] == 's';

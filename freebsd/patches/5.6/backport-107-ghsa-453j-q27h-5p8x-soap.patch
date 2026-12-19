@@ -4,10 +4,10 @@ Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 86af0a3b51
 Compared: 86af0a3b51 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: combined: the code of the php-src fix as it is; its tests adapted to PHP 5.6 in his port, kept (2 lines of his own, 2 of php-src not taken)
 
 diff --git a/ext/soap/soap.c b/ext/soap/soap.c
-index 21f11be7fa..90acbd5675 100644
+index cc3793d42d..1fb4eeaeac 100644
 --- a/ext/soap/soap.c
 +++ b/ext/soap/soap.c
-@@ -4519,8 +4519,10 @@ static xmlNodePtr serialize_zval(zval *val, sdlParamPtr param, char *paramName,
+@@ -4515,8 +4515,10 @@ static xmlNodePtr serialize_zval(zval *val, sdlParamPtr param, char *paramName,
  		enc = NULL;
  	}
  	xmlParam = master_to_xml(enc, val, style, parent TSRMLS_CC);

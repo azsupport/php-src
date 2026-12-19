@@ -2,7 +2,7 @@ Description: GHSA-v8xr-gpvj-cx9g (CVE-2025-1217), GHSA-pcmh-g36c-qc44 (CVE-2025-
 Origin: port by aZBSD.com, aZsupport.com of php-src commits d20b4c97a9f883b62b65b82d939c5af9a2028ef1, 0548c4c1756724a89ef8310709419b08aadb2b3b, 41d49abbd99dab06cdae4834db664435f8177174 and ac1a054bb3eb5994a199e8b18cca28cbabf5943e (all Jakub Zelenka, 11.03.2025, PHP-8.1), 547566f17a12b4900efb69a7cf8cd325d00613a2 (Ilia Alshanetsky, 18.09.2026, PHP-8.2) and 64664758cd8ee5928acf25b3f9ae11c7571c1b39 (Jordi Kroon, 18.09.2026, PHP-8.2), from their port to 7.4 in the 7.4 series, with their tests and bug47021.phpt and bug75535.phpt of the 7.4 series (5.6 had neither), and ext/standard/tests/http/ServerClientTestCase.inc of the 7.4 series without the type declarations PHP 5 does not have; the ghsa-hgf5 tests read the request up to its empty line, as 5.6 sends it in several writes; http_empty_location_no_redirect.phpt is ours; on backport-102 and backport-114 (3871f722, 03.12.2026: the C89 declarations of the redirect block of cf4f9ebc2 kept)
 
 diff --git a/ext/standard/http_fopen_wrapper.c b/ext/standard/http_fopen_wrapper.c
-index 72d6189..b942b4c 100644
+index 515de3c487..b2362ed54a 100644
 --- a/ext/standard/http_fopen_wrapper.c
 +++ b/ext/standard/http_fopen_wrapper.c
 @@ -73,6 +73,7 @@
@@ -270,7 +270,7 @@ index 72d6189..b942b4c 100644
  
  	if (redirect_max < 1) {
  		php_stream_wrapper_log_error(wrapper, options TSRMLS_CC, "Redirection limit reached, aborting");
-@@ -723,8 +934,6 @@ finish:
+@@ -718,8 +929,6 @@ finish:
  		php_stream_write(stream, "\r\n", sizeof("\r\n")-1);
  	}
  
@@ -279,7 +279,7 @@ index 72d6189..b942b4c 100644
  	if (!EG(active_symbol_table)) {
  		zend_rebuild_symbol_table(TSRMLS_C);
  	}
-@@ -819,112 +1028,110 @@ finish:
+@@ -814,112 +1023,110 @@ finish:
  	}
  
  	/* read past HTTP headers */
@@ -469,7 +469,7 @@ index 72d6189..b942b4c 100644
  						char *s = strrchr(resource->path, '/');
  						if (!s) {
  							s = resource->path;
-@@ -937,31 +1144,34 @@ finish:
+@@ -932,31 +1139,34 @@ finish:
  						}
  						s[1] = '\0';
  						if (resource->path && *(resource->path) == '/' && *(resource->path + 1) == '\0') {
@@ -512,7 +512,7 @@ index 72d6189..b942b4c 100644
  			default_port = use_ssl ? 443 : 80;
  			same_origin = resource->scheme && new_resource->scheme
  				&& !strcasecmp(resource->scheme, new_resource->scheme)
-@@ -982,6 +1192,7 @@ finish:
+@@ -977,6 +1187,7 @@ finish:
  		while (s < e) { \
  			if (iscntrl(*s)) { \
  				php_stream_wrapper_log_error(wrapper, options TSRMLS_CC, "Invalid redirect URL! %s", new_path); \
@@ -520,7 +520,7 @@ index 72d6189..b942b4c 100644
  				goto out; \
  			} \
  			s++; \
-@@ -1005,6 +1216,7 @@ finish:
+@@ -1000,6 +1211,7 @@ finish:
  				new_flags |= HTTP_WRAPPER_KEEP_METHOD;
  			}
  			stream = php_stream_url_wrap_http_ex(wrapper, new_path, mode, options, opened_path, context, --redirect_max, new_flags STREAMS_CC TSRMLS_CC);
@@ -528,7 +528,7 @@ index 72d6189..b942b4c 100644
  		} else {
  			php_stream_wrapper_log_error(wrapper, options TSRMLS_CC, "HTTP request failed! %s", tmp_line);
  		}
-@@ -1018,6 +1230,14 @@ out:
+@@ -1013,6 +1225,14 @@ out:
  		efree(http_header_line);
  	}
  
@@ -543,7 +543,7 @@ index 72d6189..b942b4c 100644
  	if (scratch) {
  		efree(scratch);
  	}
-@@ -1034,7 +1254,7 @@ out:
+@@ -1029,7 +1249,7 @@ out:
  				Z_DELREF_P(response_header);
  			}
  		}
@@ -552,7 +552,7 @@ index 72d6189..b942b4c 100644
  
  		/* Restore original chunk size now that we're done with headers */
  		if (options & STREAM_WILL_CAST)
-@@ -1050,15 +1270,15 @@ out:
+@@ -1045,15 +1265,15 @@ out:
  		/* restore mode */
  		strlcpy(stream->mode, mode, sizeof(stream->mode));
  
@@ -574,7 +574,7 @@ index 72d6189..b942b4c 100644
  
 diff --git a/ext/standard/tests/http/bug47021.phpt b/ext/standard/tests/http/bug47021.phpt
 new file mode 100644
-index 00000000..a287b714
+index 0000000000..a287b714c6
 --- /dev/null
 +++ b/ext/standard/tests/http/bug47021.phpt
 @@ -0,0 +1,96 @@
@@ -676,7 +676,7 @@ index 00000000..a287b714
 +Warning: file_get_contents(http://%s:%d): failed to open stream: HTTP invalid response format (no colon in header line)! in %s
 diff --git a/ext/standard/tests/http/bug75535.phpt b/ext/standard/tests/http/bug75535.phpt
 new file mode 100644
-index 00000000..e3757ba4
+index 0000000000..e3757ba4f1
 --- /dev/null
 +++ b/ext/standard/tests/http/bug75535.phpt
 @@ -0,0 +1,29 @@
@@ -711,7 +711,7 @@ index 00000000..e3757ba4
 +==DONE==
 diff --git a/ext/standard/tests/http/ghsa-52jp-hrpf-2jff-001.phpt b/ext/standard/tests/http/ghsa-52jp-hrpf-2jff-001.phpt
 new file mode 100644
-index 00000000..3475a03b
+index 0000000000..3475a03bee
 --- /dev/null
 +++ b/ext/standard/tests/http/ghsa-52jp-hrpf-2jff-001.phpt
 @@ -0,0 +1,58 @@
@@ -775,7 +775,7 @@ index 00000000..3475a03b
 +}
 diff --git a/ext/standard/tests/http/ghsa-52jp-hrpf-2jff-002.phpt b/ext/standard/tests/http/ghsa-52jp-hrpf-2jff-002.phpt
 new file mode 100644
-index 00000000..706a85f4
+index 0000000000..706a85f410
 --- /dev/null
 +++ b/ext/standard/tests/http/ghsa-52jp-hrpf-2jff-002.phpt
 @@ -0,0 +1,55 @@
@@ -836,7 +836,7 @@ index 00000000..706a85f4
 +}
 diff --git a/ext/standard/tests/http/ghsa-pcmh-g36c-qc44-001.phpt b/ext/standard/tests/http/ghsa-pcmh-g36c-qc44-001.phpt
 new file mode 100644
-index 00000000..f491acfa
+index 0000000000..f491acfae2
 --- /dev/null
 +++ b/ext/standard/tests/http/ghsa-pcmh-g36c-qc44-001.phpt
 @@ -0,0 +1,51 @@
@@ -893,7 +893,7 @@ index 00000000..f491acfa
 +}
 diff --git a/ext/standard/tests/http/ghsa-pcmh-g36c-qc44-002.phpt b/ext/standard/tests/http/ghsa-pcmh-g36c-qc44-002.phpt
 new file mode 100644
-index 00000000..4320b17b
+index 0000000000..4320b17b97
 --- /dev/null
 +++ b/ext/standard/tests/http/ghsa-pcmh-g36c-qc44-002.phpt
 @@ -0,0 +1,51 @@
@@ -950,7 +950,7 @@ index 00000000..4320b17b
 +}
 diff --git a/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-001.phpt b/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-001.phpt
 new file mode 100644
-index 00000000..3f1cc79b
+index 0000000000..3f1cc79bd9
 --- /dev/null
 +++ b/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-001.phpt
 @@ -0,0 +1,49 @@
@@ -1005,7 +1005,7 @@ index 00000000..3f1cc79b
 +}
 diff --git a/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-002.phpt b/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-002.phpt
 new file mode 100644
-index 00000000..c7c13877
+index 0000000000..c7c13877fe
 --- /dev/null
 +++ b/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-002.phpt
 @@ -0,0 +1,51 @@
@@ -1062,7 +1062,7 @@ index 00000000..c7c13877
 +}
 diff --git a/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-003.phpt b/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-003.phpt
 new file mode 100644
-index 00000000..c67663b6
+index 0000000000..c67663b65f
 --- /dev/null
 +++ b/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-003.phpt
 @@ -0,0 +1,49 @@
@@ -1117,7 +1117,7 @@ index 00000000..c67663b6
 +}
 diff --git a/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-004.phpt b/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-004.phpt
 new file mode 100644
-index 00000000..7a59e268
+index 0000000000..7a59e2688f
 --- /dev/null
 +++ b/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-004.phpt
 @@ -0,0 +1,48 @@
@@ -1171,7 +1171,7 @@ index 00000000..7a59e268
 +}
 diff --git a/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-005.phpt b/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-005.phpt
 new file mode 100644
-index 00000000..f097762e
+index 0000000000..f097762ef9
 --- /dev/null
 +++ b/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-005.phpt
 @@ -0,0 +1,48 @@
@@ -1225,7 +1225,7 @@ index 00000000..f097762e
 +}
 diff --git a/ext/standard/tests/http/http_empty_location_no_redirect.phpt b/ext/standard/tests/http/http_empty_location_no_redirect.phpt
 new file mode 100644
-index 00000000..e4e4d6ac
+index 0000000000..e4e4d6ac89
 --- /dev/null
 +++ b/ext/standard/tests/http/http_empty_location_no_redirect.phpt
 @@ -0,0 +1,41 @@
@@ -1272,7 +1272,7 @@ index 00000000..e4e4d6ac
 +string(9) "Location:"
 diff --git a/ext/standard/tests/http/http_single_char_location_redirect.phpt b/ext/standard/tests/http/http_single_char_location_redirect.phpt
 new file mode 100644
-index 00000000..7888bae6
+index 0000000000..7888bae6ea
 --- /dev/null
 +++ b/ext/standard/tests/http/http_single_char_location_redirect.phpt
 @@ -0,0 +1,39 @@

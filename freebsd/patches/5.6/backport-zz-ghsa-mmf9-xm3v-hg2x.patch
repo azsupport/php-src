@@ -2,7 +2,7 @@ Description: GHSA-mmf9-xm3v-hg2x (CVE-2026-127960, the PHP security release of 1
 Origin: php-src commit a303f697268d42f6671c9d4c479ff90bbf301db1 (Jakub Zelenka, 06.10.2026, PHP 8.2.36)
 
 diff --git a/ext/standard/http_fopen_wrapper.c b/ext/standard/http_fopen_wrapper.c
-index b942b4c97f..06306fd5b2 100644
+index b2362ed54a..f47b6b5611 100644
 --- a/ext/standard/http_fopen_wrapper.c
 +++ b/ext/standard/http_fopen_wrapper.c
 @@ -223,7 +223,7 @@ static zend_bool php_stream_http_response_header_trim(char *http_header_line, si
@@ -65,7 +65,7 @@ index b942b4c97f..06306fd5b2 100644
  	int response_code;
  
  	tmp_line[0] = '\0';
-@@ -1055,7 +1068,8 @@ finish:
+@@ -1050,7 +1063,8 @@ finish:
  			if (last_header_line != NULL) {
  				/* parse the last header line */
  				last_header_line = php_stream_http_response_headers_parse(wrapper, stream, context, options,
@@ -75,7 +75,7 @@ index b942b4c97f..06306fd5b2 100644
  						response_code, response_header, &header_info TSRMLS_CC);
  				if (last_header_line == NULL) {
  					if (header_info.error) {
-@@ -1086,6 +1100,7 @@ finish:
+@@ -1081,6 +1095,7 @@ finish:
  			/* the current line is parsed in the next round */
  			last_header_line = estrndup(http_header_line, http_header_line_length);
  			last_header_line_length = http_header_line_length;
@@ -83,7 +83,7 @@ index b942b4c97f..06306fd5b2 100644
  		} else {
  			break;
  		}
-@@ -1094,7 +1109,7 @@ finish:
+@@ -1089,7 +1104,7 @@ finish:
  	/* when the stream ended early, the last line is still processed, as before */
  	if (last_header_line != NULL) {
  		php_stream_http_response_headers_parse(wrapper, stream, context, options,

@@ -4,10 +4,10 @@ Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 7ced5acacd
 Compared: 7ced5acacd, a6e912cbf3, 6e66ab0a0e, 8b538086d7 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (14 lines of code his own, 15 of php-src not as they are, tests adapted); our own port not made in this review
 
 diff --git a/ext/soap/php_http.c b/ext/soap/php_http.c
-index f3935cb1b7..ca37c28e92 100644
+index 45c3d49624..1f298e98c3 100644
 --- a/ext/soap/php_http.c
 +++ b/ext/soap/php_http.c
-@@ -1111,7 +1111,7 @@ int make_http_soap_request(zval  *this_ptr,
+@@ -1170,7 +1170,7 @@ try_again:
  							char *t = phpurl->path;
  							char *p = strrchr(t, '/');
  							if (p) {
@@ -16,7 +16,7 @@ index f3935cb1b7..ca37c28e92 100644
  								strncpy(s, t, (p - t) + 1);
  								s[(p - t) + 1] = 0;
  								strcat(s, new_url->path);
-@@ -1409,18 +1409,20 @@ static int get_http_body(php_stream *stream, int close, char *headers,  char **r
+@@ -1468,18 +1468,20 @@ static int get_http_body(php_stream *stream, int close, char *headers,  char **r
  		done = FALSE;
  
  		while (!done) {
@@ -41,7 +41,7 @@ index f3935cb1b7..ca37c28e92 100644
  
  					while (len_size < buf_size) {
  						int len_read = php_stream_read(stream, http_buf + http_buf_size, buf_size - len_size);
-@@ -1490,6 +1492,12 @@ static int get_http_body(php_stream *stream, int close, char *headers,  char **r
+@@ -1549,6 +1551,12 @@ static int get_http_body(php_stream *stream, int close, char *headers,  char **r
  	} else if (header_close) {
  		do {
  			int len_read;

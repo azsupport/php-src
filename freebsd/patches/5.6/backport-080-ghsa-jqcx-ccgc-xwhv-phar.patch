@@ -1,27 +1,26 @@
 Description: GHSA-jqcx-ccgc-xwhv (CVE-2023-3824): Fix buffer mismanagement in phar_dir_read()
-Origin: php-src commit 80316123f3e9dcce8ac419bd9dd43546e2ccb5ef (Niels Dossche, 31.07.2023, PHP-8.0), adapted to PHP 5.6 by Remi Collet in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (fffb2ff352); and remicollet/php-src-security PHP-5.6-security-backports-openssl11 commit 488ae97660 (Jan Ehrhardt, 05.08.2023)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 fffb2ff352 (Remi Collet, 02.08.2023), 488ae97660 (Remi Collet, 06.08.2023)
-Compared: fffb2ff352, 488ae97660 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (8 lines of code his own, 6 of php-src not as they are); our own port not made in this review
+Origin: php-src commit 80316123f3e9dcce8ac419bd9dd43546e2ccb5ef (Niels Dossche, 31.07.2023, PHP-8.0), adapted to PHP 5.6 by aZBSD.com, aZsupport.com
+Compared: fffb2ff352, 488ae97660 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 (Remi Collet, Jan Ehrhardt): ours better: the same two checks with the key of the hash of 5.6 and its length (the keys of the directory hash of phar carry no NUL); PHP_STRLCPY() as php-src (their port: memcpy() and the NUL, the same bytes); a read into a buffer that is not a directory entry returns 0, as the directory read of plain files of 5.6 does (their port: -1 from a function that returns size_t, which the streams layer of 5.6.40 takes for an error: the same outcome); the declaration before the code, for C89 (their 488ae97660); the test of php-src as it is and a second test of our own, a read of 10 bytes from the directory handle, which neither php-src nor their port has
 
 diff --git a/ext/phar/dirstream.c b/ext/phar/dirstream.c
-index f843501b58..bd706b5827 100644
+index f843501b58..9e3178ad4b 100644
 --- a/ext/phar/dirstream.c
 +++ b/ext/phar/dirstream.c
-@@ -92,26 +92,31 @@ static int phar_dir_seek(php_stream *stream, off_t offset, int whence, off_t *ne
+@@ -92,26 +92,28 @@ static int phar_dir_seek(php_stream *stream, off_t offset, int whence, off_t *ne
   */
  static size_t phar_dir_read(php_stream *stream, char *buf, size_t count TSRMLS_DC) /* {{{ */
  {
 -	size_t to_read;
  	HashTable *data = (HashTable *)stream->abstract;
++	php_stream_dirent *dirent = (php_stream_dirent *) buf;
  	char *str_key;
  	uint keylen;
  	ulong unused;
-+	php_stream_dirent *dirent;
-+
-+	if (count != sizeof(php_stream_dirent)) {
-+		return -1;
-+	}
  
++	if (count != sizeof(php_stream_dirent)) {
++		return 0;
++	}
++
  	if (HASH_KEY_NON_EXISTENT == zend_hash_get_current_key_ex(data, &str_key, &keylen, &unused, 0, NULL)) {
  		return 0;
  	}
@@ -30,8 +29,6 @@ index f843501b58..bd706b5827 100644
 -	to_read = MIN(keylen, count);
  
 -	if (to_read == 0 || count < keylen) {
-+	dirent = (php_stream_dirent *) buf;
-+
 +	if (sizeof(dirent->d_name) <= keylen) {
  		return 0;
  	}
@@ -40,11 +37,45 @@ index f843501b58..bd706b5827 100644
 -	memcpy(((php_stream_dirent *) buf)->d_name, str_key, to_read);
 -	((php_stream_dirent *) buf)->d_name[to_read + 1] = '\0';
 +	memset(dirent, 0, sizeof(php_stream_dirent));
-+	memcpy(dirent->d_name, str_key, keylen);
-+	dirent->d_name[keylen] = '\0';
++	PHP_STRLCPY(dirent->d_name, str_key, sizeof(dirent->d_name), keylen);
  
  	return sizeof(php_stream_dirent);
  }
+diff --git a/ext/phar/tests/GHSA-jqcx-ccgc-xwhv-fread.phpt b/ext/phar/tests/GHSA-jqcx-ccgc-xwhv-fread.phpt
+new file mode 100644
+index 0000000000..9892cb0554
+--- /dev/null
++++ b/ext/phar/tests/GHSA-jqcx-ccgc-xwhv-fread.phpt
+@@ -0,0 +1,29 @@
++--TEST--
++GHSA-jqcx-ccgc-xwhv (phar_dir_read() with a buffer that is not a directory entry)
++--SKIPIF--
++<?php if (!extension_loaded("phar")) die("skip"); ?>
++--INI--
++phar.readonly=0
++--FILE--
++<?php
++$phar = new Phar(__DIR__ . '/GHSA-jqcx-ccgc-xwhv-fread.phar');
++$phar->startBuffering();
++$phar->addFromString('a', 'This is the content of file 1.');
++$phar->addFromString('b', 'This is the content of file 2.');
++$phar->stopBuffering();
++
++$handle = opendir('phar://' . __DIR__ . '/GHSA-jqcx-ccgc-xwhv-fread.phar');
++// a read of 10 bytes must not get the MAXPATHLEN bytes of a directory entry
++var_dump(fread($handle, 10));
++var_dump(readdir($handle));
++var_dump(readdir($handle));
++closedir($handle);
++?>
++--CLEAN--
++<?php
++unlink(__DIR__ . '/GHSA-jqcx-ccgc-xwhv-fread.phar');
++?>
++--EXPECT--
++string(0) ""
++string(1) "a"
++string(1) "b"
 diff --git a/ext/phar/tests/GHSA-jqcx-ccgc-xwhv.phpt b/ext/phar/tests/GHSA-jqcx-ccgc-xwhv.phpt
 new file mode 100644
 index 0000000000..4e12f05fb6

@@ -1,112 +1,124 @@
-Description: GHSA-g665-fm4p-vhff (CVE-2024-8932): OOB access in ldap_escape
-Origin: php-src commit f9ecf90070a11dad09ca7671a712f81cc2a7d52f (Niels Dossche, 17.11.2024, PHP-8.1), adapted to PHP 5.6 by Remi Collet in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (bf363ad21d)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 bf363ad21d (Remi Collet, 26.11.2024)
-Compared: bf363ad21d of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (6 lines of code his own, 13 of php-src not as they are, tests adapted); our own port not made in this review
+Description: GHSA-g665-fm4p-vhff (CVE-2024-8932): OOB access in ldap_escape: a value whose escaped form does not fit a string is refused, with a warning and false, before anything is allocated
+Origin: php-src commit f9ecf90070a11dad09ca7671a712f81cc2a7d52f (Niels Dossche, 17.11.2024, PHP-8.1), adapted to PHP 5.6 by aZBSD.com, aZsupport.com
+Compared: bf363ad21d of remicollet/php-src-security PHP-5.6-security-backports-openssl11 (Remi Collet): ours better: the limit is the int length of a string of PHP 5 with its NUL, INT_MAX - 1, checked once after the escaped characters are counted, with no sum that can wrap on 32 bits (his: a check for every byte, against INT_MAX, one more than safe_emalloc_string() takes, so the last length still ends in its fatal error); a warning and false, the way of a function of PHP 5 (his throws an Exception, which no caller of ldap_escape() in PHP 5 expects, and its message has no function name while his tests expect "ldap_escape(): " before it: by the code they fail, and they run on 32 bits only); the counters are size_t (int in 5.6 and in his port), the table of digits static const; our test 1 runs on 64 bits too (a value of 683 MB, no result is allocated), test 2 has the values of php-src that wrap on 32 bits
 
 diff --git a/ext/ldap/ldap.c b/ext/ldap/ldap.c
-index 03ca03d3ad..0b508e6e70 100644
+index 03ca03d3ad..90c4dc62c8 100644
 --- a/ext/ldap/ldap.c
 +++ b/ext/ldap/ldap.c
-@@ -60,6 +60,7 @@
+@@ -2641,15 +2641,26 @@ PHP_FUNCTION(ldap_set_rebind_proc)
+ /* }}} */
+ #endif
  
- #include "ext/standard/php_string.h"
- #include "ext/standard/info.h"
-+#include "Zend/zend_exceptions.h"
- 
- #ifdef HAVE_LDAP_SASL_H
- #include <sasl.h>
-@@ -2648,7 +2649,12 @@ static void php_ldap_do_escape(const zend_bool *map, const char *value, size_t v
- 	size_t len = 0;
+-static void php_ldap_do_escape(const zend_bool *map, const char *value, size_t valuelen, char **result, size_t *resultlen)
++static int php_ldap_do_escape(const zend_bool *map, const char *value, size_t valuelen, char **result, size_t *resultlen)
+ {
+-	char hex[] = "0123456789abcdef";
+-	int i, p = 0;
+-	size_t len = 0;
++	static const char hex[] = "0123456789abcdef";
++	size_t i, p = 0;
++	size_t escaped = 0;
++	size_t len;
  
  	for (i = 0; i < valuelen; i++) {
 -		len += (map[(unsigned char) value[i]]) ? 3 : 1;
-+		size_t addend = (map[(unsigned char) value[i]]) ? 3 : 1;
-+		if (len > INT_MAX - addend) {
-+			*result = NULL;
-+			return;
++		if (map[(unsigned char) value[i]]) {
++			escaped++;
 +		}
-+		len += addend;
- 	}
- 
- 	(*result) = (char *) safe_emalloc_string(1, len, 1);
-@@ -2715,6 +2721,11 @@ PHP_FUNCTION(ldap_escape)
- 
- 	php_ldap_do_escape(map, value, valuelen, &result, &resultlen);
- 
-+	if (UNEXPECTED(!result)) {
-+		zend_throw_exception(NULL, "Argument #1 ($value) is too long", 0 TSRMLS_CC);
-+		return;
 +	}
 +
- 	RETURN_STRINGL(result, resultlen, 0);
++	/* An escaped character takes three bytes. The result and its NUL have to fit
++	 * the int length of a string of PHP 5 (valuelen + 2 * escaped <= INT_MAX - 1),
++	 * and no sum here may wrap around: size_t has 32 bits on a 32-bit system. */
++	if (valuelen > (size_t) INT_MAX - 1 || escaped > ((size_t) INT_MAX - 1 - valuelen) / 2) {
++		return FAILURE;
+ 	}
++	len = valuelen + 2 * escaped;
+ 
+ 	(*result) = (char *) safe_emalloc_string(1, len, 1);
+ 	(*resultlen) = len;
+@@ -2666,7 +2677,9 @@ static void php_ldap_do_escape(const zend_bool *map, const char *value, size_t v
+ 		}
+ 	}
+ 
+-	(*result)[p++] = '\0';
++	(*result)[p] = '\0';
++
++	return SUCCESS;
  }
  
+ static void php_ldap_escape_map_set_chars(zend_bool *map, const char *chars, const int charslen, char escape)
+@@ -2713,7 +2726,10 @@ PHP_FUNCTION(ldap_escape)
+ 		php_ldap_escape_map_set_chars(map, ignores, ignoreslen, 0);
+ 	}
+ 
+-	php_ldap_do_escape(map, value, valuelen, &result, &resultlen);
++	if (UNEXPECTED(php_ldap_do_escape(map, value, valuelen, &result, &resultlen) != SUCCESS)) {
++		php_error_docref(NULL TSRMLS_CC, E_WARNING, "Value is too long");
++		RETURN_FALSE;
++	}
+ 
+ 	RETURN_STRINGL(result, resultlen, 0);
+ }
 diff --git a/ext/ldap/tests/GHSA-g665-fm4p-vhff-1.phpt b/ext/ldap/tests/GHSA-g665-fm4p-vhff-1.phpt
 new file mode 100644
-index 0000000000..734bbe91d4
+index 0000000000..93f875c5b0
 --- /dev/null
 +++ b/ext/ldap/tests/GHSA-g665-fm4p-vhff-1.phpt
-@@ -0,0 +1,28 @@
+@@ -0,0 +1,26 @@
 +--TEST--
 +GHSA-g665-fm4p-vhff (OOB access in ldap_escape)
-+--EXTENSIONS--
-+ldap
-+--INI--
-+memory_limit=-1
 +--SKIPIF--
 +<?php
-+if (PHP_INT_SIZE !== 4) die("skip only for 32-bit");
++require_once('skipif.inc');
 +if (getenv("SKIP_SLOW_TESTS")) die("skip slow test");
 +?>
++--INI--
++memory_limit=-1
 +--FILE--
 +<?php
-+try {
-+    ldap_escape(' '.str_repeat("#", 1431655758), "", LDAP_ESCAPE_DN);
-+} catch (Exception $e) {
-+    echo $e->getMessage(), "\n";
-+}
-+
-+try {
-+    ldap_escape(str_repeat("#", 1431655758).' ', "", LDAP_ESCAPE_DN);
-+} catch (Exception $e) {
-+    echo $e->getMessage(), "\n";
-+}
++// The escaped value would be 1 + 3 * 715827882 = INT_MAX bytes, one more than a string of PHP 5 can hold with its NUL
++var_dump(ldap_escape(' '.str_repeat("#", 715827882), "", LDAP_ESCAPE_DN));
++var_dump(ldap_escape(str_repeat("#", 715827882).' ', "", LDAP_ESCAPE_DN));
++// 3 * 715827883 bytes
++var_dump(ldap_escape(str_repeat("*", 715827883), "", LDAP_ESCAPE_FILTER));
 +?>
-+--EXPECT--
-+ldap_escape(): Argument #1 ($value) is too long
-+ldap_escape(): Argument #1 ($value) is too long
++--EXPECTF--
++Warning: ldap_escape(): Value is too long in %s on line %d
++bool(false)
++
++Warning: ldap_escape(): Value is too long in %s on line %d
++bool(false)
++
++Warning: ldap_escape(): Value is too long in %s on line %d
++bool(false)
 diff --git a/ext/ldap/tests/GHSA-g665-fm4p-vhff-2.phpt b/ext/ldap/tests/GHSA-g665-fm4p-vhff-2.phpt
 new file mode 100644
-index 0000000000..5c1b0fb661
+index 0000000000..45b3ebf344
 --- /dev/null
 +++ b/ext/ldap/tests/GHSA-g665-fm4p-vhff-2.phpt
-@@ -0,0 +1,29 @@
+@@ -0,0 +1,23 @@
 +--TEST--
 +GHSA-g665-fm4p-vhff (OOB access in ldap_escape)
-+--EXTENSIONS--
-+ldap
-+--INI--
-+memory_limit=-1
 +--SKIPIF--
 +<?php
++require_once('skipif.inc');
 +if (PHP_INT_SIZE !== 4) die("skip only for 32-bit");
 +if (getenv("SKIP_SLOW_TESTS")) die("skip slow test");
 +?>
++--INI--
++memory_limit=-1
 +--FILE--
 +<?php
-+try {
-+    ldap_escape(str_repeat("*", 1431655759), "", LDAP_ESCAPE_FILTER);
-+} catch (Exception $e) {
-+    echo $e->getMessage(), "\n";
-+}
++var_dump(ldap_escape(str_repeat("*", 1431655759), "", LDAP_ESCAPE_FILTER));
 +
 +// would allocate a string of length 2
-+try {
-+    ldap_escape(str_repeat("*", 1431655766), "", LDAP_ESCAPE_FILTER);
-+} catch (Exception $e) {
-+    echo $e->getMessage(), "\n";
-+}
++var_dump(ldap_escape(str_repeat("*", 1431655766), "", LDAP_ESCAPE_FILTER));
 +?>
-+--EXPECT--
-+ldap_escape(): Argument #1 ($value) is too long
-+ldap_escape(): Argument #1 ($value) is too long
++--EXPECTF--
++Warning: ldap_escape(): Value is too long in %s on line %d
++bool(false)
++
++Warning: ldap_escape(): Value is too long in %s on line %d
++bool(false)

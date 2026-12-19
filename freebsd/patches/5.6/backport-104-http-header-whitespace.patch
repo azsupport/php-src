@@ -4,7 +4,7 @@ Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 e41685d1fb
 Compared: e41685d1fb of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (2 lines of code his own, 2 of php-src not as they are); our own port not made in this review
 
 diff --git a/ext/standard/http_fopen_wrapper.c b/ext/standard/http_fopen_wrapper.c
-index cc17c6036e..b179d9867e 100644
+index 3c26b3ba0f..388bc8e661 100644
 --- a/ext/standard/http_fopen_wrapper.c
 +++ b/ext/standard/http_fopen_wrapper.c
 @@ -112,7 +112,7 @@ static inline void strip_header(char *header_bag, char *lc_header_bag,
@@ -16,7 +16,7 @@ index cc17c6036e..b179d9867e 100644
  			return 1;
  		}
  		s++;
-@@ -508,8 +508,7 @@ php_stream *php_stream_url_wrap_http_ex(php_stream_wrapper *wrapper,
+@@ -503,8 +503,7 @@ finish:
  
  			/* remove Proxy-Authorization header */
  			if (use_proxy && use_ssl && (s = strstr(tmp, "proxy-authorization:")) &&
