@@ -1,8 +1,6 @@
 Description: GHSA-m8rr-4c36-8gq4 (CVE-2026-7258): Consistently pass unsigned char to ctype.h functions
-Origin: php-src commit a38418777f65780d9d622197677e90567690fc07 (Ilija Tovilo, 06.05.2026, PHP-8.2), adapted to PHP 7.4 by Remi Collet and Jamal Tantaoui in remicollet/php-src-security PHP-7.4-security-backports (b44c4c80d8, 2c4b0c49d0)
-Via: remicollet/php-src-security PHP-7.4-security-backports b44c4c80d8 (Remi Collet, 12.05.2026), 2c4b0c49d0 (Remi Collet, 29.10.2026)
-Compared: b44c4c80d8, 2c4b0c49d0 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken: his port of the php-src fix to 7.4 (20 lines of code his own, 22 of php-src not as they are); our own port not made in this review
-
+Origin: php-src commit a38418777f65780d9d622197677e90567690fc07 (Ilija Tovilo, 06.05.2026, PHP-8.2), adapted to PHP 7.4 by aZBSD.com, aZsupport.com
+Compared: b44c4c80d8, 2c4b0c49d0 of remicollet/php-src-security PHP-7.4-security-backports (Remi Collet, Jamal Tantaoui): ours better: both ports give every line of the php-src fix that 7.4 has the text of php-src (his keeps the cast of 7.4 in two lines of exec.c, the same in effect), and both cast in the four copies that 7.4 has of the code php-src fixed in main/php_ini_builder.c (cgi_main.c, php_cli.c, fpm_main.c, phpdbg.c); ours then reads every call of a ctype.h function left in the tree of 7.4 (361 calls; the list and the script are in the research of this patch) and casts in the code that php-src 8.2 no longer has, which his port leaves with a plain char: stripos() with a needle that is not a string, strripos() with a needle of one character, lcfirst(), the case-insensitive php_char_to_str_ex() and php_tag_find() of strip_tags() in string.c, the column names of PDO in lower case (pdo_stmt.c), the parameter names of pdo_firebird, ezmlm_hash(), the EBCDIC branch of rawurlencode(), base64 and the case of ids in libxmlrpc, and the format code of phpdbg (phpdbg_out.c, a copy of that of main/snprintf.c, with its text); in strripos() the lowered needle is compared as an unsigned char as well, or a needle above 0x7f would stop matching; the calls left without a cast have an unsigned char or the int of a getc as their argument
 diff --git a/Zend/zend_compile.c b/Zend/zend_compile.c
 index 8b8cc3015d..7777b37781 100644
 --- a/Zend/zend_compile.c
@@ -466,10 +464,10 @@ index 71d41002cf..b077c529cc 100644
  				}
  				query_type |= PDO_PLACEHOLDER_NAMED;
 diff --git a/ext/pdo/pdo_stmt.c b/ext/pdo/pdo_stmt.c
-index adc921bbd7..0181c1c1a4 100644
+index adc921bbd7..62d07ad297 100644
 --- a/ext/pdo/pdo_stmt.c
 +++ b/ext/pdo/pdo_stmt.c
-@@ -210,7 +210,7 @@ int pdo_stmt_describe_columns(pdo_stmt_t *stmt) /* {{{ */
+@@ -210,13 +210,13 @@ int pdo_stmt_describe_columns(pdo_stmt_t *stmt) /* {{{ */
  			switch (stmt->dbh->desired_case) {
  				case PDO_CASE_UPPER:
  					while (*s != '\0') {
@@ -478,6 +476,26 @@ index adc921bbd7..0181c1c1a4 100644
  						s++;
  					}
  					break;
+ 				case PDO_CASE_LOWER:
+ 					while (*s != '\0') {
+-						*s = tolower(*s);
++						*s = tolower((unsigned char)*s);
+ 						s++;
+ 					}
+ 					break;
+diff --git a/ext/pdo_firebird/firebird_statement.c b/ext/pdo_firebird/firebird_statement.c
+index 263f16fdf2..f4d01da8e4 100644
+--- a/ext/pdo_firebird/firebird_statement.c
++++ b/ext/pdo_firebird/firebird_statement.c
+@@ -767,7 +767,7 @@ static int firebird_stmt_param_hook(pdo_stmt_t *stmt, struct pdo_bound_param_dat
+ 						if (!param->is_param) {
+ 							char *s = ZSTR_VAL(param->name);
+ 							while (*s != '\0') {
+-								*s = toupper(*s);
++								*s = toupper((unsigned char)*s);
+ 								s++;
+ 							}
+ 						}
 diff --git a/ext/standard/dl.c b/ext/standard/dl.c
 index bef2e51e6f..6e0aae72b2 100644
 --- a/ext/standard/dl.c
@@ -491,6 +509,28 @@ index bef2e51e6f..6e0aae72b2 100644
  		} else {
  			(*errp) = estrdup("<No message>");
  		}
+diff --git a/ext/standard/exec.c b/ext/standard/exec.c
+index db92ea724b..90fb049d8a 100644
+--- a/ext/standard/exec.c
++++ b/ext/standard/exec.c
+@@ -149,7 +149,7 @@ PHPAPI int php_exec(int type, char *cmd, zval *array, zval *return_value)
+ 			} else if (type == 2) {
+ 				/* strip trailing whitespaces */
+ 				l = bufl;
+-				while (l-- > 0 && isspace(((unsigned char *)buf)[l]));
++				while (l-- > 0 && isspace((unsigned char)buf[l]));
+ 				if (l != (bufl - 1)) {
+ 					bufl = l + 1;
+ 					buf[bufl] = '\0';
+@@ -169,7 +169,7 @@ PHPAPI int php_exec(int type, char *cmd, zval *array, zval *return_value)
+ 			/* strip trailing whitespaces if we have not done so already */
+ 			if ((type == 2 && buf != b) || type != 2) {
+ 				l = bufl;
+-				while (l-- > 0 && isspace(((unsigned char *)buf)[l]));
++				while (l-- > 0 && isspace((unsigned char)buf[l]));
+ 				if (l != (bufl - 1)) {
+ 					bufl = l + 1;
+ 					buf[bufl] = '\0';
 diff --git a/ext/standard/file.c b/ext/standard/file.c
 index 3bd3421603..bf9d45da55 100644
 --- a/ext/standard/file.c
@@ -620,6 +660,19 @@ index e9c46ba083..a2e39f7d5d 100644
  		return FAILURE;
  	}
  
+diff --git a/ext/standard/mail.c b/ext/standard/mail.c
+index b27923aca1..60a65f289f 100644
+--- a/ext/standard/mail.c
++++ b/ext/standard/mail.c
+@@ -79,7 +79,7 @@ PHP_FUNCTION(ezmlm_hash)
+ 	ZEND_PARSE_PARAMETERS_END();
+ 
+ 	for (j = 0; j < str_len; j++) {
+-		h = (h + (h << 5)) ^ (zend_ulong) (unsigned char) tolower(str[j]);
++		h = (h + (h << 5)) ^ (zend_ulong) (unsigned char) tolower((unsigned char)str[j]);
+ 	}
+ 
+ 	h = (h % 53);
 diff --git a/ext/standard/math.c b/ext/standard/math.c
 index ba7e3944aa..d8675be9bc 100644
 --- a/ext/standard/math.c
@@ -753,7 +806,7 @@ index fc48315973..d62b910dbd 100644
  				if (*string == '\0') {
  					goto done;
  				}
-@@ -817,7 +817,7 @@ PHPAPI int php_sscanf_internal( char *string, char *format,
+@@ -817,7 +817,7 @@ literal:
  		if (!(flags & SCAN_NOSKIP)) {
  			while (*string != '\0') {
  				sch = *string;
@@ -762,7 +815,7 @@ index fc48315973..d62b910dbd 100644
  					break;
  				}
  				string++;
-@@ -843,7 +843,7 @@ PHPAPI int php_sscanf_internal( char *string, char *format,
+@@ -843,7 +843,7 @@ literal:
  				end = string;
  				while (*end != '\0') {
  					sch = *end;
@@ -785,9 +838,60 @@ index 0f46fbfdfe..7530e249dd 100644
  			if (_small == 0) {
  				/* remember first valid char */
 diff --git a/ext/standard/string.c b/ext/standard/string.c
-index 825d1b7fe4..7d370450c6 100644
+index 825d1b7fe4..d0a0c04e85 100644
 --- a/ext/standard/string.c
 +++ b/ext/standard/string.c
+@@ -2046,7 +2046,7 @@ PHP_FUNCTION(stripos)
+ 			"Use an explicit chr() call to preserve the current behavior");
+ 
+ 		haystack_dup = php_string_tolower(haystack);
+-		needle_char[0] = tolower(needle_char[0]);
++		needle_char[0] = tolower((unsigned char)needle_char[0]);
+ 		needle_char[1] = '\0';
+ 		found = (char*)php_memnstr(ZSTR_VAL(haystack_dup) + offset,
+ 							needle_char,
+@@ -2197,9 +2197,9 @@ PHP_FUNCTION(strripos)
+ 			e = ZSTR_VAL(haystack) + (ZSTR_LEN(haystack) + (size_t)offset);
+ 		}
+ 		/* Borrow that ord_needle buffer to avoid repeatedly tolower()ing needle */
+-		*ZSTR_VAL(ord_needle) = tolower(*ZSTR_VAL(needle));
++		*ZSTR_VAL(ord_needle) = tolower((unsigned char)*ZSTR_VAL(needle));
+ 		while (e >= p) {
+-			if (tolower(*e) == *ZSTR_VAL(ord_needle)) {
++			if (tolower((unsigned char)*e) == (unsigned char)*ZSTR_VAL(ord_needle)) {
+ 				ZSTR_ALLOCA_FREE(ord_needle, use_heap);
+ 				RETURN_LONG(e - p + (offset > 0 ? offset : 0));
+ 			}
+@@ -2843,7 +2843,7 @@ PHP_FUNCTION(ucfirst)
+    Lowercase the first character of the word in a native string */
+ static zend_string* php_lcfirst(zend_string *str)
+ {
+-	unsigned char r = tolower(ZSTR_VAL(str)[0]);
++	unsigned char r = tolower((unsigned char)ZSTR_VAL(str)[0]);
+ 	if (r == ZSTR_VAL(str)[0]) {
+ 		return zend_string_copy(str);
+ 	} else {
+@@ -3153,9 +3153,9 @@ static zend_string* php_char_to_str_ex(zend_string *str, char from, char *to, si
+ 			p++;
+ 		}
+ 	} else {
+-		lc_from = tolower(from);
++		lc_from = tolower((unsigned char)from);
+ 		for (source = ZSTR_VAL(str); source < source_end; source++) {
+-			if (tolower(*source) == lc_from) {
++			if (tolower((unsigned char)*source) == lc_from) {
+ 				char_count++;
+ 			}
+ 		}
+@@ -3191,7 +3191,7 @@ static zend_string* php_char_to_str_ex(zend_string *str, char from, char *to, si
+ 		}
+ 	} else {
+ 		for (source = ZSTR_VAL(str); source < source_end; source++) {
+-			if (tolower(*source) == lc_from) {
++			if (tolower((unsigned char)*source) == lc_from) {
+ 				if (replace_count) {
+ 					*replace_count += 1;
+ 				}
 @@ -3773,9 +3773,9 @@ PHPAPI void php_stripcslashes(zend_string *str)
  				case 'f':  *target++='\f'; nlen--; break;
  				case '\\': *target++='\\'; nlen--; break;
@@ -818,6 +922,15 @@ index 825d1b7fe4..7d370450c6 100644
  				tmp--;
  				block_end--;
  			}
+@@ -5098,7 +5098,7 @@ int php_tag_find(char *tag, size_t len, const char *set) {
+ 
+ 	n = norm;
+ 	t = tag;
+-	c = tolower(*t);
++	c = tolower((unsigned char)*t);
+ 	/*
+ 	   normalize the tag removing leading and trailing whitespace
+ 	   and turn any <a whatever...> into just <a> and any </tag>
 @@ -5113,7 +5113,7 @@ int php_tag_find(char *tag, size_t len, const char *set) {
  				done =1;
  				break;
@@ -827,7 +940,16 @@ index 825d1b7fe4..7d370450c6 100644
  					if (state == 0) {
  						state=1;
  					}
-@@ -5215,7 +5215,7 @@ PHPAPI size_t php_strip_tags_ex(char *rbuf, size_t len, uint8_t *stateptr, const
+@@ -5126,7 +5126,7 @@ int php_tag_find(char *tag, size_t len, const char *set) {
+ 				}
+ 				break;
+ 		}
+-		c = tolower(*(++t));
++		c = tolower((unsigned char)*(++t));
+ 	}
+ 	*(n++) = '>';
+ 	*n = '\0';
+@@ -5215,7 +5215,7 @@ state_0:
  			if (in_q) {
  				break;
  			}
@@ -836,7 +958,7 @@ index 825d1b7fe4..7d370450c6 100644
  				*(rp++) = c;
  				break;
  			}
-@@ -5262,7 +5262,7 @@ PHPAPI size_t php_strip_tags_ex(char *rbuf, size_t len, uint8_t *stateptr, const
+@@ -5262,7 +5262,7 @@ state_1:
  			if (in_q) {
  				break;
  			}
@@ -941,7 +1063,7 @@ index d2e267bb3f..82d7a1bf27 100644
  			strlen--;
  		}
 diff --git a/ext/standard/url.c b/ext/standard/url.c
-index eaad48a1ba..900523e33d 100644
+index eaad48a1ba..0f7ced4042 100644
 --- a/ext/standard/url.c
 +++ b/ext/standard/url.c
 @@ -124,7 +124,7 @@ PHPAPI php_url *php_url_parse_ex2(char const *str, size_t length, zend_bool *has
@@ -997,6 +1119,15 @@ index eaad48a1ba..900523e33d 100644
  #ifndef CHARSET_EBCDIC
  			*dest = (char) php_htoi(data + 1);
  #else
+@@ -596,7 +596,7 @@ PHPAPI zend_string *php_raw_url_encode(char const *s, size_t len)
+ 			ret[y++] = hexchars[(unsigned char) c >> 4];
+ 			ret[y] = hexchars[(unsigned char) c & 15];
+ #else /*CHARSET_EBCDIC*/
+-		if (!isalnum(c) && strchr("_-.~", c) != NULL) {
++		if (!isalnum((unsigned char)c) && strchr("_-.~", c) != NULL) {
+ 			ret[y++] = '%';
+ 			ret[y++] = hexchars[os_toascii[(unsigned char) c] >> 4];
+ 			ret[y] = hexchars[os_toascii[(unsigned char) c] & 15];
 @@ -649,8 +649,8 @@ PHPAPI size_t php_raw_url_decode(char *str, size_t len)
  	char *data = str;
  
@@ -1008,7 +1139,7 @@ index eaad48a1ba..900523e33d 100644
  #ifndef CHARSET_EBCDIC
  			*dest = (char) php_htoi(data + 1);
  #else
-@@ -716,7 +716,7 @@ PHP_FUNCTION(get_headers)
+@@ -716,7 +716,7 @@ no_name_header:
  				c = *p;
  				*p = '\0';
  				s = p + 1;
@@ -1109,6 +1240,34 @@ index e4353130d6..fa361bb9b2 100644
  				compare = -1;
  			} else {
  				compare = php_version_compare("#N#", p2);
+diff --git a/ext/xmlrpc/libxmlrpc/base64.c b/ext/xmlrpc/libxmlrpc/base64.c
+index 7383c911e5..6745ced9db 100644
+--- a/ext/xmlrpc/libxmlrpc/base64.c
++++ b/ext/xmlrpc/libxmlrpc/base64.c
+@@ -150,7 +150,7 @@ void base64_decode_xmlrpc(struct buffer_st *bfr, const char *source, int length)
+ 	      c = *(source++);
+ 	      offset++;
+ 	      if (offset > length) endoffile = 1;
+-	      if (isspace(c) || c == '\n' || c == '\r') continue;
++	      if (isspace((unsigned char)c) || c == '\n' || c == '\r') continue;
+ 	      break;
+ 	    }
+ 
+diff --git a/ext/xmlrpc/libxmlrpc/xmlrpc.c b/ext/xmlrpc/libxmlrpc/xmlrpc.c
+index 3d6460be76..d11aaec904 100644
+--- a/ext/xmlrpc/libxmlrpc/xmlrpc.c
++++ b/ext/xmlrpc/libxmlrpc/xmlrpc.c
+@@ -904,8 +904,8 @@ const char *XMLRPC_SetValueID_Case(XMLRPC_VALUE value, const char* id, int len,
+             for(i = 0; i < value->id.len; i++) {
+ 					value->id.str[i] =
+ 					(id_case ==
+-					 xmlrpc_case_lower) ? tolower (value->id.
+-															 str[i]) : toupper (value->
++					 xmlrpc_case_lower) ? tolower ((unsigned char) value->id.
++															 str[i]) : toupper ((unsigned char) value->
+ 																					  id.
+ 																					  str[i]);
+             }
 diff --git a/main/SAPI.c b/main/SAPI.c
 index a5a68f8c68..e4f8d49ce0 100644
 --- a/main/SAPI.c
@@ -1525,7 +1684,7 @@ diff --git a/sapi/phpdbg/phpdbg.c b/sapi/phpdbg/phpdbg.c
 index 0f1f03625c..796473b74f 100644
 --- a/sapi/phpdbg/phpdbg.c
 +++ b/sapi/phpdbg/phpdbg.c
-@@ -1473,7 +1473,7 @@ int main(int argc, char **argv) /* {{{ */
+@@ -1473,7 +1473,7 @@ phpdbg_main:
  
  				if ((val = strchr(php_optarg, '='))) {
  				  val++;
@@ -1550,6 +1709,52 @@ index 4845acca9a..8c79707919 100644
  			trimmed++;
  
  		trimmed = estrdup(trimmed);
+diff --git a/sapi/phpdbg/phpdbg_out.c b/sapi/phpdbg/phpdbg_out.c
+index 665df6d08b..affe1bb82c 100644
+--- a/sapi/phpdbg/phpdbg_out.c
++++ b/sapi/phpdbg/phpdbg_out.c
+@@ -75,11 +75,11 @@ typedef struct buf_area buffy;
+ #define NUM( c )			( c - '0' )
+ 
+ #define STR_TO_DEC( str, num )		\
+-    num = NUM( *str++ ) ;		\
+-    while ( isdigit((int)*str ) )		\
++    num = NUM( *(str)++ ) ;		\
++    while ( isdigit((unsigned char)*(str) ) )		\
+     {					\
+ 	num *= 10 ;			\
+-	num += NUM( *str++ ) ;		\
++	num += NUM( *(str)++ ) ;		\
+     }
+ 
+ /*
+@@ -184,7 +184,7 @@ static int format_converter(register buffy *odp, const char *fmt, zend_bool esca
+ 			/*
+ 			 * Try to avoid checking for flags, width or precision
+ 			 */
+-			if (isascii((int)*fmt) && !islower((int)*fmt)) {
++			if (isascii((unsigned char)*fmt) && !islower((unsigned char)*fmt)) {
+ 				/*
+ 				 * Recognize flags: -, #, BLANK, +
+ 				 */
+@@ -206,7 +206,7 @@ static int format_converter(register buffy *odp, const char *fmt, zend_bool esca
+ 				/*
+ 				 * Check if a width was specified
+ 				 */
+-				if (isdigit((int)*fmt)) {
++				if (isdigit((unsigned char)*fmt)) {
+ 					STR_TO_DEC(fmt, min_width);
+ 					adjust_width = YES;
+ 				} else if (*fmt == '*') {
+@@ -226,7 +226,7 @@ static int format_converter(register buffy *odp, const char *fmt, zend_bool esca
+ 				if (*fmt == '.') {
+ 					adjust_precision = YES;
+ 					fmt++;
+-					if (isdigit((int)*fmt)) {
++					if (isdigit((unsigned char)*fmt)) {
+ 						STR_TO_DEC(fmt, precision);
+ 					} else if (*fmt == '*') {
+ 						precision = va_arg(ap, int);
 diff --git a/sapi/phpdbg/phpdbg_prompt.c b/sapi/phpdbg/phpdbg_prompt.c
 index 6b0de5c021..0d2b2babcb 100644
 --- a/sapi/phpdbg/phpdbg_prompt.c
