@@ -1,126 +1,12 @@
-Description: GHSA-v8xr-gpvj-cx9g (CVE-2025-1217): the http:// stream wrapper took folded lines of a response header (a line that starts with a space or a tab) for headers of their own
-Origin: php-src commit d20b4c97a9f883b62b65b82d939c5af9a2028ef1 (Jakub Zelenka, 11.03.2025, PHP-8.1), adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (bf4a8df2b3)
-Via: remicollet/php-src-security PHP-7.4-security-backports bf4a8df2b3 (Remi Collet, 17.03.2025)
-Compared: bf4a8df2b3 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken: his port of the php-src fix to 7.4 (18 lines of code his own, 15 of php-src not as they are, tests adapted); our own port not made in this review
+Description: GHSA-v8xr-gpvj-cx9g (CVE-2025-1217): the http:// stream wrapper took folded lines of a response header (a line that starts with a space or a tab) for headers of their own; with it bug #80256, the dechunk filter of a response that redirects freed before the redirect is followed
+Origin: php-src commit d20b4c97a9f883b62b65b82d939c5af9a2028ef1 (Jakub Zelenka, 11.03.2025, PHP-8.1), adapted to PHP 7.4 by aZBSD.com, aZsupport.com; php-src commits 1c157d3fa2e102ccf375ec4c1ddca8770208dae7 (Nikita Popov, 20.10.2020, PHP-8.0; bug #80256, its fix and its test for the server.inc of 7.4) and b8731767d83acf5ae2be6a26eab7f6721c94eb64 (Jakub Zelenka, 31.12.2024, PHP-8.1; ServerClientTestCase.inc with ports chosen by the system, which the tests of the fix need)
+Compared: bf4a8df2b3 of remicollet/php-src-security PHP-7.4-security-backports (Remi Collet): combined: ours, and after his port the fix of bug #80256, which his port brings along without naming it, here from php-src 1c157d3fa2 with its test (his port has no test of it); ours better: 7.4 frees the dechunk filter at the end of the function when no stream is returned, and the fix adds exits there for an invalid header line: his port drops that free (the code of PHP 8.1), so a response with a chunked Transfer-Encoding and an invalid line after it leaks the filter (php-src put the free back in 8.4, 4fd56dc469); the header line read before the invalid one is freed too (php-src and his port leak it until the fix of GHSA-mmf9-xm3v-hg2x); the header info is set before the first jump to the end of the function, which reads it (the place php-src gave it in the fix of GHSA-52jp-hrpf-2jff); the trim does not read the byte before the line; declarations before code, as the rest of 7.4 (his: C99); the tests: the helper of php-src goes to ext/standard/tests/http/ServerClientTestCase.inc at once and ext/openssl/tests is left as it is (his port replaces the helper of the OpenSSL tests, which their fixed ports do not work with, until his later commit 8a2195d2c6, backport-032, moves it), and a sixth test of our own, an invalid line after a chunked Transfer-Encoding and one more header
 
-diff --git a/ext/openssl/tests/ServerClientTestCase.inc b/ext/openssl/tests/ServerClientTestCase.inc
-index 753366df6f..c74da44410 100644
---- a/ext/openssl/tests/ServerClientTestCase.inc
-+++ b/ext/openssl/tests/ServerClientTestCase.inc
-@@ -4,14 +4,19 @@ const WORKER_ARGV_VALUE = 'RUN_WORKER';
- 
- const WORKER_DEFAULT_NAME = 'server';
- 
--function phpt_notify($worker = WORKER_DEFAULT_NAME)
-+function phpt_notify(string $worker = WORKER_DEFAULT_NAME, string $message = ""): void
- {
--    ServerClientTestCase::getInstance()->notify($worker);
-+    ServerClientTestCase::getInstance()->notify($worker, $message);
- }
- 
--function phpt_wait($worker = WORKER_DEFAULT_NAME, $timeout = null)
-+function phpt_wait($worker = WORKER_DEFAULT_NAME, $timeout = null): ?string
- {
--    ServerClientTestCase::getInstance()->wait($worker, $timeout);
-+    return ServerClientTestCase::getInstance()->wait($worker, $timeout);
-+}
-+
-+function phpt_notify_server_start($server): void
-+{
-+    ServerClientTestCase::getInstance()->notify_server_start($server);
- }
- 
- function phpt_has_sslv3() {
-@@ -119,43 +124,73 @@ class ServerClientTestCase
-         eval($code);
-     }
- 
--    public function run($masterCode, $workerCode)
-+    /**
-+     * Run client and all workers
-+     *
-+     * @param string       $clientCode The client PHP code
-+     * @param string|array $workerCode
-+     * @param bool         $ephemeral Select whether automatic port selection and automatic awaiting is used
-+     * @return void
-+     * @throws Exception
-+     */
-+    public function run(string $clientCode, $workerCode, bool $ephemeral = true): void
-     {
-         if (!is_array($workerCode)) {
-             $workerCode = [WORKER_DEFAULT_NAME => $workerCode];
-         }
--        foreach ($workerCode as $worker => $code) {
-+        reset($workerCode);
-+        $code = current($workerCode);
-+        $worker = key($workerCode);
-+        while ($worker != null) {
-             $this->spawnWorkerProcess($worker, $this->stripPhpTagsFromCode($code));
-+            $code = next($workerCode);
-+            if ($ephemeral) {
-+                $addr = trim($this->wait($worker));
-+                if (empty($addr)) {
-+                    throw new \Exception("Failed server start");
-+                }
-+                if ($code === false) {
-+                    $clientCode = preg_replace('/{{\s*ADDR\s*}}/', $addr, $clientCode);
-+                } else {
-+                    $code = preg_replace('/{{\s*ADDR\s*}}/', $addr, $code);
-+                }
-+            }
-+            $worker = key($workerCode);
-         }
--        eval($this->stripPhpTagsFromCode($masterCode));
-+
-+        eval($this->stripPhpTagsFromCode($clientCode));
-         foreach ($workerCode as $worker => $code) {
-             $this->cleanupWorkerProcess($worker);
-         }
-     }
- 
--    public function wait($worker, $timeout = null)
-+    public function wait($worker, $timeout = null): ?string
-     {
-         $handle = $this->isWorker ? STDIN : $this->workerStdOut[$worker];
-         if ($timeout === null) {
--            fgets($handle);
--            return true;
-+            return fgets($handle);
-         }
- 
-         stream_set_blocking($handle, false);
-         $read = [$handle];
-         $result = stream_select($read, $write, $except, $timeout);
-         if (!$result) {
--            return false;
-+            return null;
-         }
- 
--        fgets($handle);
-+        $result = fgets($handle);
-         stream_set_blocking($handle, true);
--        return true;
-+        return $result;
-+    }
-+
-+    public function notify(string $worker, string $message = ""): void
-+    {
-+        fwrite($this->isWorker ? STDOUT : $this->workerStdIn[$worker], "$message\n");
-     }
- 
--    public function notify($worker)
-+    public function notify_server_start($server): void
-     {
--        fwrite($this->isWorker ? STDOUT : $this->workerStdIn[$worker], "\n");
-+        echo stream_socket_get_name($server, false) . "\n";
-     }
- }
- 
 diff --git a/ext/standard/http_fopen_wrapper.c b/ext/standard/http_fopen_wrapper.c
-index aeeb438f0f..08386cfafc 100644
+index aeeb438f0f..7c36bbc973 100644
 --- a/ext/standard/http_fopen_wrapper.c
 +++ b/ext/standard/http_fopen_wrapper.c
-@@ -116,6 +116,172 @@ static zend_bool check_has_header(const char *headers, const char *header) {
+@@ -116,6 +116,179 @@ static zend_bool check_has_header(const char *headers, const char *header) {
  	return 0;
  }
  
@@ -145,7 +31,9 @@ index aeeb438f0f..08386cfafc 100644
 +		size_t *http_header_line_length)
 +{
 +	char *http_header_line_end = http_header_line + *http_header_line_length - 1;
-+	while (http_header_line_end >= http_header_line && 
++	zend_bool space_trim;
++
++	while (http_header_line_end >= http_header_line &&
 +			(*http_header_line_end == '\n' || *http_header_line_end == '\r')) {
 +		http_header_line_end--;
 +	}
@@ -156,7 +44,8 @@ index aeeb438f0f..08386cfafc 100644
 +	* > optional trailing whitespace. */
 +
 +	/* Strip trailing whitespace */
-+	zend_bool space_trim = (*http_header_line_end == ' ' || *http_header_line_end == '\t');
++	space_trim = (http_header_line_end >= http_header_line &&
++			(*http_header_line_end == ' ' || *http_header_line_end == '\t'));
 +	if (space_trim) {
 +		do {
 +			http_header_line_end--;
@@ -181,6 +70,9 @@ index aeeb438f0f..08386cfafc 100644
 +	char *last_header_line = ZSTR_VAL(last_header_line_str);
 +	size_t last_header_line_length = ZSTR_LEN(last_header_line_str);
 +	char *last_header_line_end = ZSTR_VAL(last_header_line_str) + ZSTR_LEN(last_header_line_str) - 1;
++	char *last_header_value;
++	zend_bool store_header = 1;
++	zval *tmpzval = NULL;
 +
 +	/* Process non empty header line. */
 +	if (header_line && (*header_line != '\n' && *header_line != '\r')) {
@@ -192,9 +84,11 @@ index aeeb438f0f..08386cfafc 100644
 +		}
 +
 +		/* Process folding headers if starting with a space or a tab. */
-+		if (header_line && (*header_line == ' ' || *header_line == '\t')) {
++		if (*header_line == ' ' || *header_line == '\t') {
 +			char *http_folded_header_line = header_line;
 +			size_t http_folded_header_line_length = *header_line_length;
++			zend_string *extended_header_str;
++
 +			/* Remove the leading white spaces. */
 +			while (*http_folded_header_line == ' ' || *http_folded_header_line == '\t') {
 +				http_folded_header_line++;
@@ -204,11 +98,13 @@ index aeeb438f0f..08386cfafc 100644
 +			 * php_stream_http_response_header_trim above. */
 +			ZEND_ASSERT(http_folded_header_line_length > 0);
 +			/* Concatenate last header line, space and current header line. */
-+			zend_string *extended_header_str = zend_string_alloc(last_header_line_length + 1 + http_folded_header_line_length, 0);
++			extended_header_str = zend_string_safe_alloc(1, last_header_line_length,
++					http_folded_header_line_length + 1, 0);
 +			memcpy(ZSTR_VAL(extended_header_str), last_header_line, last_header_line_length);
 +			ZSTR_VAL(extended_header_str)[last_header_line_length] = ' ';
-+			memcpy(ZSTR_VAL(extended_header_str) + last_header_line_length + 1, http_folded_header_line, http_folded_header_line_length);
-+			ZSTR_VAL(extended_header_str)[ZSTR_LEN(extended_header_str)] = 0;
++			memcpy(ZSTR_VAL(extended_header_str) + last_header_line_length + 1,
++					http_folded_header_line, http_folded_header_line_length);
++			ZSTR_VAL(extended_header_str)[ZSTR_LEN(extended_header_str)] = '\0';
 +			zend_string_efree(last_header_line_str);
 +			last_header_line_str = extended_header_str;
 +			/* Return new header line. */
@@ -217,7 +113,7 @@ index aeeb438f0f..08386cfafc 100644
 +	}
 +
 +	/* Find header separator position. */
-+	char *last_header_value = memchr(last_header_line, ':', last_header_line_length);
++	last_header_value = memchr(last_header_line, ':', last_header_line_length);
 +	if (last_header_value) {
 +		last_header_value++; /* Skip ':'. */
 +
@@ -231,9 +127,6 @@ index aeeb438f0f..08386cfafc 100644
 +		 * an empty string. */
 +		last_header_value = last_header_line_end;
 +	}
-+
-+	zend_bool store_header = 1;
-+	zval *tmpzval = NULL;
 +
 +	if (!strncasecmp(last_header_line, "Location:", sizeof("Location:")-1)) {
 +		/* Check if the location should be followed. */
@@ -293,7 +186,7 @@ index aeeb438f0f..08386cfafc 100644
  static php_stream *php_stream_url_wrap_http_ex(php_stream_wrapper *wrapper,
  		const char *path, const char *mode, int options, zend_string **opened_path,
  		php_stream_context *context, int redirect_max, int flags,
-@@ -128,11 +294,12 @@ static php_stream *php_stream_url_wrap_http_ex(php_stream_wrapper *wrapper,
+@@ -128,11 +301,12 @@ static php_stream *php_stream_url_wrap_http_ex(php_stream_wrapper *wrapper,
  	zend_string *tmp = NULL;
  	char *ua_str = NULL;
  	zval *ua_zval = NULL, *tmpzval = NULL, ssl_proxy_peer_name;
@@ -308,7 +201,7 @@ index aeeb438f0f..08386cfafc 100644
  	int eol_detect = 0;
  	char *transport_string;
  	zend_string *errstr = NULL;
-@@ -143,8 +310,6 @@ static php_stream *php_stream_url_wrap_http_ex(php_stream_wrapper *wrapper,
+@@ -143,8 +317,6 @@ static php_stream *php_stream_url_wrap_http_ex(php_stream_wrapper *wrapper,
  	char *user_headers = NULL;
  	int header_init = ((flags & HTTP_WRAPPER_HEADER_INIT) != 0);
  	int redirected = ((flags & HTTP_WRAPPER_REDIRECTED) != 0);
@@ -317,7 +210,16 @@ index aeeb438f0f..08386cfafc 100644
  	int response_code;
  	smart_str req_buf = {0};
  	zend_bool custom_request_method;
-@@ -657,8 +822,6 @@ static php_stream *php_stream_url_wrap_http_ex(php_stream_wrapper *wrapper,
+@@ -357,6 +529,8 @@ finish:
+ 		}
+ 	}
+ 
++	php_stream_http_response_header_info_init(&header_info);
++
+ 	if (stream == NULL)
+ 		goto out;
+ 
+@@ -657,8 +831,6 @@ finish:
  	/* send it */
  	php_stream_write(stream, ZSTR_VAL(req_buf.s), ZSTR_LEN(req_buf.s));
  
@@ -326,14 +228,11 @@ index aeeb438f0f..08386cfafc 100644
  	if (Z_ISUNDEF_P(response_header)) {
  		array_init(response_header);
  	}
-@@ -736,125 +899,101 @@ static php_stream *php_stream_url_wrap_http_ex(php_stream_wrapper *wrapper,
- 		}
+@@ -737,124 +909,97 @@ finish:
  	}
  
--	/* read past HTTP headers */
-+	php_stream_http_response_header_info_init(&header_info);
- 
-+	/* read past HTTP headers */
+ 	/* read past HTTP headers */
+-
  	while (!php_stream_eof(stream)) {
  		size_t http_header_line_length;
  
@@ -390,7 +289,7 @@ index aeeb438f0f..08386cfafc 100644
 -				http_header_value = e;
 +				last_line = 0;
  			}
--
+ 
 -			if (!strncasecmp(http_header_line, "Location:", sizeof("Location:")-1)) {
 -				if (context && (tmpzval = php_stream_context_get_option(context, "http", "follow_location")) != NULL) {
 -					follow_location = zval_is_true(tmpzval);
@@ -401,7 +300,6 @@ index aeeb438f0f..08386cfafc 100644
 -					see http://www.w3.org/Protocols/rfc2616/rfc2616-sec10.html#sec10.3.1
 -					RFC 7238 defines 308: http://tools.ietf.org/html/rfc7238 */
 -					follow_location = 0;
-+			
 +			if (last_header_line_str != NULL) {
 +				/* Parse last header line. */
 +				last_header_line_str = php_stream_http_response_headers_parse(stream, context,
@@ -469,8 +367,8 @@ index aeeb438f0f..08386cfafc 100644
 -		if (!follow_location || (((options & STREAM_ONLY_GET_HEADERS) || ignore_errors) && redirect_max <= 1)) {
 +	/* If the stream was closed early, we still want to process the last line to keep BC. */
 +	if (last_header_line_str != NULL) {
-+		php_stream_http_response_headers_parse(stream, context, options, last_header_line_str,
-+				NULL, NULL, response_code, response_header, &header_info);
++		last_header_line_str = php_stream_http_response_headers_parse(stream, context, options,
++				last_header_line_str, NULL, NULL, response_code, response_header, &header_info);
 +	}
 +
 +	if (!reqok || (header_info.location[0] != '\0' && header_info.follow_location)) {
@@ -502,8 +400,7 @@ index aeeb438f0f..08386cfafc 100644
 -							strncasecmp(location, "https://", sizeof("https://")-1) &&
 -							strncasecmp(location, "ftp://", sizeof("ftp://")-1) &&
 -							strncasecmp(location, "ftps://", sizeof("ftps://")-1)))
-+			if (strlen(header_info.location) < 8 ||
-+					(strncasecmp(header_info.location, "http://", sizeof("http://")-1) &&
++			if (strlen(header_info.location)<8 || (strncasecmp(header_info.location, "http://", sizeof("http://")-1) &&
 +							strncasecmp(header_info.location, "https://", sizeof("https://")-1) &&
 +							strncasecmp(header_info.location, "ftp://", sizeof("ftp://")-1) &&
 +							strncasecmp(header_info.location, "ftps://", sizeof("ftps://")-1)))
@@ -515,17 +412,15 @@ index aeeb438f0f..08386cfafc 100644
  						char *s = strrchr(ZSTR_VAL(resource->path), '/');
  						if (!s) {
  							s = ZSTR_VAL(resource->path);
-@@ -870,15 +1009,17 @@ static php_stream *php_stream_url_wrap_http_ex(php_stream_wrapper *wrapper,
+@@ -870,15 +1015,15 @@ finish:
  						if (resource->path &&
  							ZSTR_VAL(resource->path)[0] == '/' &&
  							ZSTR_VAL(resource->path)[1] == '\0') {
 -							snprintf(loc_path, sizeof(loc_path) - 1, "%s%s", ZSTR_VAL(resource->path), location);
-+							snprintf(loc_path, sizeof(loc_path) - 1, "%s%s",
-+									ZSTR_VAL(resource->path), header_info.location);
++							snprintf(loc_path, sizeof(loc_path) - 1, "%s%s", ZSTR_VAL(resource->path), header_info.location);
  						} else {
 -							snprintf(loc_path, sizeof(loc_path) - 1, "%s/%s", ZSTR_VAL(resource->path), location);
-+							snprintf(loc_path, sizeof(loc_path) - 1, "%s/%s",
-+									ZSTR_VAL(resource->path), header_info.location);
++							snprintf(loc_path, sizeof(loc_path) - 1, "%s/%s", ZSTR_VAL(resource->path), header_info.location);
  						}
  					} else {
 -						snprintf(loc_path, sizeof(loc_path) - 1, "/%s", location);
@@ -537,7 +432,7 @@ index aeeb438f0f..08386cfafc 100644
  				}
  				if ((use_ssl && resource->port != 443) || (!use_ssl && resource->port != 80)) {
  					snprintf(new_path, sizeof(new_path) - 1, "%s://%s:%d%s", ZSTR_VAL(resource->scheme), ZSTR_VAL(resource->host), resource->port, loc_path);
-@@ -886,7 +1027,7 @@ static php_stream *php_stream_url_wrap_http_ex(php_stream_wrapper *wrapper,
+@@ -886,7 +1031,7 @@ finish:
  					snprintf(new_path, sizeof(new_path) - 1, "%s://%s%s", ZSTR_VAL(resource->scheme), ZSTR_VAL(resource->host), loc_path);
  				}
  			} else {
@@ -546,7 +441,19 @@ index aeeb438f0f..08386cfafc 100644
  			}
  
  			php_url_free(resource);
-@@ -939,7 +1080,7 @@ static php_stream *php_stream_url_wrap_http_ex(php_stream_wrapper *wrapper,
+@@ -931,6 +1076,11 @@ out:
+ 		efree(http_header_line);
+ 	}
+ 
++	/* a header line read before the response was found invalid */
++	if (last_header_line_str) {
++		zend_string_efree(last_header_line_str);
++	}
++
+ 	if (resource) {
+ 		php_url_free(resource);
+ 	}
+@@ -939,7 +1089,7 @@ out:
  		if (header_init) {
  			ZVAL_COPY(&stream->wrapperdata, response_header);
  		}
@@ -555,24 +462,266 @@ index aeeb438f0f..08386cfafc 100644
  
  		/* Restore original chunk size now that we're done with headers */
  		if (options & STREAM_WILL_CAST)
-@@ -955,12 +1096,8 @@ static php_stream *php_stream_url_wrap_http_ex(php_stream_wrapper *wrapper,
+@@ -955,12 +1105,12 @@ out:
  		/* restore mode */
  		strlcpy(stream->mode, mode, sizeof(stream->mode));
  
 -		if (transfer_encoding) {
 -			php_stream_filter_append(&stream->readfilters, transfer_encoding);
--		}
--	} else {
--		if (transfer_encoding) {
--			php_stream_filter_free(transfer_encoding);
 +		if (header_info.transfer_encoding) {
 +			php_stream_filter_append(&stream->readfilters, header_info.transfer_encoding);
  		}
+ 	} else {
+-		if (transfer_encoding) {
+-			php_stream_filter_free(transfer_encoding);
++		if (header_info.transfer_encoding) {
++			php_stream_filter_free(header_info.transfer_encoding);
+ 		}
  	}
  
+diff --git a/ext/standard/tests/http/ServerClientTestCase.inc b/ext/standard/tests/http/ServerClientTestCase.inc
+new file mode 100644
+index 0000000000..c74da44410
+--- /dev/null
++++ b/ext/standard/tests/http/ServerClientTestCase.inc
+@@ -0,0 +1,199 @@
++<?php
++
++const WORKER_ARGV_VALUE = 'RUN_WORKER';
++
++const WORKER_DEFAULT_NAME = 'server';
++
++function phpt_notify(string $worker = WORKER_DEFAULT_NAME, string $message = ""): void
++{
++    ServerClientTestCase::getInstance()->notify($worker, $message);
++}
++
++function phpt_wait($worker = WORKER_DEFAULT_NAME, $timeout = null): ?string
++{
++    return ServerClientTestCase::getInstance()->wait($worker, $timeout);
++}
++
++function phpt_notify_server_start($server): void
++{
++    ServerClientTestCase::getInstance()->notify_server_start($server);
++}
++
++function phpt_has_sslv3() {
++    static $result = null;
++    if (!is_null($result)) {
++        return $result;
++    }
++    $server = @stream_socket_server('sslv3://127.0.0.1:10013');
++    if ($result = !!$server) {
++        fclose($server);
++    }
++    return $result;
++}
++
++/**
++ * This is a singleton to let the wait/notify functions work
++ * I know it's horrible, but it's a means to an end
++ */
++class ServerClientTestCase
++{
++    private $isWorker = false;
++
++    private $workerHandle = [];
++
++    private $workerStdIn = [];
++
++    private $workerStdOut = [];
++
++    private static $instance;
++
++    public static function getInstance($isWorker = false)
++    {
++        if (!isset(self::$instance)) {
++            self::$instance = new self($isWorker);
++        }
++
++        return self::$instance;
++    }
++
++    public function __construct($isWorker = false)
++    {
++        if (!isset(self::$instance)) {
++            self::$instance = $this;
++        }
++
++        $this->isWorker = $isWorker;
++    }
++
++    private function spawnWorkerProcess($worker, $code)
++    {
++        if (defined("PHP_WINDOWS_VERSION_MAJOR")) {
++            $ini = php_ini_loaded_file();
++            $cmd = sprintf(
++                '%s %s "%s" %s',
++                PHP_BINARY, $ini ? "-n -c $ini" : "",
++                __FILE__,
++                WORKER_ARGV_VALUE
++            );
++        } else {
++            $cmd = sprintf(
++                '%s "%s" %s %s',
++                PHP_BINARY,
++                __FILE__,
++                WORKER_ARGV_VALUE,
++                $worker
++            );
++        }
++        $this->workerHandle[$worker] = proc_open(
++            $cmd,
++            [['pipe', 'r'], ['pipe', 'w'], STDERR],
++            $pipes
++        );
++        $this->workerStdIn[$worker] = $pipes[0];
++        $this->workerStdOut[$worker] = $pipes[1];
++
++        fwrite($this->workerStdIn[$worker], $code . "\n---\n");
++    }
++
++    private function cleanupWorkerProcess($worker)
++    {
++        fclose($this->workerStdIn[$worker]);
++        fclose($this->workerStdOut[$worker]);
++        proc_close($this->workerHandle[$worker]);
++    }
++
++    private function stripPhpTagsFromCode($code)
++    {
++        return preg_replace('/^\s*<\?(?:php)?|\?>\s*$/i', '', $code);
++    }
++
++    public function runWorker()
++    {
++        $code = '';
++
++        while (1) {
++            $line = fgets(STDIN);
++
++            if (trim($line) === "---") {
++                break;
++            }
++
++            $code .= $line;
++        }
++
++        eval($code);
++    }
++
++    /**
++     * Run client and all workers
++     *
++     * @param string       $clientCode The client PHP code
++     * @param string|array $workerCode
++     * @param bool         $ephemeral Select whether automatic port selection and automatic awaiting is used
++     * @return void
++     * @throws Exception
++     */
++    public function run(string $clientCode, $workerCode, bool $ephemeral = true): void
++    {
++        if (!is_array($workerCode)) {
++            $workerCode = [WORKER_DEFAULT_NAME => $workerCode];
++        }
++        reset($workerCode);
++        $code = current($workerCode);
++        $worker = key($workerCode);
++        while ($worker != null) {
++            $this->spawnWorkerProcess($worker, $this->stripPhpTagsFromCode($code));
++            $code = next($workerCode);
++            if ($ephemeral) {
++                $addr = trim($this->wait($worker));
++                if (empty($addr)) {
++                    throw new \Exception("Failed server start");
++                }
++                if ($code === false) {
++                    $clientCode = preg_replace('/{{\s*ADDR\s*}}/', $addr, $clientCode);
++                } else {
++                    $code = preg_replace('/{{\s*ADDR\s*}}/', $addr, $code);
++                }
++            }
++            $worker = key($workerCode);
++        }
++
++        eval($this->stripPhpTagsFromCode($clientCode));
++        foreach ($workerCode as $worker => $code) {
++            $this->cleanupWorkerProcess($worker);
++        }
++    }
++
++    public function wait($worker, $timeout = null): ?string
++    {
++        $handle = $this->isWorker ? STDIN : $this->workerStdOut[$worker];
++        if ($timeout === null) {
++            return fgets($handle);
++        }
++
++        stream_set_blocking($handle, false);
++        $read = [$handle];
++        $result = stream_select($read, $write, $except, $timeout);
++        if (!$result) {
++            return null;
++        }
++
++        $result = fgets($handle);
++        stream_set_blocking($handle, true);
++        return $result;
++    }
++
++    public function notify(string $worker, string $message = ""): void
++    {
++        fwrite($this->isWorker ? STDOUT : $this->workerStdIn[$worker], "$message\n");
++    }
++
++    public function notify_server_start($server): void
++    {
++        echo stream_socket_get_name($server, false) . "\n";
++    }
++}
++
++if (isset($argv[1]) && $argv[1] === WORKER_ARGV_VALUE) {
++    ServerClientTestCase::getInstance(true)->runWorker();
++}
+diff --git a/ext/standard/tests/http/bug80256.phpt b/ext/standard/tests/http/bug80256.phpt
+new file mode 100644
+index 0000000000..1d5e05aaf8
+--- /dev/null
++++ b/ext/standard/tests/http/bug80256.phpt
+@@ -0,0 +1,29 @@
++--TEST--
++Bug #80256: file_get_contents strip first line with chunked encoding redirect
++--SKIPIF--
++<?php require 'server.inc'; http_server_skipif('tcp://127.0.0.1:12342'); ?>
++--INI--
++allow_url_fopen=1
++--FILE--
++<?php
++require 'server.inc';
++
++$responses = array(
++    "data://text/plain,HTTP/1.1 302 Moved Temporarily\r\n"
++    . "Location: /try-again\r\n"
++    . "Transfer-Encoding: chunked\r\n\r\n"
++    . "0\r\n\r\n",
++    "data://text/plain,HTTP/1.1 200 Ok\r\n"
++    . "Transfer-Encoding: chunked\r\n\r\n"
++    . "4\r\n1234\r\n0\r\n\r\n",
++);
++
++$pid = http_server('tcp://127.0.0.1:12342', $responses, $output);
++
++var_dump(file_get_contents('http://127.0.0.1:12342/'));
++
++http_server_kill($pid);
++
++?>
++--EXPECT--
++string(4) "1234"
 diff --git a/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-001.phpt b/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-001.phpt
 new file mode 100644
-index 0000000000..64904bfcd1
+index 0000000000..3f1cc79bd9
 --- /dev/null
 +++ b/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-001.phpt
 @@ -0,0 +1,49 @@
@@ -613,7 +762,7 @@ index 0000000000..64904bfcd1
 +    var_dump($http_response_header);
 +CODE;
 +
-+include sprintf("%s/../../../openssl/tests/ServerClientTestCase.inc", __DIR__);
++include sprintf("%s/ServerClientTestCase.inc", __DIR__);
 +ServerClientTestCase::getInstance()->run($clientCode, $serverCode);
 +?>
 +--EXPECTF--
@@ -627,7 +776,7 @@ index 0000000000..64904bfcd1
 +}
 diff --git a/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-002.phpt b/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-002.phpt
 new file mode 100644
-index 0000000000..a6d9d00fd5
+index 0000000000..c7c13877fe
 --- /dev/null
 +++ b/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-002.phpt
 @@ -0,0 +1,51 @@
@@ -668,7 +817,7 @@ index 0000000000..a6d9d00fd5
 +    var_dump($http_response_header);
 +CODE;
 +
-+include sprintf("%s/../../../openssl/tests/ServerClientTestCase.inc", __DIR__);
++include sprintf("%s/ServerClientTestCase.inc", __DIR__);
 +ServerClientTestCase::getInstance()->run($clientCode, $serverCode);
 +?>
 +--EXPECTF--
@@ -684,7 +833,7 @@ index 0000000000..a6d9d00fd5
 +}
 diff --git a/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-003.phpt b/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-003.phpt
 new file mode 100644
-index 0000000000..4eff7fc63f
+index 0000000000..c67663b65f
 --- /dev/null
 +++ b/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-003.phpt
 @@ -0,0 +1,49 @@
@@ -725,7 +874,7 @@ index 0000000000..4eff7fc63f
 +    var_dump($http_response_header);
 +CODE;
 +
-+include sprintf("%s/../../../openssl/tests/ServerClientTestCase.inc", __DIR__);
++include sprintf("%s/ServerClientTestCase.inc", __DIR__);
 +ServerClientTestCase::getInstance()->run($clientCode, $serverCode);
 +?>
 +--EXPECTF--
@@ -739,7 +888,7 @@ index 0000000000..4eff7fc63f
 +}
 diff --git a/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-004.phpt b/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-004.phpt
 new file mode 100644
-index 0000000000..71aed2fa2e
+index 0000000000..7a59e2688f
 --- /dev/null
 +++ b/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-004.phpt
 @@ -0,0 +1,48 @@
@@ -780,7 +929,7 @@ index 0000000000..71aed2fa2e
 +    var_dump($http_response_header);
 +CODE;
 +
-+include sprintf("%s/../../../openssl/tests/ServerClientTestCase.inc", __DIR__);
++include sprintf("%s/ServerClientTestCase.inc", __DIR__);
 +ServerClientTestCase::getInstance()->run($clientCode, $serverCode);
 +?>
 +--EXPECTF--
@@ -793,7 +942,7 @@ index 0000000000..71aed2fa2e
 +}
 diff --git a/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-005.phpt b/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-005.phpt
 new file mode 100644
-index 0000000000..49d845d84b
+index 0000000000..f097762ef9
 --- /dev/null
 +++ b/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-005.phpt
 @@ -0,0 +1,48 @@
@@ -834,7 +983,61 @@ index 0000000000..49d845d84b
 +    var_dump($http_response_header);
 +CODE;
 +
-+include sprintf("%s/../../../openssl/tests/ServerClientTestCase.inc", __DIR__);
++include sprintf("%s/ServerClientTestCase.inc", __DIR__);
++ServerClientTestCase::getInstance()->run($clientCode, $serverCode);
++?>
++--EXPECTF--
++
++Warning: file_get_contents(http://127.0.0.1:%d): failed to open stream: HTTP invalid header name (cannot start with CR character)! in %s
++bool(false)
++array(1) {
++  [0]=>
++  string(15) "HTTP/1.0 200 Ok"
++}
+diff --git a/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-006.phpt b/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-006.phpt
+new file mode 100644
+index 0000000000..8b65a61a8a
+--- /dev/null
++++ b/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-006.phpt
+@@ -0,0 +1,48 @@
++--TEST--
++GHSA-v8xr-gpvj-cx9g: Header parser of http stream wrapper frees the dechunk filter and the pending header line when a later line is invalid
++--FILE--
++<?php
++$serverCode = <<<'CODE'
++   $ctxt = stream_context_create([
++        "socket" => [
++            "tcp_nodelay" => true
++        ]
++    ]);
++
++    $server = stream_socket_server(
++        "tcp://127.0.0.1:0", $errno, $errstr, STREAM_SERVER_BIND | STREAM_SERVER_LISTEN, $ctxt);
++    phpt_notify_server_start($server);
++
++    $conn = stream_socket_accept($server);
++
++    phpt_notify(WORKER_DEFAULT_NAME, "server-accepted");
++
++    fwrite($conn, "HTTP/1.0 200 Ok\r\nTransfer-Encoding: chunked\r\nX-Pending: yes\r\n\rIgnored: ignored\r\n\r\n4\r\nbody\r\n0\r\n\r\n");
++CODE;
++
++$clientCode = <<<'CODE'
++    function stream_notification_callback($notification_code, $severity, $message, $message_code, $bytes_transferred, $bytes_max) {
++    switch($notification_code) {
++        case STREAM_NOTIFY_MIME_TYPE_IS:
++            echo "Found the mime-type: ", $message, PHP_EOL;
++            break;
++        }
++    }
++
++    $ctx = stream_context_create();
++    stream_context_set_params($ctx, array("notification" => "stream_notification_callback"));
++    var_dump(file_get_contents("http://{{ ADDR }}", false, $ctx));
++    var_dump($http_response_header);
++CODE;
++
++include sprintf("%s/ServerClientTestCase.inc", __DIR__);
 +ServerClientTestCase::getInstance()->run($clientCode, $serverCode);
 +?>
 +--EXPECTF--

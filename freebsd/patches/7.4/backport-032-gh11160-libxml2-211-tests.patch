@@ -1,8 +1,7 @@
 Description: GH-11160: Few tests failed building with new libxml 2.11.0
 Origin: php-src commit 7c0dfc5cf58d3c445b935fa14ea8f5f13568c419 (Niels Dossche, 06.05.2023, PHP-8.1); its tests adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security (8a2195d2c6)
 Via: remicollet/php-src-security PHP-7.4-security-backports 8a2195d2c6 (Remi Collet, 17.03.2025)
-Compared: 8a2195d2c6 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: combined: the code of the php-src fix as it is; its tests adapted to PHP 7.4 in his port, kept (270 lines of his own, 20 of php-src not taken)
-
+Compared: 8a2195d2c6 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: combined: the code of the php-src fix as it is; its tests adapted to PHP 7.4 in his port, kept; the other part of his commit, which put the helper ServerClientTestCase.inc of php-src into ext/standard/tests/http, gave ext/openssl/tests its own back and pointed the five tests of GHSA-v8xr-gpvj-cx9g at it, is not here since 19.12.2026: backport-028 adds the helper there at once and leaves ext/openssl/tests as it is
 diff --git a/ext/dom/tests/DOMDocument_loadXML_error2.phpt b/ext/dom/tests/DOMDocument_loadXML_error2.phpt
 deleted file mode 100644
 index 6d56a317ed..0000000000
@@ -250,7 +249,7 @@ diff --git a/ext/libxml/tests/bug61367-read_2.phpt b/ext/libxml/tests/bug61367-r
 index 8cc0b50144..12743adab1 100644
 --- a/ext/libxml/tests/bug61367-read_2.phpt
 +++ b/ext/libxml/tests/bug61367-read_2.phpt
-@@ -55,6 +55,6 @@ public function stream_open (  $path ,  $mode ,  $options ,  &$opened_path ) {
+@@ -55,6 +55,6 @@ bool(true)
  int(4)
  bool(true)
  
@@ -262,7 +261,7 @@ diff --git a/ext/libxml/tests/libxml_disable_entity_loader_2.phpt b/ext/libxml/t
 index 845bd4bbe3..55d8e61ee0 100644
 --- a/ext/libxml/tests/libxml_disable_entity_loader_2.phpt
 +++ b/ext/libxml/tests/libxml_disable_entity_loader_2.phpt
-@@ -36,6 +36,6 @@ function parseXML($xml) {
+@@ -36,6 +36,6 @@ echo "Done\n";
  bool(true)
  bool(false)
  
@@ -274,7 +273,7 @@ diff --git a/ext/libxml/tests/libxml_set_external_entity_loader_error1.phpt b/ex
 index 40b31ea85d..00e06eb8a2 100644
 --- a/ext/libxml/tests/libxml_set_external_entity_loader_error1.phpt
 +++ b/ext/libxml/tests/libxml_set_external_entity_loader_error1.phpt
-@@ -35,6 +35,8 @@
+@@ -35,6 +35,8 @@ Warning: libxml_set_external_entity_loader() expects exactly 1 parameter, 2 give
  NULL
  bool(true)
  
@@ -287,7 +286,7 @@ diff --git a/ext/libxml/tests/libxml_set_external_entity_loader_variation2.phpt 
 index e51869cf47..0664de1ea6 100644
 --- a/ext/libxml/tests/libxml_set_external_entity_loader_variation2.phpt
 +++ b/ext/libxml/tests/libxml_set_external_entity_loader_variation2.phpt
-@@ -38,6 +38,8 @@ function ($public, $system, $context) {
+@@ -38,6 +38,8 @@ echo "Done.\n";
  string(10) "-//FOO/BAR"
  string(%d) "%sfoobar.dtd"
  
@@ -296,329 +295,11 @@ index e51869cf47..0664de1ea6 100644
  Warning: DOMDocument::validate(): Could not load the external subset "foobar.dtd" in %s on line %d
  bool(false)
  bool(true)
-diff --git a/ext/openssl/tests/ServerClientTestCase.inc b/ext/openssl/tests/ServerClientTestCase.inc
-index c74da44410..753366df6f 100644
---- a/ext/openssl/tests/ServerClientTestCase.inc
-+++ b/ext/openssl/tests/ServerClientTestCase.inc
-@@ -4,19 +4,14 @@ const WORKER_ARGV_VALUE = 'RUN_WORKER';
- 
- const WORKER_DEFAULT_NAME = 'server';
- 
--function phpt_notify(string $worker = WORKER_DEFAULT_NAME, string $message = ""): void
-+function phpt_notify($worker = WORKER_DEFAULT_NAME)
- {
--    ServerClientTestCase::getInstance()->notify($worker, $message);
-+    ServerClientTestCase::getInstance()->notify($worker);
- }
- 
--function phpt_wait($worker = WORKER_DEFAULT_NAME, $timeout = null): ?string
-+function phpt_wait($worker = WORKER_DEFAULT_NAME, $timeout = null)
- {
--    return ServerClientTestCase::getInstance()->wait($worker, $timeout);
--}
--
--function phpt_notify_server_start($server): void
--{
--    ServerClientTestCase::getInstance()->notify_server_start($server);
-+    ServerClientTestCase::getInstance()->wait($worker, $timeout);
- }
- 
- function phpt_has_sslv3() {
-@@ -124,73 +119,43 @@ class ServerClientTestCase
-         eval($code);
-     }
- 
--    /**
--     * Run client and all workers
--     *
--     * @param string       $clientCode The client PHP code
--     * @param string|array $workerCode
--     * @param bool         $ephemeral Select whether automatic port selection and automatic awaiting is used
--     * @return void
--     * @throws Exception
--     */
--    public function run(string $clientCode, $workerCode, bool $ephemeral = true): void
-+    public function run($masterCode, $workerCode)
-     {
-         if (!is_array($workerCode)) {
-             $workerCode = [WORKER_DEFAULT_NAME => $workerCode];
-         }
--        reset($workerCode);
--        $code = current($workerCode);
--        $worker = key($workerCode);
--        while ($worker != null) {
-+        foreach ($workerCode as $worker => $code) {
-             $this->spawnWorkerProcess($worker, $this->stripPhpTagsFromCode($code));
--            $code = next($workerCode);
--            if ($ephemeral) {
--                $addr = trim($this->wait($worker));
--                if (empty($addr)) {
--                    throw new \Exception("Failed server start");
--                }
--                if ($code === false) {
--                    $clientCode = preg_replace('/{{\s*ADDR\s*}}/', $addr, $clientCode);
--                } else {
--                    $code = preg_replace('/{{\s*ADDR\s*}}/', $addr, $code);
--                }
--            }
--            $worker = key($workerCode);
-         }
--
--        eval($this->stripPhpTagsFromCode($clientCode));
-+        eval($this->stripPhpTagsFromCode($masterCode));
-         foreach ($workerCode as $worker => $code) {
-             $this->cleanupWorkerProcess($worker);
-         }
-     }
- 
--    public function wait($worker, $timeout = null): ?string
-+    public function wait($worker, $timeout = null)
-     {
-         $handle = $this->isWorker ? STDIN : $this->workerStdOut[$worker];
-         if ($timeout === null) {
--            return fgets($handle);
-+            fgets($handle);
-+            return true;
-         }
- 
-         stream_set_blocking($handle, false);
-         $read = [$handle];
-         $result = stream_select($read, $write, $except, $timeout);
-         if (!$result) {
--            return null;
-+            return false;
-         }
- 
--        $result = fgets($handle);
-+        fgets($handle);
-         stream_set_blocking($handle, true);
--        return $result;
--    }
--
--    public function notify(string $worker, string $message = ""): void
--    {
--        fwrite($this->isWorker ? STDOUT : $this->workerStdIn[$worker], "$message\n");
-+        return true;
-     }
- 
--    public function notify_server_start($server): void
-+    public function notify($worker)
-     {
--        echo stream_socket_get_name($server, false) . "\n";
-+        fwrite($this->isWorker ? STDOUT : $this->workerStdIn[$worker], "\n");
-     }
- }
- 
-diff --git a/ext/standard/tests/http/ServerClientTestCase.inc b/ext/standard/tests/http/ServerClientTestCase.inc
-new file mode 100644
-index 0000000000..c74da44410
---- /dev/null
-+++ b/ext/standard/tests/http/ServerClientTestCase.inc
-@@ -0,0 +1,199 @@
-+<?php
-+
-+const WORKER_ARGV_VALUE = 'RUN_WORKER';
-+
-+const WORKER_DEFAULT_NAME = 'server';
-+
-+function phpt_notify(string $worker = WORKER_DEFAULT_NAME, string $message = ""): void
-+{
-+    ServerClientTestCase::getInstance()->notify($worker, $message);
-+}
-+
-+function phpt_wait($worker = WORKER_DEFAULT_NAME, $timeout = null): ?string
-+{
-+    return ServerClientTestCase::getInstance()->wait($worker, $timeout);
-+}
-+
-+function phpt_notify_server_start($server): void
-+{
-+    ServerClientTestCase::getInstance()->notify_server_start($server);
-+}
-+
-+function phpt_has_sslv3() {
-+    static $result = null;
-+    if (!is_null($result)) {
-+        return $result;
-+    }
-+    $server = @stream_socket_server('sslv3://127.0.0.1:10013');
-+    if ($result = !!$server) {
-+        fclose($server);
-+    }
-+    return $result;
-+}
-+
-+/**
-+ * This is a singleton to let the wait/notify functions work
-+ * I know it's horrible, but it's a means to an end
-+ */
-+class ServerClientTestCase
-+{
-+    private $isWorker = false;
-+
-+    private $workerHandle = [];
-+
-+    private $workerStdIn = [];
-+
-+    private $workerStdOut = [];
-+
-+    private static $instance;
-+
-+    public static function getInstance($isWorker = false)
-+    {
-+        if (!isset(self::$instance)) {
-+            self::$instance = new self($isWorker);
-+        }
-+
-+        return self::$instance;
-+    }
-+
-+    public function __construct($isWorker = false)
-+    {
-+        if (!isset(self::$instance)) {
-+            self::$instance = $this;
-+        }
-+
-+        $this->isWorker = $isWorker;
-+    }
-+
-+    private function spawnWorkerProcess($worker, $code)
-+    {
-+        if (defined("PHP_WINDOWS_VERSION_MAJOR")) {
-+            $ini = php_ini_loaded_file();
-+            $cmd = sprintf(
-+                '%s %s "%s" %s',
-+                PHP_BINARY, $ini ? "-n -c $ini" : "",
-+                __FILE__,
-+                WORKER_ARGV_VALUE
-+            );
-+        } else {
-+            $cmd = sprintf(
-+                '%s "%s" %s %s',
-+                PHP_BINARY,
-+                __FILE__,
-+                WORKER_ARGV_VALUE,
-+                $worker
-+            );
-+        }
-+        $this->workerHandle[$worker] = proc_open(
-+            $cmd,
-+            [['pipe', 'r'], ['pipe', 'w'], STDERR],
-+            $pipes
-+        );
-+        $this->workerStdIn[$worker] = $pipes[0];
-+        $this->workerStdOut[$worker] = $pipes[1];
-+
-+        fwrite($this->workerStdIn[$worker], $code . "\n---\n");
-+    }
-+
-+    private function cleanupWorkerProcess($worker)
-+    {
-+        fclose($this->workerStdIn[$worker]);
-+        fclose($this->workerStdOut[$worker]);
-+        proc_close($this->workerHandle[$worker]);
-+    }
-+
-+    private function stripPhpTagsFromCode($code)
-+    {
-+        return preg_replace('/^\s*<\?(?:php)?|\?>\s*$/i', '', $code);
-+    }
-+
-+    public function runWorker()
-+    {
-+        $code = '';
-+
-+        while (1) {
-+            $line = fgets(STDIN);
-+
-+            if (trim($line) === "---") {
-+                break;
-+            }
-+
-+            $code .= $line;
-+        }
-+
-+        eval($code);
-+    }
-+
-+    /**
-+     * Run client and all workers
-+     *
-+     * @param string       $clientCode The client PHP code
-+     * @param string|array $workerCode
-+     * @param bool         $ephemeral Select whether automatic port selection and automatic awaiting is used
-+     * @return void
-+     * @throws Exception
-+     */
-+    public function run(string $clientCode, $workerCode, bool $ephemeral = true): void
-+    {
-+        if (!is_array($workerCode)) {
-+            $workerCode = [WORKER_DEFAULT_NAME => $workerCode];
-+        }
-+        reset($workerCode);
-+        $code = current($workerCode);
-+        $worker = key($workerCode);
-+        while ($worker != null) {
-+            $this->spawnWorkerProcess($worker, $this->stripPhpTagsFromCode($code));
-+            $code = next($workerCode);
-+            if ($ephemeral) {
-+                $addr = trim($this->wait($worker));
-+                if (empty($addr)) {
-+                    throw new \Exception("Failed server start");
-+                }
-+                if ($code === false) {
-+                    $clientCode = preg_replace('/{{\s*ADDR\s*}}/', $addr, $clientCode);
-+                } else {
-+                    $code = preg_replace('/{{\s*ADDR\s*}}/', $addr, $code);
-+                }
-+            }
-+            $worker = key($workerCode);
-+        }
-+
-+        eval($this->stripPhpTagsFromCode($clientCode));
-+        foreach ($workerCode as $worker => $code) {
-+            $this->cleanupWorkerProcess($worker);
-+        }
-+    }
-+
-+    public function wait($worker, $timeout = null): ?string
-+    {
-+        $handle = $this->isWorker ? STDIN : $this->workerStdOut[$worker];
-+        if ($timeout === null) {
-+            return fgets($handle);
-+        }
-+
-+        stream_set_blocking($handle, false);
-+        $read = [$handle];
-+        $result = stream_select($read, $write, $except, $timeout);
-+        if (!$result) {
-+            return null;
-+        }
-+
-+        $result = fgets($handle);
-+        stream_set_blocking($handle, true);
-+        return $result;
-+    }
-+
-+    public function notify(string $worker, string $message = ""): void
-+    {
-+        fwrite($this->isWorker ? STDOUT : $this->workerStdIn[$worker], "$message\n");
-+    }
-+
-+    public function notify_server_start($server): void
-+    {
-+        echo stream_socket_get_name($server, false) . "\n";
-+    }
-+}
-+
-+if (isset($argv[1]) && $argv[1] === WORKER_ARGV_VALUE) {
-+    ServerClientTestCase::getInstance(true)->runWorker();
-+}
 diff --git a/ext/standard/tests/http/ghsa-52jp-hrpf-2jff-001.phpt b/ext/standard/tests/http/ghsa-52jp-hrpf-2jff-001.phpt
 index 46d77ec4af..3475a03bee 100644
 --- a/ext/standard/tests/http/ghsa-52jp-hrpf-2jff-001.phpt
 +++ b/ext/standard/tests/http/ghsa-52jp-hrpf-2jff-001.phpt
-@@ -39,7 +39,7 @@ function stream_notification_callback($notification_code, $severity, $message, $
+@@ -39,7 +39,7 @@ $clientCode = <<<'CODE'
   var_dump($http_response_header);
  CODE;
  
@@ -631,7 +312,7 @@ diff --git a/ext/standard/tests/http/ghsa-52jp-hrpf-2jff-002.phpt b/ext/standard
 index d25c89d06e..706a85f410 100644
 --- a/ext/standard/tests/http/ghsa-52jp-hrpf-2jff-002.phpt
 +++ b/ext/standard/tests/http/ghsa-52jp-hrpf-2jff-002.phpt
-@@ -39,7 +39,7 @@ function stream_notification_callback($notification_code, $severity, $message, $
+@@ -39,7 +39,7 @@ $clientCode = <<<'CODE'
   var_dump($http_response_header);
  CODE;
  
@@ -644,7 +325,7 @@ diff --git a/ext/standard/tests/http/ghsa-hgf5-96fm-v528-001.phpt b/ext/standard
 index c8dcd47a4a..121f077c9f 100644
 --- a/ext/standard/tests/http/ghsa-hgf5-96fm-v528-001.phpt
 +++ b/ext/standard/tests/http/ghsa-hgf5-96fm-v528-001.phpt
-@@ -36,7 +36,7 @@
+@@ -36,7 +36,7 @@ $clientCode = <<<'CODE'
      var_dump($http_response_header);
  CODE;
  
@@ -657,7 +338,7 @@ diff --git a/ext/standard/tests/http/ghsa-hgf5-96fm-v528-002.phpt b/ext/standard
 index ca8f75f032..0d141f93af 100644
 --- a/ext/standard/tests/http/ghsa-hgf5-96fm-v528-002.phpt
 +++ b/ext/standard/tests/http/ghsa-hgf5-96fm-v528-002.phpt
-@@ -36,7 +36,7 @@
+@@ -36,7 +36,7 @@ $clientCode = <<<'CODE'
      var_dump($http_response_header);
  CODE;
  
@@ -670,7 +351,7 @@ diff --git a/ext/standard/tests/http/ghsa-hgf5-96fm-v528-003.phpt b/ext/standard
 index 4cfbc7ee80..8041487d04 100644
 --- a/ext/standard/tests/http/ghsa-hgf5-96fm-v528-003.phpt
 +++ b/ext/standard/tests/http/ghsa-hgf5-96fm-v528-003.phpt
-@@ -36,7 +36,7 @@
+@@ -36,7 +36,7 @@ $clientCode = <<<'CODE'
      var_dump($http_response_header);
  CODE;
  
@@ -683,7 +364,7 @@ diff --git a/ext/standard/tests/http/ghsa-pcmh-g36c-qc44-001.phpt b/ext/standard
 index 53baa1c92d..f491acfae2 100644
 --- a/ext/standard/tests/http/ghsa-pcmh-g36c-qc44-001.phpt
 +++ b/ext/standard/tests/http/ghsa-pcmh-g36c-qc44-001.phpt
-@@ -35,7 +35,7 @@ function stream_notification_callback($notification_code, $severity, $message, $
+@@ -35,7 +35,7 @@ $clientCode = <<<'CODE'
      var_dump($http_response_header);
  CODE;
  
@@ -696,72 +377,7 @@ diff --git a/ext/standard/tests/http/ghsa-pcmh-g36c-qc44-002.phpt b/ext/standard
 index 5aa0ee0061..4320b17b97 100644
 --- a/ext/standard/tests/http/ghsa-pcmh-g36c-qc44-002.phpt
 +++ b/ext/standard/tests/http/ghsa-pcmh-g36c-qc44-002.phpt
-@@ -35,7 +35,7 @@ function stream_notification_callback($notification_code, $severity, $message, $
-     var_dump($http_response_header);
- CODE;
- 
--include sprintf("%s/../../../openssl/tests/ServerClientTestCase.inc", __DIR__);
-+include sprintf("%s/ServerClientTestCase.inc", __DIR__);
- ServerClientTestCase::getInstance()->run($clientCode, $serverCode);
- ?>
- --EXPECTF--
-diff --git a/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-001.phpt b/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-001.phpt
-index 64904bfcd1..3f1cc79bd9 100644
---- a/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-001.phpt
-+++ b/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-001.phpt
-@@ -35,7 +35,7 @@ function stream_notification_callback($notification_code, $severity, $message, $
-     var_dump($http_response_header);
- CODE;
- 
--include sprintf("%s/../../../openssl/tests/ServerClientTestCase.inc", __DIR__);
-+include sprintf("%s/ServerClientTestCase.inc", __DIR__);
- ServerClientTestCase::getInstance()->run($clientCode, $serverCode);
- ?>
- --EXPECTF--
-diff --git a/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-002.phpt b/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-002.phpt
-index a6d9d00fd5..c7c13877fe 100644
---- a/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-002.phpt
-+++ b/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-002.phpt
-@@ -35,7 +35,7 @@ function stream_notification_callback($notification_code, $severity, $message, $
-     var_dump($http_response_header);
- CODE;
- 
--include sprintf("%s/../../../openssl/tests/ServerClientTestCase.inc", __DIR__);
-+include sprintf("%s/ServerClientTestCase.inc", __DIR__);
- ServerClientTestCase::getInstance()->run($clientCode, $serverCode);
- ?>
- --EXPECTF--
-diff --git a/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-003.phpt b/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-003.phpt
-index 4eff7fc63f..c67663b65f 100644
---- a/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-003.phpt
-+++ b/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-003.phpt
-@@ -35,7 +35,7 @@ function stream_notification_callback($notification_code, $severity, $message, $
-     var_dump($http_response_header);
- CODE;
- 
--include sprintf("%s/../../../openssl/tests/ServerClientTestCase.inc", __DIR__);
-+include sprintf("%s/ServerClientTestCase.inc", __DIR__);
- ServerClientTestCase::getInstance()->run($clientCode, $serverCode);
- ?>
- --EXPECTF--
-diff --git a/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-004.phpt b/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-004.phpt
-index 71aed2fa2e..7a59e2688f 100644
---- a/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-004.phpt
-+++ b/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-004.phpt
-@@ -35,7 +35,7 @@ function stream_notification_callback($notification_code, $severity, $message, $
-     var_dump($http_response_header);
- CODE;
- 
--include sprintf("%s/../../../openssl/tests/ServerClientTestCase.inc", __DIR__);
-+include sprintf("%s/ServerClientTestCase.inc", __DIR__);
- ServerClientTestCase::getInstance()->run($clientCode, $serverCode);
- ?>
- --EXPECTF--
-diff --git a/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-005.phpt b/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-005.phpt
-index 49d845d84b..f097762ef9 100644
---- a/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-005.phpt
-+++ b/ext/standard/tests/http/ghsa-v8xr-gpvj-cx9g-005.phpt
-@@ -35,7 +35,7 @@ function stream_notification_callback($notification_code, $severity, $message, $
+@@ -35,7 +35,7 @@ $clientCode = <<<'CODE'
      var_dump($http_response_header);
  CODE;
  

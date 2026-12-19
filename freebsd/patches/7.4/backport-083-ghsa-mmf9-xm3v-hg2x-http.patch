@@ -4,10 +4,10 @@ Via: remicollet/php-src-security PHP-7.4-security-backports ed1de09f6b (Ondřej 
 Compared: ed1de09f6b of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken: his port of the php-src fix to 7.4 (13 lines of code his own, 12 of php-src not as they are); our own port not made in this review
 
 diff --git a/ext/standard/http_fopen_wrapper.c b/ext/standard/http_fopen_wrapper.c
-index bc4efa3baf..027b71b0ad 100644
+index 53652771fa..34e7615dc4 100644
 --- a/ext/standard/http_fopen_wrapper.c
 +++ b/ext/standard/http_fopen_wrapper.c
-@@ -208,25 +208,21 @@ static zend_bool php_stream_http_response_header_trim(char *http_header_line,
+@@ -211,18 +211,17 @@ static zend_bool php_stream_http_response_header_trim(char *http_header_line,
  }
  
  /* Process folding headers of the current line and if there are none, parse last full response
@@ -26,10 +26,14 @@ index bc4efa3baf..027b71b0ad 100644
 -	char *last_header_line = ZSTR_VAL(last_header_line_str);
 -	size_t last_header_line_length = ZSTR_LEN(last_header_line_str);
 -	char *last_header_line_end = ZSTR_VAL(last_header_line_str) + ZSTR_LEN(last_header_line_str) - 1;
--
- 	/* Process non empty header line. */
- 	if (header_line && (*header_line != '\n' && *header_line != '\r')) {
- 		/* Removing trailing white spaces. */
+-	char *last_header_value;
++	zend_string *last_header_line_str;
++	char *last_header_line, *last_header_line_end, *last_header_value;
++	size_t last_header_line_length;
+ 	zend_bool store_header = 1;
+ 	zval *tmpzval = NULL;
+ 
+@@ -232,14 +231,13 @@ static zend_string *php_stream_http_response_headers_parse(php_stream_wrapper *w
  		if (php_stream_http_response_header_trim(header_line, header_line_length) &&
  				*header_line_length == 0) {
  			/* Only spaces so treat as an empty folding header. */
@@ -38,16 +42,25 @@ index bc4efa3baf..027b71b0ad 100644
  		}
  
  		/* Process folding headers if starting with a space or a tab. */
-@@ -241,19 +237,18 @@ static zend_string *php_stream_http_response_headers_parse(php_stream_wrapper *w
+ 		if (*header_line == ' ' || *header_line == '\t') {
+ 			char *http_folded_header_line = header_line;
+ 			size_t http_folded_header_line_length = *header_line_length;
+-			zend_string *extended_header_str;
+ 
+ 			/* Remove the leading white spaces. */
+ 			while (*http_folded_header_line == ' ' || *http_folded_header_line == '\t') {
+@@ -249,21 +247,18 @@ static zend_string *php_stream_http_response_headers_parse(php_stream_wrapper *w
  			/* It has to have some characters because it would get returned after the call
  			 * php_stream_http_response_header_trim above. */
  			ZEND_ASSERT(http_folded_header_line_length > 0);
 -			/* Concatenate last header line, space and current header line. */
--			zend_string *extended_header_str = zend_string_alloc(last_header_line_length + 1 + http_folded_header_line_length, 0);
+-			extended_header_str = zend_string_safe_alloc(1, last_header_line_length,
+-					http_folded_header_line_length + 1, 0);
 -			memcpy(ZSTR_VAL(extended_header_str), last_header_line, last_header_line_length);
 -			ZSTR_VAL(extended_header_str)[last_header_line_length] = ' ';
--			memcpy(ZSTR_VAL(extended_header_str) + last_header_line_length + 1, http_folded_header_line, http_folded_header_line_length);
--			ZSTR_VAL(extended_header_str)[ZSTR_LEN(extended_header_str)] = 0;
+-			memcpy(ZSTR_VAL(extended_header_str) + last_header_line_length + 1,
+-					http_folded_header_line, http_folded_header_line_length);
+-			ZSTR_VAL(extended_header_str)[ZSTR_LEN(extended_header_str)] = '\0';
 -			zend_string_efree(last_header_line_str);
 -			last_header_line_str = extended_header_str;
 -			/* Return new header line. */
@@ -59,15 +72,15 @@ index bc4efa3baf..027b71b0ad 100644
  		}
  	}
  
-+	zend_string *last_header_line_str = smart_str_extract(last_header);
-+	char *last_header_line = ZSTR_VAL(last_header_line_str);
-+	size_t last_header_line_length = ZSTR_LEN(last_header_line_str);
-+	char *last_header_line_end = ZSTR_VAL(last_header_line_str) + ZSTR_LEN(last_header_line_str) - 1;
++	last_header_line_str = smart_str_extract(last_header);
++	last_header_line = ZSTR_VAL(last_header_line_str);
++	last_header_line_length = ZSTR_LEN(last_header_line_str);
++	last_header_line_end = ZSTR_VAL(last_header_line_str) + ZSTR_LEN(last_header_line_str) - 1;
 +
  	/* Find header separator position. */
- 	char *last_header_value = memchr(last_header_line, ':', last_header_line_length);
+ 	last_header_value = memchr(last_header_line, ':', last_header_line_length);
  	if (last_header_value) {
-@@ -265,7 +260,7 @@ static zend_string *php_stream_http_response_headers_parse(php_stream_wrapper *w
+@@ -275,7 +270,7 @@ static zend_string *php_stream_http_response_headers_parse(php_stream_wrapper *w
  				php_stream_wrapper_log_error(wrapper, options,
  					"HTTP invalid response format (space in header name)!");
  				zend_string_efree(last_header_line_str);
@@ -76,7 +89,7 @@ index bc4efa3baf..027b71b0ad 100644
  			}
  			++last_header_name;
  		}
-@@ -283,7 +278,7 @@ static zend_string *php_stream_http_response_headers_parse(php_stream_wrapper *w
+@@ -293,7 +288,7 @@ static zend_string *php_stream_http_response_headers_parse(php_stream_wrapper *w
  		php_stream_wrapper_log_error(wrapper, options,
  				"HTTP invalid response format (no colon in header line)!");
  		zend_string_efree(last_header_line_str);
@@ -84,8 +97,8 @@ index bc4efa3baf..027b71b0ad 100644
 +		return 0;
  	}
  
- 	zend_bool store_header = 1;
-@@ -308,7 +303,7 @@ static zend_string *php_stream_http_response_headers_parse(php_stream_wrapper *w
+ 	if (!strncasecmp(last_header_line, "Location:", sizeof("Location:")-1)) {
+@@ -315,7 +310,7 @@ static zend_string *php_stream_http_response_headers_parse(php_stream_wrapper *w
  					"HTTP Location header size is over the limit of %d bytes",
  					HTTP_HEADER_MAX_LOCATION_SIZE);
  			zend_string_efree(last_header_line_str);
@@ -94,7 +107,7 @@ index bc4efa3baf..027b71b0ad 100644
  		}
  		if (header_info->location_len == 0) {
  			header_info->location = emalloc(last_header_value_len + 1);
-@@ -356,7 +351,7 @@ static zend_string *php_stream_http_response_headers_parse(php_stream_wrapper *w
+@@ -363,7 +358,7 @@ static zend_string *php_stream_http_response_headers_parse(php_stream_wrapper *w
  		zend_string_efree(last_header_line_str);
  	}
  
@@ -103,7 +116,7 @@ index bc4efa3baf..027b71b0ad 100644
  }
  
  static php_stream *php_stream_url_wrap_http_ex(php_stream_wrapper *wrapper,
-@@ -373,7 +368,7 @@ static php_stream *php_stream_url_wrap_http_ex(php_stream_wrapper *wrapper,
+@@ -380,7 +375,7 @@ static php_stream *php_stream_url_wrap_http_ex(php_stream_wrapper *wrapper,
  	zval *ua_zval = NULL, *tmpzval = NULL, ssl_proxy_peer_name;
  	int reqok = 0;
  	char *http_header_line = NULL;
@@ -112,10 +125,10 @@ index bc4efa3baf..027b71b0ad 100644
  	php_stream_http_response_header_info header_info;
  	char tmp_line[128];
  	size_t chunk_size = 0;
-@@ -1018,12 +1013,12 @@ static php_stream *php_stream_url_wrap_http_ex(php_stream_wrapper *wrapper,
+@@ -1025,12 +1020,12 @@ finish:
  				last_line = 0;
  			}
- 			
+ 
 -			if (last_header_line_str != NULL) {
 +			if (last_header.s != NULL) {
  				/* Parse last header line. */
@@ -129,7 +142,7 @@ index bc4efa3baf..027b71b0ad 100644
  					if (UNEXPECTED(header_info.error)) {
  						php_stream_close(stream);
  						stream = NULL;
-@@ -1047,20 +1042,20 @@ static php_stream *php_stream_url_wrap_http_ex(php_stream_wrapper *wrapper,
+@@ -1054,20 +1049,20 @@ finish:
  			}
  			if (last_line) {
  				/* For the last line the last header line must be NULL. */
@@ -147,14 +160,15 @@ index bc4efa3baf..027b71b0ad 100644
  
  	/* If the stream was closed early, we still want to process the last line to keep BC. */
 -	if (last_header_line_str != NULL) {
-+	if (last_header.s != NULL) {
- 		php_stream_http_response_headers_parse(wrapper, stream, context, options,
+-		last_header_line_str = php_stream_http_response_headers_parse(wrapper, stream, context, options,
 -				last_header_line_str, NULL, NULL, response_code, response_header, &header_info);
++	if (last_header.s != NULL) {
++		php_stream_http_response_headers_parse(wrapper, stream, context, options,
 +				&last_header, NULL, NULL, response_code, response_header, &header_info);
  	}
  
  	if (!reqok || (header_info.location != NULL && header_info.follow_location)) {
-@@ -1189,6 +1184,7 @@ static php_stream *php_stream_url_wrap_http_ex(php_stream_wrapper *wrapper,
+@@ -1196,16 +1191,12 @@ finish:
  out:
  
  	smart_str_free(&req_buf);
@@ -162,3 +176,13 @@ index bc4efa3baf..027b71b0ad 100644
  
  	if (http_header_line) {
  		efree(http_header_line);
+ 	}
+ 
+-	/* a header line read before the response was found invalid */
+-	if (last_header_line_str) {
+-		zend_string_efree(last_header_line_str);
+-	}
+-
+ 	if (header_info.location != NULL) {
+ 		efree(header_info.location);
+ 	}

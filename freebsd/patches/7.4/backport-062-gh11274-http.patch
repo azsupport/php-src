@@ -4,7 +4,7 @@ Via: remicollet/php-src-security PHP-7.4-security-backports c812ca1d4d (Remi Col
 Compared: c812ca1d4d of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken: his port of the php-src fix to 7.4 (0 lines of code his own, 2 of php-src not as they are, tests adapted); our own port not made in this review
 
 diff --git a/ext/standard/http_fopen_wrapper.c b/ext/standard/http_fopen_wrapper.c
-index 46f7c7ebce..d9cafba507 100644
+index 4eb22a567b..81996f4d12 100644
 --- a/ext/standard/http_fopen_wrapper.c
 +++ b/ext/standard/http_fopen_wrapper.c
 @@ -82,6 +82,7 @@
@@ -15,7 +15,7 @@ index 46f7c7ebce..d9cafba507 100644
  
  static inline void strip_header(char *header_bag, char *lc_header_bag,
  		const char *lc_header_name)
-@@ -343,6 +344,7 @@ static php_stream *php_stream_url_wrap_http_ex(php_stream_wrapper *wrapper,
+@@ -350,6 +351,7 @@ static php_stream *php_stream_url_wrap_http_ex(php_stream_wrapper *wrapper,
  	char *user_headers = NULL;
  	int header_init = ((flags & HTTP_WRAPPER_HEADER_INIT) != 0);
  	int redirected = ((flags & HTTP_WRAPPER_REDIRECTED) != 0);
@@ -23,7 +23,7 @@ index 46f7c7ebce..d9cafba507 100644
  	int response_code;
  	smart_str req_buf = {0};
  	zend_bool custom_request_method;
-@@ -582,7 +584,7 @@ static php_stream *php_stream_url_wrap_http_ex(php_stream_wrapper *wrapper,
+@@ -589,7 +591,7 @@ finish:
  		if (Z_TYPE_P(tmpzval) == IS_STRING && Z_STRLEN_P(tmpzval) > 0) {
  			/* As per the RFC, automatically redirected requests MUST NOT use other methods than
  			 * GET and HEAD unless it can be confirmed by the user */
@@ -32,7 +32,7 @@ index 46f7c7ebce..d9cafba507 100644
  				|| (Z_STRLEN_P(tmpzval) == 3 && memcmp("GET", Z_STRVAL_P(tmpzval), 3) == 0)
  				|| (Z_STRLEN_P(tmpzval) == 4 && memcmp("HEAD",Z_STRVAL_P(tmpzval), 4) == 0)
  			) {
-@@ -670,7 +672,7 @@ static php_stream *php_stream_url_wrap_http_ex(php_stream_wrapper *wrapper,
+@@ -677,7 +679,7 @@ finish:
  			php_strtolower(ZSTR_VAL(tmp), ZSTR_LEN(tmp));
  			t = ZSTR_VAL(tmp);
  
@@ -41,7 +41,7 @@ index 46f7c7ebce..d9cafba507 100644
  				/* strip POST headers on redirect */
  				strip_header(user_headers, t, "content-length:");
  				strip_header(user_headers, t, "content-type:");
-@@ -818,7 +820,7 @@ static php_stream *php_stream_url_wrap_http_ex(php_stream_wrapper *wrapper,
+@@ -825,7 +827,7 @@ finish:
  		 * see bug #44603 for details. Since Content-Type maybe part of user's headers we need to do this check first.
  		 */
  		if (
@@ -50,7 +50,7 @@ index 46f7c7ebce..d9cafba507 100644
  				context &&
  				!(have_header & HTTP_HEADER_CONTENT_LENGTH) &&
  				(tmpzval = php_stream_context_get_option(context, "http", "content")) != NULL &&
-@@ -836,7 +838,7 @@ static php_stream *php_stream_url_wrap_http_ex(php_stream_wrapper *wrapper,
+@@ -843,7 +845,7 @@ finish:
  	}
  
  	/* Request content, such as for POST requests */
@@ -59,7 +59,7 @@ index 46f7c7ebce..d9cafba507 100644
  		(tmpzval = php_stream_context_get_option(context, "http", "content")) != NULL &&
  		Z_TYPE_P(tmpzval) == IS_STRING && Z_STRLEN_P(tmpzval) > 0) {
  		if (!(have_header & HTTP_HEADER_CONTENT_LENGTH)) {
-@@ -1100,9 +1102,16 @@ static php_stream *php_stream_url_wrap_http_ex(php_stream_wrapper *wrapper,
+@@ -1107,9 +1109,16 @@ finish:
  				CHECK_FOR_CNTRL_CHARS(resource->pass);
  				CHECK_FOR_CNTRL_CHARS(resource->path);
  			}
@@ -81,7 +81,7 @@ diff --git a/ext/standard/tests/http/bug67430.phpt b/ext/standard/tests/http/bug
 index a563951cd8..61c7080f7c 100644
 --- a/ext/standard/tests/http/bug67430.phpt
 +++ b/ext/standard/tests/http/bug67430.phpt
-@@ -41,7 +41,7 @@ function do_test($follow) {
+@@ -41,7 +41,7 @@ POST / HTTP/1.0
  Host: 127.0.0.1:12342
  Connection: close
  
