@@ -1,6 +1,7 @@
 Description: bug #78876 (CVE-2019-11048): file uploads: the length of a POST variable bounded below INT_MAX (the 4 GB wrap of the total wrote past the buffer), the part of the fix that 5.6 still lacked
 Origin: php-src commit 3c8582ca4b8e84e5647220b647914876d2c3b124 (Christoph M. Becker, 11.05.2020, PHP-7.2), adapted to PHP 5.6 by jamalofski in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (044c2f7a2c)
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 044c2f7a2c (Remi Collet, 04.12.2026)
+Compared: 044c2f7a2c of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (16 lines of code his own, 6 of php-src not as they are); our own port not made in this review
 
 diff --git a/main/rfc1867.c b/main/rfc1867.c
 index 5df66f760f..659d221fef 100644

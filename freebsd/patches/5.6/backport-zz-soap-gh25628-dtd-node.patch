@@ -1,11 +1,11 @@
 Description: SOAP: the DTD node that the fix of GHSA-4646-p932-gw34 keeps in the document is named after its DOCTYPE, so the lookups of an element by its name (the Envelope of a request, the definitions of a WSDL, a schema) could take the DTD for that element and read its fields as those of an element; only elements match now, and the root is copied when the to_xml() callback of a typemap puts a DOCTYPE or a processing instruction before it (GH-25628); with its tests, --SKIPIF-- in place of --EXTENSIONS--, which run-tests.php of 5.6 does not know
-Origin: php-src commit 7d0baa8ae035620eee1b1f6187b3668cbfa3ac62 (Jakub Zelenka, 19.11.2026, merged 30.11.2026), without its NEWS, as Remi Collet carries it for 7.4 (98b160acdf, the tests with --SKIPIF-- in c9410b00d4); not in his 5.6 branch (4b327540); the code the same as upstream's
+Origin: php-src commit 7d0baa8ae035620eee1b1f6187b3668cbfa3ac62 (Jakub Zelenka, 19.11.2026, merged 30.11.2026), without its NEWS, its tests with the --SKIPIF-- of the extension; the code the same as upstream's
 
 diff --git a/ext/soap/php_encoding.c b/ext/soap/php_encoding.c
-index b461d8f..99a5ed4 100644
+index f05d0e5dc4432c5253cb5b30f0a18f364f9e1b84..2e9cf1f0660e98bb3d9ea9fb2bb4f303bf8ba9ec 100644
 --- a/ext/soap/php_encoding.c
 +++ b/ext/soap/php_encoding.c
-@@ -645,8 +645,12 @@ xmlNodePtr to_xml_user(encodeTypePtr type, zval *data, int style, xmlNodePtr par
+@@ -672,8 +672,12 @@ xmlNodePtr to_xml_user(encodeTypePtr type, zval *data, int style, xmlNodePtr par
  		}
  		if (Z_TYPE_P(return_value) == IS_STRING) {		
  			xmlDocPtr doc = soap_xmlParseMemory(Z_STRVAL_P(return_value), Z_STRLEN_P(return_value));
@@ -21,7 +21,7 @@ index b461d8f..99a5ed4 100644
  			xmlFreeDoc(doc);
  		}
 diff --git a/ext/soap/php_xml.c b/ext/soap/php_xml.c
-index 7131dac..af56c35 100644
+index 7131dacdf2f0e13fcd990d6ba5aa02700e31f077..af56c35183e6292259226bfcaad122ce54698ce6 100644
 --- a/ext/soap/php_xml.c
 +++ b/ext/soap/php_xml.c
 @@ -278,6 +278,10 @@ int attr_is_equal_ex(xmlAttrPtr node, char *name, char *ns)
@@ -47,7 +47,7 @@ index 7131dac..af56c35 100644
  		attr = get_attribute_ex(node->properties, attribute, attr_ns);
 diff --git a/ext/soap/tests/dtd_named_like_root_request.phpt b/ext/soap/tests/dtd_named_like_root_request.phpt
 new file mode 100644
-index 0000000..4de437e
+index 0000000000000000000000000000000000000000..4de437ec504835d6c0d1af1cf1510c85cb988b2d
 --- /dev/null
 +++ b/ext/soap/tests/dtd_named_like_root_request.phpt
 @@ -0,0 +1,27 @@
@@ -80,7 +80,7 @@ index 0000000..4de437e
 +<env:Envelope xmlns:env="http://www.w3.org/2003/05/soap-envelope"><env:Body><env:Fault><env:Code><env:Value>env:Receiver</env:Value></env:Code><env:Reason><env:Text>DTD are not supported by SOAP</env:Text></env:Reason></env:Fault></env:Body></env:Envelope>
 diff --git a/ext/soap/tests/dtd_named_like_root_request_input.phpt b/ext/soap/tests/dtd_named_like_root_request_input.phpt
 new file mode 100644
-index 0000000..9bcf2bc
+index 0000000000000000000000000000000000000000..9bcf2bcba934d318356bb57c75768724a24a604a
 --- /dev/null
 +++ b/ext/soap/tests/dtd_named_like_root_request_input.phpt
 @@ -0,0 +1,25 @@
@@ -111,7 +111,7 @@ index 0000000..9bcf2bc
 +<SOAP-ENV:Envelope xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/"><SOAP-ENV:Body><SOAP-ENV:Fault><faultcode>SOAP-ENV:Server</faultcode><faultstring>DTD are not supported by SOAP</faultstring></SOAP-ENV:Fault></SOAP-ENV:Body></SOAP-ENV:Envelope>
 diff --git a/ext/soap/tests/dtd_named_like_root_schema.phpt b/ext/soap/tests/dtd_named_like_root_schema.phpt
 new file mode 100644
-index 0000000..152ea72
+index 0000000000000000000000000000000000000000..152ea728903f48e1dddf9028863c7764fd489915
 --- /dev/null
 +++ b/ext/soap/tests/dtd_named_like_root_schema.phpt
 @@ -0,0 +1,22 @@
@@ -139,7 +139,7 @@ index 0000000..152ea72
 +}
 diff --git a/ext/soap/tests/dtd_named_like_root_schema.wsdl b/ext/soap/tests/dtd_named_like_root_schema.wsdl
 new file mode 100644
-index 0000000..be8c462
+index 0000000000000000000000000000000000000000..be8c462cd9e38a3914c119851f8ba76706cf0365
 --- /dev/null
 +++ b/ext/soap/tests/dtd_named_like_root_schema.wsdl
 @@ -0,0 +1,35 @@
@@ -180,7 +180,7 @@ index 0000000..be8c462
 +</definitions>
 diff --git a/ext/soap/tests/dtd_named_like_root_schema_import.xsd b/ext/soap/tests/dtd_named_like_root_schema_import.xsd
 new file mode 100644
-index 0000000..23291a1
+index 0000000000000000000000000000000000000000..23291a1985c1a6c084a1f8435747cc65932a04b9
 --- /dev/null
 +++ b/ext/soap/tests/dtd_named_like_root_schema_import.xsd
 @@ -0,0 +1,20 @@
@@ -206,7 +206,7 @@ index 0000000..23291a1
 +</schema>
 diff --git a/ext/soap/tests/dtd_named_like_root_schema_include.xsd b/ext/soap/tests/dtd_named_like_root_schema_include.xsd
 new file mode 100644
-index 0000000..faefc88
+index 0000000000000000000000000000000000000000..faefc880324dae362fe897e6db1a900678c12cf2
 --- /dev/null
 +++ b/ext/soap/tests/dtd_named_like_root_schema_include.xsd
 @@ -0,0 +1,10 @@
@@ -222,7 +222,7 @@ index 0000000..faefc88
 +</schema>
 diff --git a/ext/soap/tests/dtd_named_like_root_wsdl.phpt b/ext/soap/tests/dtd_named_like_root_wsdl.phpt
 new file mode 100644
-index 0000000..dd2fc96
+index 0000000000000000000000000000000000000000..dd2fc9608bb3ab41a6d7d599f70e779a51a76a5e
 --- /dev/null
 +++ b/ext/soap/tests/dtd_named_like_root_wsdl.phpt
 @@ -0,0 +1,16 @@
@@ -244,7 +244,7 @@ index 0000000..dd2fc96
 +}
 diff --git a/ext/soap/tests/dtd_named_like_root_wsdl.wsdl b/ext/soap/tests/dtd_named_like_root_wsdl.wsdl
 new file mode 100644
-index 0000000..16430f4
+index 0000000000000000000000000000000000000000..16430f4c5bf455b80430c0cafe66515e0b4ec60f
 --- /dev/null
 +++ b/ext/soap/tests/dtd_named_like_root_wsdl.wsdl
 @@ -0,0 +1,30 @@
@@ -280,7 +280,7 @@ index 0000000..16430f4
 +</definitions>
 diff --git a/ext/soap/tests/dtd_named_like_root_wsdl_import.phpt b/ext/soap/tests/dtd_named_like_root_wsdl_import.phpt
 new file mode 100644
-index 0000000..62a77dc
+index 0000000000000000000000000000000000000000..62a77dcdd991c24a389a4fa224e874fec14ca383
 --- /dev/null
 +++ b/ext/soap/tests/dtd_named_like_root_wsdl_import.phpt
 @@ -0,0 +1,18 @@
@@ -304,7 +304,7 @@ index 0000000..62a77dc
 +}
 diff --git a/ext/soap/tests/dtd_named_like_root_wsdl_import.wsdl b/ext/soap/tests/dtd_named_like_root_wsdl_import.wsdl
 new file mode 100644
-index 0000000..a140437
+index 0000000000000000000000000000000000000000..a140437e93040e218551c12506087a7494f6aa3e
 --- /dev/null
 +++ b/ext/soap/tests/dtd_named_like_root_wsdl_import.wsdl
 @@ -0,0 +1,31 @@
@@ -341,7 +341,7 @@ index 0000000..a140437
 +</definitions>
 diff --git a/ext/soap/tests/dtd_named_like_root_wsdl_import.xsd b/ext/soap/tests/dtd_named_like_root_wsdl_import.xsd
 new file mode 100644
-index 0000000..81b9510
+index 0000000000000000000000000000000000000000..81b95107d841f0db9e5f55f89c6e8a936f1028a2
 --- /dev/null
 +++ b/ext/soap/tests/dtd_named_like_root_wsdl_import.xsd
 @@ -0,0 +1,10 @@
@@ -357,7 +357,7 @@ index 0000000..81b9510
 +</schema>
 diff --git a/ext/soap/tests/gh25628.phpt b/ext/soap/tests/gh25628.phpt
 new file mode 100644
-index 0000000..87568fa
+index 0000000000000000000000000000000000000000..87568fafcb6cfd4524c9f28a48237a7ad9f4a71f
 --- /dev/null
 +++ b/ext/soap/tests/gh25628.phpt
 @@ -0,0 +1,27 @@
@@ -390,7 +390,7 @@ index 0000000..87568fa
 +}
 diff --git a/ext/soap/tests/gh25628.wsdl b/ext/soap/tests/gh25628.wsdl
 new file mode 100644
-index 0000000..c17ba96
+index 0000000000000000000000000000000000000000..c17ba963384f0b49148acf1c5c8632c6ebd5f5d3
 --- /dev/null
 +++ b/ext/soap/tests/gh25628.wsdl
 @@ -0,0 +1,33 @@
@@ -429,7 +429,7 @@ index 0000000..c17ba96
 +</wsdl:definitions>
 diff --git a/ext/soap/tests/gh25628.xsd b/ext/soap/tests/gh25628.xsd
 new file mode 100644
-index 0000000..a4ecf11
+index 0000000000000000000000000000000000000000..a4ecf1164e90c614b17a180fe20ce17a41f665bd
 --- /dev/null
 +++ b/ext/soap/tests/gh25628.xsd
 @@ -0,0 +1,14 @@
@@ -449,7 +449,7 @@ index 0000000..a4ecf11
 +</xsd:schema>
 diff --git a/ext/soap/tests/gh25628_xmldsig.xsd b/ext/soap/tests/gh25628_xmldsig.xsd
 new file mode 100644
-index 0000000..86dcdc8
+index 0000000000000000000000000000000000000000..86dcdc827a46492cfe668ec6cf83ac93a50850d8
 --- /dev/null
 +++ b/ext/soap/tests/gh25628_xmldsig.xsd
 @@ -0,0 +1,22 @@
@@ -477,7 +477,7 @@ index 0000000..86dcdc8
 +</schema>
 diff --git a/ext/soap/tests/typemap014.phpt b/ext/soap/tests/typemap014.phpt
 new file mode 100644
-index 0000000..206c500
+index 0000000000000000000000000000000000000000..206c500acb152abccf73c5b1fe7f05848b418cd1
 --- /dev/null
 +++ b/ext/soap/tests/typemap014.phpt
 @@ -0,0 +1,54 @@

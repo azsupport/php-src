@@ -1,6 +1,7 @@
 Description: GHSA-5hqh-c84r-qjcv (CVE-2024-11236): Integer overflow in the firebird quoter causing OOB writes
 Origin: php-src commit 69c5f68fdc3deed9ebce2cc44b4bf5e0c47cd28f (Niels Dossche, 17.11.2024, PHP-8.1), adapted to PHP 5.6 by Ondřej Surý in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (2e408f2654)
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 2e408f2654 (Ondřej Surý, 20.11.2026)
+Compared: 2e408f2654 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (2 lines of code his own, 2 of php-src not as they are); our own port not made in this review
 
 diff --git a/ext/pdo_firebird/firebird_driver.c b/ext/pdo_firebird/firebird_driver.c
 index 84de8affd6..8c6d1a0606 100644

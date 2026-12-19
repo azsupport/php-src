@@ -1,6 +1,7 @@
 Description: GHSA-453j-q27h-5p8x (CVE-2025-6491): SOAP: a QName longer than 2 GB left a node without a name with libxml2 before 2.13 (NULL pointer dereference)
-Origin: php-src commit 9cb3d8d200f0c822b17bda35a2a67a97b039d3e1 (Ahmed Lekssays, 24.06.2025, PHP-8.1)
+Origin: php-src commit 9cb3d8d200f0c822b17bda35a2a67a97b039d3e1 (Ahmed Lekssays, 24.06.2025, PHP-8.1); its tests adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security (c13a3b2a37)
 Via: remicollet/php-src-security PHP-7.4-security-backports c13a3b2a37 (Remi Collet, 03.07.2025)
+Compared: c13a3b2a37 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: combined: the code of the php-src fix as it is; its tests adapted to PHP 7.4 in his port, kept (2 lines of his own, 2 of php-src not taken)
 
 diff --git a/ext/soap/soap.c b/ext/soap/soap.c
 index 7429aebbf7..94f1db526c 100644

@@ -1,6 +1,6 @@
 Description: GHSA-6mvj-rw88-vq2q (CVE-2026-151113): Defer Apache ErrorDocument reentry
 Origin: php-src commit 4d95c49ba648dcf4277ec772173cddad7e66d9f1 (Jakub Zelenka, 17.12.2026, PHP-8.2)
-Compared: b25d3194c1 of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: equivalent, the php-src commit as it is (the same tree on 8.1)
+Compared: b25d3194c1 of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 8.1 and gives his tree)
 
 diff --git a/sapi/apache2handler/php_apache.h b/sapi/apache2handler/php_apache.h
 index 19c10e23ce..2d35f36aee 100644

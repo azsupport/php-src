@@ -1,6 +1,6 @@
 Description: bug #81744 (CVE-2023-0567): Crypt: Fix validation of malformed BCrypt hashes
 Origin: php-src commit c840f71524067aa474c00c3eacfb83bd860bfc8a (Tim Düsterhus, 12.02.2023, PHP-8.0)
-Via: remicollet/php-src-security PHP-7.4-security-backports 7437aaae38 (Remi Collet, 13.02.2023)
+Compared: 7437aaae38 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 7.4 and gives his tree)
 
 diff --git a/ext/standard/crypt_blowfish.c b/ext/standard/crypt_blowfish.c
 index c1f945f29e..aa7e1bc2e6 100644

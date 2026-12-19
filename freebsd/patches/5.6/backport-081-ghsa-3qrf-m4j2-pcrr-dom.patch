@@ -1,6 +1,7 @@
 Description: GHSA-3qrf-m4j2-pcrr (CVE-2023-3823): Sanitize libxml2 globals before parsing
 Origin: php-src commit c283c3ab0ba45d21b2b8745c1f9c7cbfe771c975 (Niels Dossche, 31.07.2023, PHP-8.0), adapted to PHP 5.6 by Remi Collet in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (f021862f7d, 06f3c8f6fb); and remicollet/php-src-security PHP-5.6-security-backports-openssl11 commit 01da163ff5 (Jan Ehrhardt, 05.08.2023)
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 f021862f7d (Remi Collet, 02.08.2023), 06f3c8f6fb (Remi Collet, 02.08.2023), 01da163ff5 (Remi Collet, 06.08.2023)
+Compared: f021862f7d, 06f3c8f6fb, 01da163ff5 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (46 lines of code his own, 34 of php-src not as they are); our own port not made in this review
 
 diff --git a/ext/dom/document.c b/ext/dom/document.c
 index 7cf4464cec..74f6ad0de3 100644

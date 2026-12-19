@@ -1,7 +1,6 @@
 Description: GH-14499: rfc1867: SG(rfc1867_uploaded_files) is NULL after it is freed, so that the cleanup of GHSA-626f-5vcj-8h2p does not free it twice
-Origin: php-src commit c47d357db57d312b12b5a1645b61bab848163b82 (Kévin Dunglas, 10.06.2024, PHP-8.2), adapted to PHP 8.1 by Remi Collet in remicollet/php-src-security PHP-8.1-security-backports (5b619c2412)
-Via: remicollet/php-src-security PHP-8.1-security-backports 5b619c2412 (Remi Collet, 16.12.2026)
-Compared: 5b619c2412 of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: taken, the line of the commit, which the fix of GHSA-626f-5vcj-8h2p needs; its whitespace change of a comment left out
+Origin: php-src commit c47d357db57d312b12b5a1645b61bab848163b82 (Kévin Dunglas, 10.06.2024, PHP-8.2)
+Compared: 5b619c2412 of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: equivalent, the line of the php-src fix as it is (SG(rfc1867_uploaded_files) = NULL after destroy_uploaded_files_hash()); a space in a comment of the commit left out
 
 diff --git a/main/rfc1867.c b/main/rfc1867.c
 index 094082ed71..508dce9bc1 100644

@@ -1,6 +1,7 @@
 Description: pdo_firebird: the initialization of the ibase handles (compiler warnings)
 Origin: php-src commit 3e6c02b91a62e3fd640dfa199f8e4178a6680821 (Anatol Belski, 06.06.2016, PHP-7.0); and remicollet/php-src-security PHP-5.6-security-backports-openssl11 commit 82b3778dcb (Remi Collet, 28.06.2021)
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 79aadb6195 (Remi Collet, 28.06.2021), 82b3778dcb (Remi Collet, 28.06.2021)
+Compared: 79aadb6195, 82b3778dcb of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (2 lines of code his own, 0 of php-src not as they are); our own port not made in this review
 
 diff --git a/ext/pdo_firebird/firebird_driver.c b/ext/pdo_firebird/firebird_driver.c
 index 589312ac3a..84de8affd6 100644

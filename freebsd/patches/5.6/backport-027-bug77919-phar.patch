@@ -1,6 +1,7 @@
 Description: bug #77919: Potential UAF in Phar RSHUTDOWN
 Origin: php-src commit cd1101e8c87aa175c2d5e87ddec656e50ef4ab5d (Christoph M. Becker, 29.07.2019, PHP-7.1), adapted to PHP 5.6 by Remi Collet in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (245e5011da)
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 245e5011da (Remi Collet, 30.07.2019)
+Compared: 245e5011da of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (1 lines of code his own, 1 of php-src not as they are); our own port not made in this review
 
 diff --git a/ext/phar/phar_object.c b/ext/phar/phar_object.c
 index 77e08c52a5..d69837218f 100644

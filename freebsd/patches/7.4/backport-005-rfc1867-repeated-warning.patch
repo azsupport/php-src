@@ -1,6 +1,6 @@
 Description: Fix repeated warning for file uploads limit exceeding
 Origin: php-src commit e45850c195dcd5534394cf357a3f776d4916b655 (Jakub Zelenka, 14.02.2023, PHP-8.0)
-Via: remicollet/php-src-security PHP-7.4-security-backports 3a2fdef1ae (Remi Collet, 14.02.2023)
+Compared: 3a2fdef1ae of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 7.4 and gives his tree)
 
 diff --git a/main/rfc1867.c b/main/rfc1867.c
 index edef19c16d..4931b9aeef 100644

@@ -1,6 +1,6 @@
 Description: GHSA-3mg3-cr28-46gc (CVE-2026-129292): FPM XSS within status endpoint via user and script
 Origin: php-src commit 37abd0a7f7b444ad8f9fb1b5c7993488b1cf5fb3 (Jakub Zelenka, 19.11.2026, PHP-8.2)
-Via: remicollet/php-src-security PHP-8.1-security-backports 02629c6960 (Ondřej Surý, 17.11.2026)
+Compared: 02629c6960 of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 8.1 and gives his tree)
 
 diff --git a/sapi/fpm/fpm/fpm_status.c b/sapi/fpm/fpm/fpm_status.c
 index 81292aa3bf..daf07c33a4 100644

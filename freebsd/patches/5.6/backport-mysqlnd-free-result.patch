@@ -1,9 +1,9 @@
 Description: mysqlnd: $stmt->free_result() of a prepared statement after the connection was closed set the state of the closed connection back to ready, and the $stmt->close() after it crashed the process (bug #69899); the state is kept when the connection is closed now
-Origin: php-src commit bd75f9e61375c7632bb55b0d49b470ecd94e8ec7 (Richard Fussenegger, 30.09.2016, PHP 7.0.13; in Remi Collet's 7.4 branch), as Debian carries it for 5.6 (php5 5.6.40+dfsg-0+deb8u22, debian/patches/0118-Fix-bug-69899.patch), with its test
+Origin: php-src commit bd75f9e61375c7632bb55b0d49b470ecd94e8ec7 (Richard Fussenegger, 30.09.2016, PHP 7.0.13), as Debian carries it for 5.6 (php5 5.6.40+dfsg-0+deb8u22, debian/patches/0118-Fix-bug-69899.patch), with its test
 
 diff --git a/ext/mysqli/tests/bug69899.phpt b/ext/mysqli/tests/bug69899.phpt
 new file mode 100644
-index 00000000..177b5e3d
+index 0000000000000000000000000000000000000000..177b5e3dcefc034185ad6489ba3710284cd29149
 --- /dev/null
 +++ b/ext/mysqli/tests/bug69899.phpt
 @@ -0,0 +1,38 @@
@@ -46,10 +46,10 @@ index 00000000..177b5e3d
 +NULL
 +bool(true)
 diff --git a/ext/mysqlnd/mysqlnd_ps.c b/ext/mysqlnd/mysqlnd_ps.c
-index 84eb1529..7084b9bd 100644
+index c41f2b7b96690c1c437b7a234af2cebf17cef07c..0b0b96ef1835e9d8fa06dc6993c6a18bdd0242d4 100644
 --- a/ext/mysqlnd/mysqlnd_ps.c
 +++ b/ext/mysqlnd/mysqlnd_ps.c
-@@ -1980,8 +1980,9 @@ MYSQLND_METHOD(mysqlnd_stmt, free_result)(MYSQLND_STMT * const s TSRMLS_DC)
+@@ -1984,8 +1984,9 @@ MYSQLND_METHOD(mysqlnd_stmt, free_result)(MYSQLND_STMT * const s TSRMLS_DC)
  		stmt->state = MYSQLND_STMT_PREPARED;
  	}
  

@@ -1,6 +1,6 @@
 Description: GHSA-q8fm-p8fx-h6r6 (CVE-2026-150387): FPM XSS in status.html via innerHTML
 Origin: php-src commit 14891217566016b4a52ab15eda602ee18c013610 (Jakub Zelenka, 17.12.2026, PHP-8.2)
-Compared: remicollet/php-src-security PHP-5.6-security-backports-openssl11 has no port of it (no commit after 4b327540305e, 04.12.2026); against the fix of php-src: the commit as it is (the same lines in status.html.in of 5.6)
+Compared: remicollet/php-src-security has no port of it for 5.6 (04.12.2026); against the fix of php-src: the commit as it is (the same lines in status.html.in of 5.6)
 
 diff --git a/sapi/fpm/status.html.in b/sapi/fpm/status.html.in
 index 86492d73df..a719ccdef9 100644

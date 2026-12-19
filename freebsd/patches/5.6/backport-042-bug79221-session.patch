@@ -1,6 +1,7 @@
 Description: bug #79221 (CVE-2020-7062): Null Pointer Dereference in PHP Session Upload Progress
 Origin: php-src commit d76f7c6c636b8240e06a1fa29eebb98ad005008a (Stanislav Malyshev, 15.02.2020, PHP-7.2), adapted to PHP 5.6 by Remi Collet in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (a8b5510a30)
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 a8b5510a30 (Remi Collet, 17.02.2020)
+Compared: a8b5510a30 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (5 lines of code his own, 7 of php-src not as they are); our own port not made in this review
 
 diff --git a/ext/session/session.c b/ext/session/session.c
 index 2f6ee7a0bb..1775d910cc 100644

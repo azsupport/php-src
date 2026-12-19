@@ -1,6 +1,7 @@
 Description: bug #81720 (CVE-2022-31625): Uninitialized array in pg_query_params() leading to RCE
 Origin: php-src commit 55f6895f4b4c677272fd4ee1113acdbd99c4b5ab (Christoph M. Becker, 06.06.2022, PHP-7.4), adapted to PHP 5.6 by Remi Collet in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (97f8d26ba4)
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 97f8d26ba4 (Remi Collet, 07.06.2022)
+Compared: 97f8d26ba4 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (0 lines of code his own, 2 of php-src not as they are); our own port not made in this review
 
 diff --git a/ext/pgsql/pgsql.c b/ext/pgsql/pgsql.c
 index b746595250..d37bde7d1f 100644

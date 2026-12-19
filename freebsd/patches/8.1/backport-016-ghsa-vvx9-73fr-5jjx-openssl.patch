@@ -1,6 +1,6 @@
 Description: GHSA-vvx9-73fr-5jjx (CVE-2026-91769): Do not fall back to CN if the cert has a service ID
 Origin: php-src commit 0bb308eb4cf699e707efbcf97ffb70e46a176be7 (Jakub Zelenka, 18.09.2026, PHP-8.2)
-Via: remicollet/php-src-security PHP-8.1-security-backports 97a4b402a7 (Remi Collet, 01.10.2026)
+Compared: 97a4b402a7 of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 8.1 and gives his tree)
 
 diff --git a/ext/openssl/tests/san_absent_cn_fallback.phpt b/ext/openssl/tests/san_absent_cn_fallback.phpt
 new file mode 100644

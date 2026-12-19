@@ -1,5 +1,5 @@
 Description: GHSA-3237-qqm7-mfv7 (CVE-2025-14177): getimagesize() reads an APPn segment of a JPEG from a stream in chunks until it has the whole segment, instead of handing back in $imageinfo a buffer that a short read left partly uninitialized (a leak of process memory).
-Origin: php-src commit 6cf0fb3c48fd (GH-20584, 25.11.2025, Niels Dossche) of the PHP 7.4 security branch of Remi Collet (remicollet/php-src-security PHP-7.4-security-backports), with its test; on Remi's 5.6 branch f98c3c2b (17.11.2026), which already refuses a short read (!= length): the chunked read of upstream replaces that check
+Origin: php-src commit c5f28c7cf0a052f48e47877c7aa5c5bcc54f1cfc (GH-20584, Niels Dossche, 16.12.2025, PHP-8.1), adapted to PHP 5.6 by aZBSD.com, aZsupport.com, with its test; on the series of 5.6 of 17.11.2026, which already refuses a short read (!= length): the chunked read of upstream replaces that check
 
 diff --git a/ext/standard/image.c b/ext/standard/image.c
 index 03d45e88..113b056a 100644

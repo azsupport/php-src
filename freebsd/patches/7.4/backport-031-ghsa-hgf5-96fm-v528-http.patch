@@ -1,6 +1,7 @@
 Description: GHSA-hgf5-96fm-v528 (CVE-2025-1736): the http:// stream wrapper: the check of the user headers for CRLF (the Authorization header from the URL left out)
-Origin: php-src commit 41d49abbd99dab06cdae4834db664435f8177174 (Jakub Zelenka, 11.03.2025, PHP-8.1)
+Origin: php-src commit 41d49abbd99dab06cdae4834db664435f8177174 (Jakub Zelenka, 11.03.2025, PHP-8.1); its tests adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security (134f821622)
 Via: remicollet/php-src-security PHP-7.4-security-backports 134f821622 (Remi Collet, 17.03.2025)
+Compared: 134f821622 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: combined: the code of the php-src fix as it is; its tests adapted to PHP 7.4 in his port, kept (6 lines of his own, 6 of php-src not taken)
 
 diff --git a/ext/standard/http_fopen_wrapper.c b/ext/standard/http_fopen_wrapper.c
 index b64a7c9544..46f7c7ebce 100644

@@ -1,6 +1,6 @@
 Description: bug #78910 (CVE-2019-11047): exif: a MakerNote shorter than its id string read past its end
 Origin: php-src commit d348cfb96f2543565691010ade5e0346338be5a7 (Stanislav Malyshev, 16.12.2019, PHP-7.2)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 b02ca1de8e (Christoph M. Becker, 17.12.2019)
+Compared: b02ca1de8e of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 5.6 and gives his tree)
 
 diff --git a/ext/exif/exif.c b/ext/exif/exif.c
 index 6a3bb912c3..f64a14ed9c 100644

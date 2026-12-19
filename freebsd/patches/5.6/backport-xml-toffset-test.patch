@@ -1,5 +1,5 @@
 Description: GHSA-wg4p-4hqh-c3g9 (a recurrence of bug #72714 in xml_parse_into_struct() with XML_OPTION_SKIP_TAGSTART): the test only; 5.6 is not affected, as it passes the tag name to _xml_add_to_info() through SKIP_TAGSTART(), which bounds the offset.
-Origin: the test of php-src commit c5e836c5f98c (18.12.2024, Niels Dossche) of the PHP 7.4 security branch of Remi Collet (remicollet/php-src-security PHP-7.4-security-backports)
+Origin: the test of php-src commit 0e715e71d945b68f8ccedd62c5960df747af6625 (Niels Dossche, 11.03.2025, PHP-8.1)
 
 diff --git a/ext/xml/tests/toffset_bounds.phpt b/ext/xml/tests/toffset_bounds.phpt
 new file mode 100644

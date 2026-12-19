@@ -1,6 +1,7 @@
 Description: date tests fixed
 Origin: remicollet/php-src-security PHP-5.6-security-backports-openssl11 commit 52e2d94802 (Christoph M. Becker, 28.01.2020)
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 52e2d94802 (Christoph M. Becker, 28.01.2020)
+Compared: 52e2d94802 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken, his own commit: no php-src commit to set it against
 
 diff --git a/ext/date/tests/gmstrftime_variation21.phpt b/ext/date/tests/gmstrftime_variation21.phpt
 index 26ed157c3f..56b56ccdd1 100644

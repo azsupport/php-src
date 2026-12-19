@@ -1,6 +1,7 @@
 Description: bug #78875, bug #78876 (CVE-2019-11048): file uploads: long file names and long variable names ran out of memory and left the temporary files behind
 Origin: php-src commits 1c9bd513ac5c7c1d13d7f0dfa7c16a7ad2ce0f87, 3c8582ca4b8e84e5647220b647914876d2c3b124 (Christoph M. Becker, 11.05.2020, PHP-7.2), adapted to PHP 5.6 by Remi Collet in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (a41cbed453)
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 a41cbed453 (Remi Collet, 13.05.2020)
+Compared: a41cbed453 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (7 lines of code his own, 3 of php-src not as they are); our own port not made in this review
 
 diff --git a/main/rfc1867.c b/main/rfc1867.c
 index 0ddf0ed8f0..fb3035072a 100644

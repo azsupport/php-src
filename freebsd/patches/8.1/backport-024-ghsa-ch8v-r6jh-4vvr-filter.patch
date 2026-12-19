@@ -1,6 +1,6 @@
 Description: GHSA-ch8v-r6jh-4vvr: Encode 0xFF in FILTER_SANITIZE_ENCODED
 Origin: php-src commit 7ac9700d0d46a7b96e72e330efd295a3332124b0 (Ilia Alshanetsky, 18.09.2026, PHP-8.2)
-Via: remicollet/php-src-security PHP-8.1-security-backports 9e4f091d31 (Remi Collet, 01.10.2026)
+Compared: 9e4f091d31 of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 8.1 and gives his tree)
 
 diff --git a/ext/filter/sanitizing_filters.c b/ext/filter/sanitizing_filters.c
 index 7c57171e9e..27706ae918 100644

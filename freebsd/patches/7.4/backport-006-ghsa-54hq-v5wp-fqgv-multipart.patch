@@ -1,6 +1,6 @@
 Description: GHSA-54hq-v5wp-fqgv (CVE-2023-0662): Introduce max_multipart_body_parts INI
 Origin: php-src commit 716de0cff539f46294ef70fe75d548cd66766370 (Jakub Zelenka, 14.02.2023, PHP-8.0)
-Via: remicollet/php-src-security PHP-7.4-security-backports 8ec78d28d2 (Remi Collet, 14.02.2023)
+Compared: 8ec78d28d2 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: equivalent, the code of the php-src fix as it is; left out: its three FPM tests and the 106 lines of tester.inc they need (the FPM tester of 7.4 has no multipart requests)
 
 diff --git a/main/main.c b/main/main.c
 index 0b33b2b56c..d8c465988c 100644

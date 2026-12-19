@@ -1,6 +1,7 @@
 Description: the tests of the PHP security release of 19.11.2026 made to run on the old branch: SKIPIF instead of --EXTENSIONS--, the http ServerClientTestCase.inc
 Origin: remicollet/php-src-security PHP-5.6-security-backports-openssl11 commit ee58873bb4 (Ondřej Surý, 17.11.2026)
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 ee58873bb4 (Ondřej Surý, 20.11.2026)
+Compared: ee58873bb4 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken, his own commit: no php-src commit to set it against
 
 diff --git a/ext/phar/tests/ghsa-68fq-fh7h-f8gr.phpt b/ext/phar/tests/ghsa-68fq-fh7h-f8gr.phpt
 index a2d05c7bf6..0cf05f8537 100644

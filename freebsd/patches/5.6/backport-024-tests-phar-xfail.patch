@@ -1,6 +1,7 @@
 Description: phar tests that fail with the old code marked XFAIL (bz2, gzip, rename, rmdir; by Holly Li for Microsoft)
 Origin: remicollet/php-src-security PHP-5.6-security-backports-openssl11 commit 6aba0755da (Holly Li (WIPRO LIMITED), 15.07.2019)
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 6aba0755da (Christoph M. Becker, 16.07.2019)
+Compared: 6aba0755da of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken, his own commit: no php-src commit to set it against
 
 diff --git a/ext/phar/tests/phar_bz2.phpt b/ext/phar/tests/phar_bz2.phpt
 index 0e6e3ecb54..106fa89415 100644

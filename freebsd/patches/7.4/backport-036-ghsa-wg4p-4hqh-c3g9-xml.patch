@@ -1,6 +1,6 @@
 Description: GHSA-wg4p-4hqh-c3g9: xml_parse_into_struct(): XML_OPTION_SKIP_TAGSTART longer than the name of a tag read past its end
 Origin: php-src commit 0e715e71d945b68f8ccedd62c5960df747af6625 (Niels Dossche, 11.03.2025, PHP-8.1)
-Via: remicollet/php-src-security PHP-7.4-security-backports c5e836c5f9 (Remi Collet, 17.03.2025)
+Compared: c5e836c5f9 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 7.4 and gives his tree)
 
 diff --git a/ext/xml/tests/toffset_bounds.phpt b/ext/xml/tests/toffset_bounds.phpt
 new file mode 100644

@@ -1,6 +1,7 @@
 Description: the SOAP tests of 2026 with a SKIPIF section for the extension
 Origin: remicollet/php-src-security PHP-7.4-security-backports commit c9410b00d4 (Remi Collet, 04.12.2026)
 Via: remicollet/php-src-security PHP-7.4-security-backports c9410b00d4 (Remi Collet, 04.12.2026)
+Compared: c9410b00d4 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken, his own commit: no php-src commit to set it against
 
 diff --git a/ext/soap/tests/GHSA-85c2-q967-79q5.phpt b/ext/soap/tests/GHSA-85c2-q967-79q5.phpt
 index 8bcac26ad1..4ce36a4066 100644

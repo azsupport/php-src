@@ -1,6 +1,6 @@
 Description: bug #78222 (CVE-2019-11041): Heap-buffer-overflow on exif_scan_thumbnail; left out: bug78222.jpg, binary, which a patch cannot carry, and the test that needs it (bug78222.phpt)
 Origin: php-src commit dea2989ab8ba87a6180af497b2efaf0527e985c5 (Stanislav Malyshev, 29.07.2019, PHP-7.1)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 13cbda6401 (Remi Collet, 30.07.2019)
+Compared: 13cbda6401 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: equivalent, the code of the php-src fix as it is; left out: binary, which a patch cannot carry: bug78222.jpg
 
 diff --git a/ext/exif/exif.c b/ext/exif/exif.c
 index b6c31773ab..a5fa0b8fb0 100644

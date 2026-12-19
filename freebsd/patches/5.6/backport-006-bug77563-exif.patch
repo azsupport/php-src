@@ -1,6 +1,6 @@
 Description: bug #77563: Uninitialized read in exif_process_IFD_in_MAKERNOTE; left out: bug77563.jpg, binary, which a patch cannot carry, and the test that needs it (bug77563.phpt)
 Origin: php-src commits 44f87fbf366661c22b0290e1001417fda6041be2 (Stanislav Malyshev, 03.03.2019, PHP-7.1), 8ac6fee8562533a15db90062117210ed28b44fea (Stanislav Malyshev, 03.03.2019, PHP-7.1)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 ac4a9cd56f (Anatol Belski, 06.03.2019), 27576da4f0 (Anatol Belski, 06.03.2019)
+Compared: ac4a9cd56f, 27576da4f0 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: equivalent, the code of the php-src fix as it is; left out: binary, which a patch cannot carry: bug77563.jpg
 
 diff --git a/ext/exif/exif.c b/ext/exif/exif.c
 index 5497068fb1..ce8db170c7 100644

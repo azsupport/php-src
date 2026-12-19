@@ -1,6 +1,6 @@
 Description: bug #81122 (CVE-2021-21705): SSRF bypass in FILTER_VALIDATE_URL
 Origin: php-src commits a5538c62293fa782fcc382d0635cfc0c8b9190e3 (Christoph M. Becker, 20.06.2021, PHP-7.3), 7bab67c2d0d3c30b1176d5bcf6f20b0e1c50c589 (Stanislav Malyshev, 28.06.2021, PHP-7.4)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 881c7026fb (Remi Collet, 28.06.2021), c02b9243c4 (Remi Collet, 28.06.2021)
+Compared: 881c7026fb, c02b9243c4 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 5.6 and gives his tree)
 
 diff --git a/ext/filter/logical_filters.c b/ext/filter/logical_filters.c
 index 9e1daffaab..92a37f88ee 100644

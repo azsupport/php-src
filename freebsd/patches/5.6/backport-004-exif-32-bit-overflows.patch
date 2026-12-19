@@ -1,6 +1,6 @@
 Description: exif: integer overflows on 32-bit systems
 Origin: php-src commit 5e824a88d073d282c4f358f186cb87ddc284f83d (Stanislav Malyshev, 03.03.2019, PHP-7.1)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 3f875bf0da (Anatol Belski, 06.03.2019)
+Compared: 3f875bf0da of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 5.6 and gives his tree)
 
 diff --git a/ext/exif/exif.c b/ext/exif/exif.c
 index cad29b7295..47055a180c 100644

@@ -1,6 +1,6 @@
 Description: GHSA-9f67-6fw4-hpfp (CVE-2026-17545): Windows: the reserved device names (CON, NUL, COM1, ...) refused as a component of a path in file system functions
 Origin: php-src commit f785c3f6ce2917c20529c12da80e20f9e1c5e493 (Shivam Mathur, 18.09.2026, PHP-8.2)
-Via: remicollet/php-src-security PHP-8.1-security-backports ec03f3a70f (Remi Collet, 01.10.2026)
+Compared: ec03f3a70f of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 8.1 and gives his tree)
 
 diff --git a/Zend/zend_virtual_cwd.c b/Zend/zend_virtual_cwd.c
 index ca5f79d993..a0df54b457 100644

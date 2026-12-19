@@ -2,10 +2,10 @@ Description: ZipArchive::open() of an existing empty file (one of tempnam(), say
 Origin: php-src commit 8aab43c85d67fc1c1935f91bc64db800c4ef4754 (Remi Collet, 19.03.2020, PHP 7.3.17), as Ondřej Surý carries it for 5.6 (php5.6 5.6.40-105, debian/patches/0146-Fix-Bug-79296-ZipArchive-open-fails-on-empty-file.patch); the version of libzip checked when building (that of azsupport, linked dynamically)
 
 diff --git a/ext/zip/php_zip.c b/ext/zip/php_zip.c
-index f78ecc54..0768c48e 100644
+index 46651b0b1c8d37f2137efaacf91d525a361a8b34..d51e6408a685869bef8651243c4bdb33e44d64d8 100644
 --- a/ext/zip/php_zip.c
 +++ b/ext/zip/php_zip.c
-@@ -1572,6 +1572,21 @@ static ZIPARCHIVE_METHOD(open)
+@@ -1623,6 +1623,21 @@ static ZIPARCHIVE_METHOD(open)
  		ze_obj->filename = NULL;
  	}
  

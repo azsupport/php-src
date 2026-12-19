@@ -1,6 +1,7 @@
 Description: GHSA-3cr5-j632-f35r (CVE-2025-1220): Null byte in hostnames
 Origin: php-src commit cac8f7f1cf4939f55f06b68120040f057682d89c (Jakub Zelenka, 23.06.2025, PHP-8.1), adapted to PHP 5.6 by Ondřej Surý in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (3c47c190f2)
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 3c47c190f2 (Ondřej Surý, 20.11.2026)
+Compared: 3c47c190f2 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (7 lines of code his own, 5 of php-src not as they are, tests adapted); our own port not made in this review
 
 diff --git a/ext/standard/fsock.c b/ext/standard/fsock.c
 index fbeaf57ce6..83b54a478c 100644

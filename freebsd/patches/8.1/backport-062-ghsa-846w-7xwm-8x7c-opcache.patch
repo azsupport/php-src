@@ -1,7 +1,6 @@
 Description: GHSA-846w-7xwm-8x7c (CVE-2026-150690), GH-24319: OPcache, an entry of the shared hash is published and made indirect atomically, so that a worker no longer sees one half written (a type confusion that crashes workers)
-Origin: php-src commit d3068baa9a0aadd0f58c5b467bb3df33e3a54b66 (Levi Morrison, 17.12.2026, PHP-8.2), adapted to PHP 8.1 by Remi Collet in remicollet/php-src-security PHP-8.1-security-backports (9fe7055b7b)
-Via: remicollet/php-src-security PHP-8.1-security-backports 9fe7055b7b (Remi Collet, 15.12.2026)
-Compared: 9fe7055b7b of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: taken, Zend/zend_atomic.h, which 8.1 lacks, whole as php-src has it after the fix; zend_jit_trace.c left out: the JIT of 8.1 does not walk the hash
+Origin: php-src commit d3068baa9a0aadd0f58c5b467bb3df33e3a54b66 (Levi Morrison, 17.12.2026, PHP-8.2), adapted to PHP 8.1 by aZBSD.com, aZsupport.com
+Compared: 9fe7055b7b of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: ours, the same as his port: Zend/zend_atomic.h, which 8.1 has not, is the file of php-src after the fix; the part of zend_jit_trace.c not needed (zend_jit_stop_counter_handlers() of 8.1 does not walk the hash)
 
 diff --git a/Zend/zend_atomic.h b/Zend/zend_atomic.h
 new file mode 100644

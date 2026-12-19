@@ -1,7 +1,7 @@
 Description: GHSA-6mvj-rw88-vq2q (CVE-2026-151113): Defer Apache ErrorDocument reentry
-Origin: php-src commit 4d95c49ba648dcf4277ec772173cddad7e66d9f1 (Jakub Zelenka, 17.12.2026, PHP-8.2), adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (50a0592d9f)
+Origin: php-src commit 4d95c49ba648dcf4277ec772173cddad7e66d9f1 (Jakub Zelenka, 17.12.2026, PHP-8.2), adapted to PHP 7.4 by aZBSD.com, aZsupport.com; its tests on the test framework of 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (50a0592d9f)
 Via: remicollet/php-src-security PHP-7.4-security-backports 50a0592d9f (Remi Collet, 15.12.2026)
-Compared: 50a0592d9f of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken, the code is the commit with zend_bool and 1, 0 for bool, true, false; the tests in the syntax of 7.4
+Compared: 50a0592d9f of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: combined: the code is ours (the block that moves, zend_bool, 1 and 0), the same as his; his tests on the apache2handler test framework of 7.4 (positional arguments) kept
 
 diff --git a/sapi/apache2handler/php_apache.h b/sapi/apache2handler/php_apache.h
 index 423ada1f9b..466efd424d 100644

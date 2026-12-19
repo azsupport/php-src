@@ -1,6 +1,6 @@
 Description: GHSA-72xx-jh52-448m (CVE-2026-150691): JIT, the infos of the functions that a compilation killed by a timeout or a signal left behind are reset, so that the next compilation does not use them (memory corruption)
 Origin: php-src commit 022e9c4aa608356ac45c85b6bc24beebf2a1b5de (Kévin Dunglas, 17.12.2026, PHP-8.2)
-Compared: f174e66e9f of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: equivalent, the lines of the php-src commit in their places in the JIT of 8.1
+Compared: f174e66e9f of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: equivalent, the lines of the php-src fix as they are, at their place in the JIT of 8.1
 
 diff --git a/ext/opcache/ZendAccelerator.h b/ext/opcache/ZendAccelerator.h
 index 72d3a23934..5c20819ad2 100644

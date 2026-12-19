@@ -1,7 +1,6 @@
 Description: GHSA-jh9v-8282-q3w8 (CVE-2026-151112): Truncate Firebird BLOBs to the bytes actually read; left out: ghsa-jh9v-8282-q3w8-001.data, ghsa-jh9v-8282-q3w8-002.data, binary, which a patch cannot carry, and the tests that need them (ghsa-jh9v-8282-q3w8-001.phpt, ghsa-jh9v-8282-q3w8-002.phpt)
-Origin: php-src commit 46042d444e760438a5c2f5a1051ea1ef47d30ae5 (Alexandre Daubois, 17.12.2026, PHP-8.2), adapted to PHP 5.6 by aZBSD.com, aZsupport.com from its port to PHP 7.4 by Remi Collet and Ondřej Surý in remicollet/php-src-security PHP-7.4-security-backports (b5e0f0ef82, d9c4d374ac)
-Via: remicollet/php-src-security PHP-7.4-security-backports b5e0f0ef82 (Remi Collet, 15.12.2026), d9c4d374ac (Remi Collet, 16.12.2026)
-Compared: remicollet/php-src-security PHP-5.6-security-backports-openssl11 has no port of it (no commit after 4b327540305e, 04.12.2026); against the fix of php-src and its port to 7.4 (backport-093 of 7.4): ours, the code of the 7.4 port as it is: firebird_fetch_blob() of 5.6 is that of 7.4 (char **ptr and *len), the error checked first, a failed read gives no BLOB, the length and the NUL at the bytes read
+Origin: php-src commit 46042d444e760438a5c2f5a1051ea1ef47d30ae5 (Alexandre Daubois, 17.12.2026, PHP-8.2), adapted to PHP 5.6 by aZBSD.com, aZsupport.com from its port to PHP 7.4 (backport-093 of 7.4)
+Compared: remicollet/php-src-security has no port of it for 5.6 (04.12.2026); against the fix of php-src and its port to 7.4 (backport-093 of 7.4): ours, the code of the 7.4 port as it is: firebird_fetch_blob() of 5.6 is that of 7.4 (char **ptr and *len), the error checked first, a failed read gives no BLOB, the length and the NUL at the bytes read
 
 diff --git a/ext/pdo_firebird/firebird_statement.c b/ext/pdo_firebird/firebird_statement.c
 index ea3c704fbb..3b152d867e 100644

@@ -1,6 +1,6 @@
 Description: GHSA-wm6j-2649-pv75 (CVE-2026-7259): its test only (the code of 7.4 is not affected)
-Origin: php-src commit 79a054eae016c56409432e69aebc8ca908a88838 (vi3tL0u1s, 06.05.2026, PHP-8.2), adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (270ef4b743)
-Via: remicollet/php-src-security PHP-7.4-security-backports 270ef4b743 (Remi Collet, 12.05.2026)
+Origin: php-src commit 79a054eae016c56409432e69aebc8ca908a88838 (vi3tL0u1s, 06.05.2026, PHP-8.2), adapted to PHP 7.4 by aZBSD.com, aZsupport.com
+Compared: 270ef4b743 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: ours, the same as his port: the test only; php_mb_regex_set_mbctype() of 7.4 keeps no mbfl encoding (MBREX(current_mbctype_mbfl_encoding) is PHP 8), so the null pointer of the fix is not there
 
 diff --git a/Zend/tests/GHSA-wm6j-2649-pv75.phpt b/Zend/tests/GHSA-wm6j-2649-pv75.phpt
 new file mode 100644

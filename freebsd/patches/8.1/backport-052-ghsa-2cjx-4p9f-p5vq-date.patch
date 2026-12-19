@@ -1,7 +1,6 @@
 Description: GHSA-2cjx-4p9f-p5vq (CVE-2026-150739): DateTimeZone::getTransitions(): the transitions after the last one of the table start from the year asked for, not from the last transition (a loop up to PHP_INT_MAX: denial of service)
-Origin: php-src commit 192115f55f4bf40a93753db489d109facad8951e (Derick Rethans, 17.12.2026, PHP-8.2), adapted to PHP 8.1 by Remi Collet in remicollet/php-src-security PHP-8.1-security-backports (45b409b1a2)
-Via: remicollet/php-src-security PHP-8.1-security-backports 45b409b1a2 (Remi Collet, 15.12.2026)
-Compared: 45b409b1a2 of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: taken, the code is the commit without its ZEND_HAS_OOM() check: 8.1 has no delayed out of memory (EG(delayed_oom) came with 8.2), its memory limit ends the request at once; the expected output of a test as 8.1 prints the date
+Origin: php-src commit 192115f55f4bf40a93753db489d109facad8951e (Derick Rethans, 17.12.2026, PHP-8.2), adapted to PHP 8.1 by aZBSD.com, aZsupport.com
+Compared: 45b409b1a2 of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: ours, the same as his port: no ZEND_HAS_OOM() check (8.1 has no delayed OOM: the memory limit stops at once); the output of the test as 8.1 writes the time of a transition (DATE_FORMAT_ISO8601 of 8.1 ends with O: +0000; no + before a year of more than four digits)
 
 diff --git a/ext/date/php_date.c b/ext/date/php_date.c
 index 4370f193e5..9a700f694a 100644

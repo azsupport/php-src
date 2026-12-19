@@ -1,6 +1,7 @@
 Description: GHSA-v8xr-gpvj-cx9g (CVE-2025-1217): the http:// stream wrapper took folded lines of a response header (a line that starts with a space or a tab) for headers of their own
 Origin: php-src commit d20b4c97a9f883b62b65b82d939c5af9a2028ef1 (Jakub Zelenka, 11.03.2025, PHP-8.1), adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (bf4a8df2b3)
 Via: remicollet/php-src-security PHP-7.4-security-backports bf4a8df2b3 (Remi Collet, 17.03.2025)
+Compared: bf4a8df2b3 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken: his port of the php-src fix to 7.4 (18 lines of code his own, 15 of php-src not as they are, tests adapted); our own port not made in this review
 
 diff --git a/ext/openssl/tests/ServerClientTestCase.inc b/ext/openssl/tests/ServerClientTestCase.inc
 index 753366df6f..c74da44410 100644

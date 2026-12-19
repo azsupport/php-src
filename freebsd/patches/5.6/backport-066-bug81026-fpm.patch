@@ -1,6 +1,7 @@
 Description: bug #81026 (CVE-2021-21703): PHP-FPM oob R/W in root process leading to priv escalation
 Origin: php-src commit cb2021e5f69da5e2868130a05bb53db0f9f89e4b (Jakub Zelenka, 17.10.2021, PHP-7.4), adapted to PHP 5.6 by Remi Collet in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (e3a05ecd7a)
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 e3a05ecd7a (Remi Collet, 20.10.2021)
+Compared: e3a05ecd7a of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (6 lines of code his own, 7 of php-src not as they are); our own port not made in this review
 
 diff --git a/sapi/fpm/fpm/fpm_children.c b/sapi/fpm/fpm/fpm_children.c
 index 45cc075b42..74c2f38236 100644

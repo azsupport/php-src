@@ -1,7 +1,6 @@
 Description: GHSA-q3c8-9r63-7m6r (CVE-2026-150630): Stop Apache request after include bailout
-Origin: php-src commit cebb1f92c0fd9cff782dc09bbed7a29b3b62fe48 (Jakub Zelenka, 17.12.2026, PHP-8.2), adapted to PHP 5.6 by aZBSD.com, aZsupport.com from its port to PHP 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (fceb60cf45)
-Via: remicollet/php-src-security PHP-7.4-security-backports fceb60cf45 (Remi Collet, 15.12.2026)
-Compared: remicollet/php-src-security PHP-5.6-security-backports-openssl11 has no port of it (no commit after 4b327540305e, 04.12.2026); against the fix of php-src and its port to 7.4 (backport-100 of 7.4): ours, the code of the 7.4 port, where 5.6 differs: the VM stack of 5.6 is EG(argument_stack) and its top, and the bailout of 5.6 also clears EG(in_execution), restored with EG(current_execute_data) when the including script goes on; exit() of 5.6 is a bailout, so, as in 7.4, an exit() in a script of virtual() ends the request; tests not taken, as for backport-154
+Origin: php-src commit cebb1f92c0fd9cff782dc09bbed7a29b3b62fe48 (Jakub Zelenka, 17.12.2026, PHP-8.2), adapted to PHP 5.6 by aZBSD.com, aZsupport.com from its port to PHP 7.4 (backport-100 of 7.4)
+Compared: remicollet/php-src-security has no port of it for 5.6 (04.12.2026); against the fix of php-src and its port to 7.4 (backport-100 of 7.4): ours, the code of the 7.4 port, where 5.6 differs: the VM stack of 5.6 is EG(argument_stack) and its top, and the bailout of 5.6 also clears EG(in_execution), restored with EG(current_execute_data) when the including script goes on; exit() of 5.6 is a bailout, so, as in 7.4, an exit() in a script of virtual() ends the request; tests not taken, as for backport-154
 
 diff --git a/sapi/apache2handler/php_apache.h b/sapi/apache2handler/php_apache.h
 index 7b871a0310..cbbb318845 100644

@@ -1,6 +1,7 @@
 Description: GHSA-mmf9-xm3v-hg2x (CVE-2026-127960): Quadratic folded header concatenation
 Origin: php-src commit 7b2a39410308db2c5db21cfe51920a54d2682324 (Jakub Zelenka, 19.11.2026, PHP-8.2), adapted to PHP 7.4 by Ondřej Surý in remicollet/php-src-security PHP-7.4-security-backports (ed1de09f6b)
 Via: remicollet/php-src-security PHP-7.4-security-backports ed1de09f6b (Ondřej Surý, 17.11.2026)
+Compared: ed1de09f6b of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken: his port of the php-src fix to 7.4 (13 lines of code his own, 12 of php-src not as they are); our own port not made in this review
 
 diff --git a/ext/standard/http_fopen_wrapper.c b/ext/standard/http_fopen_wrapper.c
 index bc4efa3baf..027b71b0ad 100644

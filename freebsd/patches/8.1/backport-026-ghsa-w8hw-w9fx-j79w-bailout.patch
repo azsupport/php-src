@@ -1,6 +1,7 @@
 Description: GHSA-w8hw-w9fx-j79w, GHSA-6wmf-4rv5-p3rp (CVE-2026-109618, CVE-2026-109619): Avoid state corruption via bailout; its tests adapted to PHP 8.1 in the branch of Remi Collet
-Origin: php-src commit 1d7dec178a094e6e75b229ce22754045f8c6070a (Arnaud Le Blanc, 18.10.2026, PHP-8.1-CVE-2026-109618-109619); and remicollet/php-src-security PHP-8.1-security-backports commit f6fb4db398 (Remi Collet, 29.10.2026)
-Via: remicollet/php-src-security PHP-8.1-security-backports 1e06d14cdc (Remi Collet, 21.10.2026), f6fb4db398 (Remi Collet, 29.10.2026)
+Origin: php-src commit 1d7dec178a094e6e75b229ce22754045f8c6070a (Arnaud Le Blanc, 18.10.2026, PHP-8.1-CVE-2026-109618-109619); the 56 oom_*.phpt tests of php-src commit 3584a98bda0f2c0d367255b046798b0d3a221a19 (Arnaud Le Blanc, 18.10.2026, PHP-8.2); three tests marked XFAIL and the session rfc1867 tests set for the mitigation by Remi Collet in remicollet/php-src-security PHP-8.1-security-backports (f6fb4db398)
+Via: remicollet/php-src-security PHP-8.1-security-backports f6fb4db398 (Remi Collet, 29.10.2026)
+Compared: 1e06d14cdc, f6fb4db398 of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: combined: the code is the php-src fix for 8.1 as it is (1e06d14cdc is its cherry-pick); of f6fb4db398 ("new tests + mark some as XFAIL") the 56 tests are those of php-src 3584a98bda byte for byte, named so; his XFAIL marks of three tests and the session tests, which the minimal mitigation of 8.1 needs, kept
 
 diff --git a/Zend/tests/fibers/get-return-after-bailout.phpt b/Zend/tests/fibers/get-return-after-bailout.phpt
 index 04bd464cfa..c14867b95f 100644

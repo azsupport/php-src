@@ -1,6 +1,7 @@
 Description: GHSA-w8qr-v226-r27w (CVE-2024-5458): FILTER_VALIDATE_URL: a URL with an IPv6 host was accepted before the rest of it was checked (filter bypass)
 Origin: php-src commit 7e0e3cc820c493301409a0ce2b6ef95e0ab06b0c (Niels Dossche, 05.06.2024, PHP-8.1), adapted to PHP 5.6 by Remi Collet in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (237878338b)
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 237878338b (Remi Collet, 05.06.2024)
+Compared: 237878338b of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (65 lines of code his own, 17 of php-src not as they are, tests adapted); our own port not made in this review
 
 diff --git a/ext/filter/logical_filters.c b/ext/filter/logical_filters.c
 index 92a37f88ee..39260f3622 100644

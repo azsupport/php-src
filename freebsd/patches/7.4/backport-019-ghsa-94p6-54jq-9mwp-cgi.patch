@@ -1,6 +1,6 @@
 Description: GHSA-94p6-54jq-9mwp (CVE-2024-8927): PHP-CGI: cgi.force_redirect bypassed through an environment variable of another name; behind Apache only REDIRECT_STATUS counts
 Origin: php-src commit c1c14c8a0f1067baac1b22474df19266afe21a4d (Niels Dossche, 23.09.2024, PHP-8.1)
-Via: remicollet/php-src-security PHP-7.4-security-backports c7308ba7cd (Remi Collet, 26.09.2024)
+Compared: c7308ba7cd of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 7.4 and gives his tree)
 
 diff --git a/sapi/cgi/cgi_main.c b/sapi/cgi/cgi_main.c
 index a2761aafd7..ebce6302b9 100644

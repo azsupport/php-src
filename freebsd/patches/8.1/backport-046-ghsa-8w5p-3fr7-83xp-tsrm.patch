@@ -1,6 +1,6 @@
 Description: GHSA-8w5p-3fr7-83xp, GHSA-m3cg-vcm6-v2vc (CVE-2026-128988, CVE-2026-150185): escapeshellcmd(), escapeshellarg(), exec() and proc_open() with a legacy multibyte charset: a byte that ends a multibyte character can no longer slip past the escaping (command injection), and no multibyte state stays from one call to the next (a hang under ZTS)
 Origin: php-src commit 7c60ed3bb20058b5e88c2d2401ef97d4da2de538 (Jakub Zelenka, 17.12.2026, PHP-8.2)
-Compared: 60396c6fe8 of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: equivalent, the php-src commit as it is (the same tree on 8.1)
+Compared: 60396c6fe8 of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 8.1 and gives his tree)
 
 diff --git a/TSRM/tsrm_win32.c b/TSRM/tsrm_win32.c
 index 0cb4d36d4d..a8dc523b6d 100644

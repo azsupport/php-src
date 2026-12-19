@@ -1,6 +1,6 @@
 Description: GHSA-jh9v-8282-q3w8 (CVE-2026-151112): Truncate Firebird BLOBs to the bytes actually read; left out: ghsa-jh9v-8282-q3w8-001.data, ghsa-jh9v-8282-q3w8-002.data, binary, which a patch cannot carry, and the test that needs it (ghsa-jh9v-8282-q3w8-001.phpt, ghsa-jh9v-8282-q3w8-002.phpt)
 Origin: php-src commit 46042d444e760438a5c2f5a1051ea1ef47d30ae5 (Alexandre Daubois, 17.12.2026, PHP-8.2)
-Compared: 87ffa2f0fc of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: equivalent, the php-src commit as it is (the same tree on 8.1)
+Compared: 87ffa2f0fc of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: equivalent, the php-src fix as it is; left out: two .data files (binary) and the tests that need them
 
 diff --git a/ext/pdo_firebird/firebird_statement.c b/ext/pdo_firebird/firebird_statement.c
 index 5b2971647f..8cb14d9711 100644

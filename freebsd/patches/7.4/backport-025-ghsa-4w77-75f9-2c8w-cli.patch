@@ -1,6 +1,6 @@
 Description: GHSA-4w77-75f9-2c8w: the built-in web server of the CLI: the content type of a request without one left at that of the previous request (use after free in sapi_read_post_data)
-Origin: php-src commit 7dd336ae838bbf2c62dc47e3c900d657d3534c02 (Niels Dossche, 18.11.2024, PHP-8.1)
-Via: remicollet/php-src-security PHP-7.4-security-backports 56488a8a4e (Remi Collet, 22.11.2024)
+Origin: php-src commit 7dd336ae838bbf2c62dc47e3c900d657d3534c02 (Niels Dossche, 18.11.2024, PHP-8.1), adapted to PHP 7.4 by aZBSD.com, aZsupport.com
+Compared: 56488a8a4e of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: ours, the same as his port (our port of the php-src fix onto the tree of 7.4, made by git and the rules of the old API: C bool, RETURN_THROWS(), the arguments of PHP 8 in tests)
 
 diff --git a/sapi/cli/php_cli_server.c b/sapi/cli/php_cli_server.c
 index c3097861e3..8717dc5741 100644

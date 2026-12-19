@@ -1,6 +1,6 @@
 Description: GH-22643: Fix leak on double DatePeriod::__construct() call
 Origin: php-src commit 2d86f8cf489ea5410edd19d301c1aefe330599ab (Ilija Tovilo, 15.07.2026, PHP-8.2)
-Via: remicollet/php-src-security PHP-8.1-security-backports 591e613e1c (Remi Collet, 30.07.2026)
+Compared: 591e613e1c of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 8.1 and gives his tree)
 
 diff --git a/ext/date/php_date.c b/ext/date/php_date.c
 index fe58eba5c8..4370f193e5 100644

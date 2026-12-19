@@ -1,6 +1,7 @@
 Description: GHSA-76gg-c692-v2mw (CVE-2023-3247): SOAP HTTP Digest authentication: the client nonce made of 16 random bytes instead of 4 (four php_rand() values; 5.6 has no php_random_bytes())
 Origin: remicollet/php-src-security PHP-5.6-security-backports-openssl11 commit 66e67c73b8 (Remi Collet, 07.06.2023): his minimal fix of the advisory that php-src commit ac4254ad764c70cb1f05c9270d8d12689fc3aeb6 (Niels Dossche, 06.06.2023, PHP-8.0) fixes with php_random_bytes(), which 5.6 does not have
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 66e67c73b8 (Remi Collet, 07.06.2023)
+Compared: 66e67c73b8 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (5 lines of code his own, 19 of php-src not as they are); our own port not made in this review
 
 diff --git a/ext/soap/php_http.c b/ext/soap/php_http.c
 index 324609197a..f3935cb1b7 100644

@@ -1,6 +1,6 @@
 Description: GHSA-5j3f-64r7-f564 (CVE-2026-129538): PATH_INFO underflow in CGI init_request_info()
 Origin: php-src commit 1e109bfbd2f80367882f9866dbc6aa8088f0551f (Jakub Zelenka, 19.11.2026, PHP-8.2)
-Via: remicollet/php-src-security PHP-8.1-security-backports 4c94b3ce3f (Ondřej Surý, 17.11.2026)
+Compared: 4c94b3ce3f of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 8.1 and gives his tree)
 
 diff --git a/sapi/cgi/cgi_main.c b/sapi/cgi/cgi_main.c
 index fecb15e2d0..bc87f73a93 100644

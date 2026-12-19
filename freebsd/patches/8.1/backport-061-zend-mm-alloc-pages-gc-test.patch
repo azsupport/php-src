@@ -1,7 +1,6 @@
 Description: Zend memory manager: the test of an allocation at the memory limit that succeeds when zend_mm_gc() frees a chunk; the regression its php-src commit fixes came with a change of 8.2 that 8.1 lacks, so only the test is taken (tests only)
-Origin: php-src commit 92ec0c94c1e628c43834fdd46ce66e0f282396e3 (Arnaud Le Blanc, 17.12.2026, PHP-8.2), adapted to PHP 8.1 by Remi Collet in remicollet/php-src-security PHP-8.1-security-backports (7db29602bd)
-Via: remicollet/php-src-security PHP-8.1-security-backports 7db29602bd (Remi Collet, 15.12.2026)
-Compared: 7db29602bd of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: taken, the test of the commit only: the regression it fixes came with 3584a98bda of 8.2, which 8.1 lacks
+Origin: php-src commit 92ec0c94c1e628c43834fdd46ce66e0f282396e3 (Arnaud Le Blanc, 17.12.2026, PHP-8.2), adapted to PHP 8.1 by aZBSD.com, aZsupport.com
+Compared: 7db29602bd of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: ours, the same as his port: only the test of php-src; the code fixes a regression of php-src 3584a98bda (8.2: Avoid state corruption via bailout), which 8.1 has not
 
 diff --git a/Zend/tests/memory_limit_gc_cached_chunks.phpt b/Zend/tests/memory_limit_gc_cached_chunks.phpt
 new file mode 100644

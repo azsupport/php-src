@@ -1,6 +1,6 @@
 Description: GHSA-4646-p932-gw34 (CVE-2026-129506): Keep SOAP DTD alive during cleanup
 Origin: php-src commit 13a0f8c8c1634d80de1a42016390b1bc3bd6e470 (Jakub Zelenka, 19.11.2026, PHP-8.2)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 b3c199eef4 (Ondřej Surý, 20.11.2026)
+Compared: b3c199eef4 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 5.6 and gives his tree)
 
 diff --git a/ext/soap/php_xml.c b/ext/soap/php_xml.c
 index b5562e2fec..7131dacdf2 100644

@@ -1,6 +1,7 @@
 Description: GHSA-pc52-254m-w9w7 (CVE-2024-1874): proc_open() on Windows: the arguments of a .bat or .cmd command escaped for cmd.exe (command injection)
 Origin: php-src commit e3c784f2bfb6029b49d27783b2efc87ee6923f79 (Jakub Zelenka, 09.04.2024, PHP-8.1), adapted to PHP 7.4 by Jan Ehrhardt in remicollet/php-src-security PHP-7.4-security-backports (408692d76c)
 Via: remicollet/php-src-security PHP-7.4-security-backports 408692d76c (Remi Collet, 11.04.2024)
+Compared: 408692d76c of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken: his port of the php-src fix to 7.4 (22 lines of code his own, 21 of php-src not as they are); our own port not made in this review
 
 diff --git a/ext/standard/proc_open.c b/ext/standard/proc_open.c
 index 25a5f7fe3b..476f6b9afd 100644

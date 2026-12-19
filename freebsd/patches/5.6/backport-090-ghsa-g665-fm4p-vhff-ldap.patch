@@ -1,6 +1,7 @@
 Description: GHSA-g665-fm4p-vhff (CVE-2024-8932): OOB access in ldap_escape
 Origin: php-src commit f9ecf90070a11dad09ca7671a712f81cc2a7d52f (Niels Dossche, 17.11.2024, PHP-8.1), adapted to PHP 5.6 by Remi Collet in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (bf363ad21d)
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 bf363ad21d (Remi Collet, 26.11.2024)
+Compared: bf363ad21d of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (6 lines of code his own, 13 of php-src not as they are, tests adapted); our own port not made in this review
 
 diff --git a/ext/ldap/ldap.c b/ext/ldap/ldap.c
 index 03ca03d3ad..0b508e6e70 100644

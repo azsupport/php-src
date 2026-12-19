@@ -1,7 +1,7 @@
 Description: GHSA-588p-2r25-9crr (CVE-2026-151083): Heap over-reads in mysqlnd packet parsers
-Origin: php-src commit b2563a1de2c0fccaefa057180ab0646017af4215 (Kamil Tekiela, 17.12.2026, PHP-8.2), adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (3162a166d6)
+Origin: php-src commit b2563a1de2c0fccaefa057180ab0646017af4215 (Kamil Tekiela, 17.12.2026, PHP-8.2); its tests adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security (3162a166d6)
 Via: remicollet/php-src-security PHP-7.4-security-backports 3162a166d6 (Remi Collet, 15.12.2026)
-Compared: 3162a166d6 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken, the code is the commit, its tests for the fake server of 7.4 (port 33305); ours goes over it: backport-mysqlnd-greet-scramble.patch counts the 0x0 after the 12 bytes too
+Compared: 3162a166d6 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: combined: the code of the php-src fix as it is; its tests adapted to PHP 7.4 in his port, kept (17 lines of his own, 13 of php-src not taken)
 
 diff --git a/ext/mysqli/tests/fake_server.inc b/ext/mysqli/tests/fake_server.inc
 index fe5ec2ab8a..dc74a64810 100644

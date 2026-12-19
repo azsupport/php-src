@@ -1,6 +1,6 @@
 Description: GHSA-hmxp-6pc4-f3vv (CVE-2026-7262): [soap] Fix broken Apache map value NULL check
 Origin: php-src commit 79551ab8b1a97760c739e372f9bc359619f3554d (Ilija Tovilo, 06.05.2026, PHP-8.2)
-Via: remicollet/php-src-security PHP-8.1-security-backports aed3e63e28 (Remi Collet, 07.05.2026)
+Compared: aed3e63e28 of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 8.1 and gives his tree)
 
 diff --git a/ext/soap/php_encoding.c b/ext/soap/php_encoding.c
 index bf394f7ea9..9bd6f50834 100644

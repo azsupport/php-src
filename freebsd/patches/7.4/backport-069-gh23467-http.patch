@@ -1,6 +1,7 @@
 Description: GH-23467 (GHSA-7875-c8px-7q5f, CVE-2026-93682): [http] Fix out-of-bounds read on empty Location header
 Origin: php-src commits 547566f17a12b4900efb69a7cf8cd325d00613a2 (Ilia Alshanetsky, 18.09.2026, PHP-8.2), 64664758cd8ee5928acf25b3f9ae11c7571c1b39 (Jordi Kroon, 18.09.2026, PHP-8.2)
 Via: remicollet/php-src-security PHP-7.4-security-backports f4897028a4 (Remi Collet, 16.10.2026), bd7e19b216 (Remi Collet, 16.10.2026)
+Compared: f4897028a4, bd7e19b216 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken: his port of the php-src fix to 7.4 (0 lines of code his own, 2 of php-src not as they are, tests adapted); our own port not made in this review
 
 diff --git a/ext/standard/http_fopen_wrapper.c b/ext/standard/http_fopen_wrapper.c
 index bb4ce15321..4a368740c5 100644

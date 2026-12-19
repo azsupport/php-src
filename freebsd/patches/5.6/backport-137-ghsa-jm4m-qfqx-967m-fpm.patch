@@ -1,6 +1,6 @@
 Description: GHSA-jm4m-qfqx-967m (CVE-2026-129291): FPM worker stdio pipe fd closed twice
 Origin: php-src commit 13c4db2987098737278ef78849bb791866021c3c (Ian P. Christian, 19.11.2026, PHP-8.2)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 8aad162fda (Ondřej Surý, 20.11.2026)
+Compared: 8aad162fda of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: equivalent, the code of the php-src fix as it is; left out: tests of php-src not in his port
 
 diff --git a/sapi/fpm/fpm/fpm_children.c b/sapi/fpm/fpm/fpm_children.c
 index 74c2f38236..b42a480544 100644

@@ -1,6 +1,6 @@
 Description: bug #76448 (CVE-2021-21704): Stack buffer overflow in firebird_info_cb; left out: bug_76448.data, binary, which a patch cannot carry, and the test that needs it (bug_76448.phpt)
 Origin: php-src commit 67afa32541ebc4abbf633cb1e7e879b2fbb616ad (Christoph M. Becker, 20.06.2021, PHP-7.3)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 2e174eac00 (Remi Collet, 28.06.2021)
+Compared: 2e174eac00 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: equivalent, the code of the php-src fix as it is; left out: binary, which a patch cannot carry: bug_76448.data
 
 diff --git a/ext/pdo_firebird/firebird_driver.c b/ext/pdo_firebird/firebird_driver.c
 index fef58cb3b4..5f3d3cdb02 100644

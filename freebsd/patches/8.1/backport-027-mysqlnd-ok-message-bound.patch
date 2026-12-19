@@ -1,72 +1,90 @@
 Description: GH-23497: mysqlnd: the message of an OK packet read past the body of the packet; rejected now
-Origin: php-src commit 9e5cf96095ca54543c68787092cc28fcc4bc534d (Ilia Alshanetsky, 30.08.2026, PHP-8.4), adapted to PHP 8.1 by Ondřej Surý in remicollet/php-src-security PHP-8.1-security-backports (35ba0e10f9)
-Via: remicollet/php-src-security PHP-8.1-security-backports 35ba0e10f9 (Ondřej Surý, 03.11.2026)
+Origin: php-src commit 9e5cf96095ca54543c68787092cc28fcc4bc534d (Ilia Alshanetsky, 30.08.2026, PHP-8.4), adapted to PHP 8.1 by aZBSD.com, aZsupport.com
+Compared: 35ba0e10f9 of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: ours-better: the check of php-src as it is ((p - buf) > packet->header.size first, then the length, and the warning "OK packet message length is past the packet size"); his port checks net_len against the rest of the packet only and bails out with no message; the test of php-src kept, with read() of the fake server of 8.1 for its read_packets(1); his own test not taken
 
 diff --git a/ext/mysqli/tests/fake_server.inc b/ext/mysqli/tests/fake_server.inc
-index ff49ae8960..72de715683 100644
+index ff49ae8960..141dd9f220 100644
 --- a/ext/mysqli/tests/fake_server.inc
 +++ b/ext/mysqli/tests/fake_server.inc
-@@ -1312,6 +1312,21 @@ function my_mysqli_test_ok_last_insert_id_over_read(my_mysqli_fake_server_conn $
+@@ -739,6 +739,19 @@ function my_mysqli_test_auth_response_message_over_read(my_mysqli_fake_server_co
      $conn->read();
  }
  
-+function my_mysqli_test_ok_message_length_past_packet(my_mysqli_fake_server_conn $conn)
++function my_mysqli_test_ok_packet_message_over_read(my_mysqli_fake_server_conn $conn): void
 +{
-+    $p = $conn->packet_generator->server_ok();
-+    $p->packet_number = '01';
-+    $p->packet_length = '080000';
-+    $p->message_len = '10';
++    $p = new my_mysqli_fake_packet();
++    $p->full = "08000001" . "00" . "00" . "00" . "0200" . "0000" . "fa";
 +
 +    $conn->send_server_greetings();
 +    $conn->read();
 +    $conn->send_server_ok();
 +    $conn->read();
-+    $conn->send($p->to_bytes(), 'OK message length past packet');
++    $conn->send($p->to_bytes(), "Malicious OK Packet [message length past the packet size]");
 +    $conn->read();
 +}
 +
- function my_mysqli_test_ok_message_len_over_read(my_mysqli_fake_server_conn $conn): void
+ function my_mysqli_test_stmt_response_row_over_read_string(my_mysqli_fake_server_conn $conn): void
  {
-     $p = $conn->packet_generator->server_ok("01");
-diff --git a/ext/mysqli/tests/mysqlnd-ok-message-past-packet.phpt b/ext/mysqli/tests/mysqlnd-ok-message-past-packet.phpt
+     $rh = $conn->packet_generator->server_stmt_execute_items_response();
+diff --git a/ext/mysqli/tests/mysqlnd_ok_packet_message_over_read.phpt b/ext/mysqli/tests/mysqlnd_ok_packet_message_over_read.phpt
 new file mode 100644
-index 0000000000..a4a2eb4e3b
+index 0000000000..8364251e8d
 --- /dev/null
-+++ b/ext/mysqli/tests/mysqlnd-ok-message-past-packet.phpt
-@@ -0,0 +1,22 @@
++++ b/ext/mysqli/tests/mysqlnd_ok_packet_message_over_read.phpt
+@@ -0,0 +1,40 @@
 +--TEST--
-+mysqlnd rejects an OK message whose length exceeds the packet body
++mysqlnd OK packet message length buffer over-read
 +--EXTENSIONS--
 +mysqli
 +--FILE--
 +<?php
 +require_once 'fake_server.inc';
-+$port = 33305;
-+$process = run_fake_server_in_background('ok_message_length_past_packet', $port);
++
++$servername = "127.0.0.1";
++$username = "root";
++$password = "";
++
++$process = run_fake_server_in_background('ok_packet_message_over_read');
 +$process->wait();
++
 +try {
-+    $conn = new mysqli('127.0.0.1', 'root', '', '', $port);
-+    var_dump($conn->select_db('php_test'));
-+    $conn->close();
++    $conn = new mysqli( $servername, $username, $password, "", $process->getPort());
++    var_dump($conn->select_db("test"));
 +} catch (Exception $e) {
-+    echo $e->getMessage(), "\n";
++    echo $e::class, ": ", $e->getMessage(), PHP_EOL;
 +}
++
 +$process->terminate();
-+echo "done\n";
++
++print "done!";
 +?>
-+--EXPECTREGEX--
-+(?s).*Premature end of data.*done
++--EXPECTF--
++[*] Server started on 127.0.0.1:%d
++[*] Connection established
++[*] Sending - Server Greeting: %s
++[*] Received: %s
++[*] Sending - Server OK: %s
++[*] Received: %s
++[*] Sending - Malicious OK Packet [message length past the packet size]: %s
++
++Warning: mysqli::select_db(): OK packet message length is past the packet size in %s on line %d
++
++Warning: mysqli::select_db(): Error while reading INIT_DB's response packet. PID=%d in %s on line %d
++mysqli_sql_exception: Malformed packet
++done!
 diff --git a/ext/mysqlnd/mysqlnd_wireprotocol.c b/ext/mysqlnd/mysqlnd_wireprotocol.c
-index b5a9adcae6..2ccf349cb4 100644
+index b5a9adcae6..e68d37269f 100644
 --- a/ext/mysqlnd/mysqlnd_wireprotocol.c
 +++ b/ext/mysqlnd/mysqlnd_wireprotocol.c
-@@ -956,7 +956,10 @@ php_mysqlnd_ok_read(MYSQLND_CONN_DATA * conn, void * _packet)
+@@ -956,7 +956,12 @@ php_mysqlnd_ok_read(MYSQLND_CONN_DATA * conn, void * _packet)
  		if (UNEXPECTED(net_len == MYSQLND_INVALID_NET_FIELD_LENGTH)) {
  			BAIL_PREMATURE_END;
  		}
 -		packet->message_len = MIN(net_len, buf_len - (p - begin));
-+		if (net_len > packet->header.size - (size_t) (p - buf)) {
-+			BAIL_PREMATURE_END;
++		if ((p - buf) > packet->header.size || packet->header.size - (p - buf) < net_len) {
++			DBG_ERR_FMT("OK packet message length is past the packet size");
++			php_error_docref(NULL, E_WARNING, "OK packet message length is past the packet size");
++			DBG_RETURN(FAIL);
 +		}
 +		packet->message_len = net_len;
  		packet->message = mnd_pestrndup((char *)p, packet->message_len, FALSE);

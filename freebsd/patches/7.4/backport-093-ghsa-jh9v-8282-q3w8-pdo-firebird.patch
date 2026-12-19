@@ -1,7 +1,6 @@
 Description: GHSA-jh9v-8282-q3w8 (CVE-2026-151112): Truncate Firebird BLOBs to the bytes actually read; left out: ghsa-jh9v-8282-q3w8-001.data, ghsa-jh9v-8282-q3w8-002.data, binary, which a patch cannot carry, and the test that needs it (ghsa-jh9v-8282-q3w8-001.phpt, ghsa-jh9v-8282-q3w8-002.phpt)
-Origin: php-src commit 46042d444e760438a5c2f5a1051ea1ef47d30ae5 (Alexandre Daubois, 17.12.2026, PHP-8.2), adapted to PHP 7.4 by Remi Collet and Ondřej Surý in remicollet/php-src-security PHP-7.4-security-backports (b5e0f0ef82, d9c4d374ac)
-Via: remicollet/php-src-security PHP-7.4-security-backports b5e0f0ef82 (Remi Collet, 15.12.2026), d9c4d374ac (Remi Collet, 16.12.2026)
-Compared: b5e0f0ef82, d9c4d374ac of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken, with d9c4d374ac: firebird_fetch_blob() of 7.4 fills char **ptr and *len, not a zend_string: the error is checked first, a failed read gives no BLOB (*ptr NULL, *len 0: PDO does not check get_col()), then the length and the NUL at cur_len, as the commit does in 8.1 and later
+Origin: php-src commit 46042d444e760438a5c2f5a1051ea1ef47d30ae5 (Alexandre Daubois, 17.12.2026, PHP-8.2), adapted to PHP 7.4 by aZBSD.com, aZsupport.com
+Compared: b5e0f0ef82, d9c4d374ac of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: ours, the same code as his port (with d9c4d374ac of Ondřej Surý): firebird_fetch_blob() of 7.4 fills char **ptr and *len of S->fetch_buf; the error is checked first, on it no BLOB (*ptr NULL, *len 0: PDO does not check the result of get_col()), the length and the NUL at the bytes read; the two tests need .data files (binary): left out
 
 diff --git a/ext/pdo_firebird/firebird_statement.c b/ext/pdo_firebird/firebird_statement.c
 index 263f16fdf2..156767122d 100644

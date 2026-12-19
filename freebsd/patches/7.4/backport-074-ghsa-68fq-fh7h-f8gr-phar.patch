@@ -1,6 +1,6 @@
 Description: GHSA-68fq-fh7h-f8gr (CVE-2026-128090): Refuse keyless phar signature when .pubkey exists
-Origin: php-src commit db90b7ba0db7f6568c61c4eb1c4c22968bfab575 (Alexandre Daubois, 19.11.2026, PHP-8.2), adapted to PHP 7.4 by Ondřej Surý in remicollet/php-src-security PHP-7.4-security-backports (f41d31eeb9)
-Via: remicollet/php-src-security PHP-7.4-security-backports f41d31eeb9 (Ondřej Surý, 17.11.2026)
+Origin: php-src commit db90b7ba0db7f6568c61c4eb1c4c22968bfab575 (Alexandre Daubois, 19.11.2026, PHP-8.2), adapted to PHP 7.4 by aZBSD.com, aZsupport.com
+Compared: f41d31eeb9 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: ours, the same as his port: 7.4 has only PHAR_SIG_OPENSSL (the SHA-256 and SHA-512 OpenSSL signatures are PHP 8.1), zend_bool
 
 diff --git a/ext/phar/tests/ghsa-68fq-fh7h-f8gr.phpt b/ext/phar/tests/ghsa-68fq-fh7h-f8gr.phpt
 new file mode 100644

@@ -1,6 +1,6 @@
 Description: bug #77753 (CVE-2019-11034): Heap-buffer-overflow in php_ifd_get32s; left out: bug77753.tiff, binary, which a patch cannot carry, and the test that needs it (bug77753.phpt)
 Origin: php-src commit f3aefc6d071b807ddacae0a0bc49f09c38e18490 (Stanislav Malyshev, 31.03.2019, PHP-7.1)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 1e7511f247 (Remi Collet, 02.04.2019)
+Compared: 1e7511f247 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: equivalent, the code of the php-src fix as it is; left out: binary, which a patch cannot carry: bug77753.tiff
 
 diff --git a/ext/exif/exif.c b/ext/exif/exif.c
 index ce8db170c7..4350124305 100644

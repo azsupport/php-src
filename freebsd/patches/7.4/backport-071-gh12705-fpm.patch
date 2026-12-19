@@ -1,6 +1,6 @@
 Description: GH-12705: Segmentation fault in fpm_status_export_to_zval
 Origin: php-src commit df259f88daaf7df5673fd78a0a1b76a1d831d0a2 (Patrick Prasse, 01.12.2023, PHP-8.1)
-Via: remicollet/php-src-security PHP-7.4-security-backports 0855d6b67e (Ondřej Surý, 02.11.2026)
+Compared: 0855d6b67e of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 7.4 and gives his tree)
 
 diff --git a/sapi/fpm/fpm/fpm_status.c b/sapi/fpm/fpm/fpm_status.c
 index 9926ebd6b2..d974b91f78 100644

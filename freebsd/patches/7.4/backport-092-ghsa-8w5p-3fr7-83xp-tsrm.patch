@@ -1,7 +1,7 @@
 Description: GHSA-8w5p-3fr7-83xp, GHSA-m3cg-vcm6-v2vc (CVE-2026-128988, CVE-2026-150185): escapeshellcmd(), escapeshellarg(), exec() and proc_open() with a legacy multibyte charset: a byte that ends a multibyte character can no longer slip past the escaping (command injection), and no multibyte state stays from one call to the next (a hang under ZTS)
 Origin: php-src commit 7c60ed3bb20058b5e88c2d2401ef97d4da2de538 (Jakub Zelenka, 17.12.2026, PHP-8.2), adapted to PHP 7.4 by Remi Collet and Jamal Tantaoui in remicollet/php-src-security PHP-7.4-security-backports (7792f46bc7, acc72f72a4)
 Via: remicollet/php-src-security PHP-7.4-security-backports 7792f46bc7 (Remi Collet, 15.12.2026), acc72f72a4 (Remi Collet, 17.12.2026)
-Compared: 7792f46bc7, acc72f72a4 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken, bool to zend_bool and true, false to 1, 0 (no C bool before PHP 8.0; in the Windows decoder by acc72f72a4), the call of proc_open.c with the variables of 7.4, strstr() for str_contains() in a test; the rest is the commit
+Compared: 7792f46bc7, acc72f72a4 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken: his port of the php-src fix to 7.4 (9 lines of code his own, 9 of php-src not as they are, tests adapted); our own port not made in this review
 
 diff --git a/TSRM/tsrm_win32.c b/TSRM/tsrm_win32.c
 index ecf02f2dcd..9387c982d5 100644

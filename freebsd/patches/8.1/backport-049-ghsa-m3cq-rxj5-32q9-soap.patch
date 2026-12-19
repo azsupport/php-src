@@ -1,6 +1,6 @@
 Description: GHSA-m3cq-rxj5-32q9 (CVE-2026-151055): Reject self-referential schema attribute ref fix-up
 Origin: php-src commit 12f967b634d4d17afe2d2d95f2d7e6a12f49a4d0 (Alexandre Daubois, 17.12.2026, PHP-8.2)
-Compared: d13598714c of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: equivalent, the php-src commit as it is (the same tree on 8.1)
+Compared: d13598714c of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 8.1 and gives his tree)
 
 diff --git a/ext/soap/php_schema.c b/ext/soap/php_schema.c
 index 521c5d0f1d..9d6e73933d 100644

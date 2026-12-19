@@ -1,6 +1,7 @@
 Description: GHSA-7qpv-r5mr-78m4 (CVE-2026-17543): Fix SQL injection in ext-pgsql via E'...' backslash breakout
 Origin: php-src commit ab048bd83b578119cf81b456526d50498421d617 (Ilija Tovilo, 28.07.2026, PHP-8.2), adapted to PHP 5.6 by Ondřej Surý in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (bd94d699a4)
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 bd94d699a4 (Ondřej Surý, 20.11.2026)
+Compared: bd94d699a4 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (1 lines of code his own, 2 of php-src not as they are, tests adapted); our own port not made in this review
 
 diff --git a/ext/pgsql/pgsql.c b/ext/pgsql/pgsql.c
 index d37bde7d1f..54c4a6347e 100644

@@ -1,6 +1,7 @@
 Description: bug #78793 (CVE-2019-11050): exif: the length of a MakerNote IFD entry bounded by the data that is left
 Origin: php-src commit c14eb8de974fc8a4d74f3515424c293bc7a40fba (Stanislav Malyshev, 16.12.2019, PHP-7.2), adapted to PHP 5.6 by Christoph M. Becker in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (7dffbc16e4)
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 7dffbc16e4 (Christoph M. Becker, 17.12.2019)
+Compared: 7dffbc16e4 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (2 lines of code his own, 2 of php-src not as they are); our own port not made in this review
 
 diff --git a/ext/exif/exif.c b/ext/exif/exif.c
 index ec362f7e6d..6a3bb912c3 100644

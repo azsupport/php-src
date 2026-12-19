@@ -1,6 +1,6 @@
 Description: bug #81746 (CVE-2023-0568): Fix array overrun when appending slash to paths
 Origin: php-src commit ec10b28d64decbc54aa1e585dce580f0bd7a5953 (Niels Dossche, 12.02.2023, PHP-8.0)
-Via: remicollet/php-src-security PHP-7.4-security-backports 887cd0710a (Remi Collet, 13.02.2023)
+Compared: 887cd0710a of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 7.4 and gives his tree)
 
 diff --git a/ext/dom/document.c b/ext/dom/document.c
 index b478e1a1aa..e683eb8f70 100644

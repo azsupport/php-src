@@ -1,5 +1,5 @@
 Description: CVE-2026-9672: the GIF LZW decoder of the bundled libgd (imagecreatefromgif()) clears every entry of its code table on a clear code (it cleared table[1][0] over and over and left the other entries stale), stops at the end code instead of decoding on with a stale code, and starts from a zeroed state, so that a crafted GIF cannot make it read uninitialized memory.
-Origin: php-src commit e9413a553a53 of the PHP 7.4 security branch of Remi Collet (remicollet/php-src-security PHP-7.4-security-backports) (28.07.2026, libgd fix fcd691b377d0 by Pierre Joye), applies to 5.6 as it is
+Origin: php-src commit fcd691b377d02285740744bee17c0f298be227d5 (Ilija Tovilo, 28.07.2026, PHP-8.2; the libgd fix of Pierre Joye), applies to 5.6 as it is
 
 diff --git a/ext/gd/libgd/gd_gif_in.c b/ext/gd/libgd/gd_gif_in.c
 index 16776d36..44a1bdf2 100644

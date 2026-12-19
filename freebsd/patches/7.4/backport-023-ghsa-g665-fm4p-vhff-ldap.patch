@@ -1,6 +1,7 @@
 Description: GHSA-g665-fm4p-vhff (CVE-2024-8932): OOB access in ldap_escape; its tests adapted to PHP 7.4 in the branch of Remi Collet
 Origin: php-src commit f9ecf90070a11dad09ca7671a712f81cc2a7d52f (Niels Dossche, 17.11.2024, PHP-8.1), adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (50e9e72530); and remicollet/php-src-security PHP-7.4-security-backports commit 458a1fd247 (Jamal Tantaoui, 25.10.2026)
 Via: remicollet/php-src-security PHP-7.4-security-backports 50e9e72530 (Remi Collet, 22.11.2024), 458a1fd247 (Remi Collet, 30.10.2026)
+Compared: 50e9e72530, 458a1fd247 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken: his port of the php-src fix to 7.4 (3 lines of code his own, 2 of php-src not as they are, tests adapted); our own port not made in this review
 
 diff --git a/ext/ldap/ldap.c b/ext/ldap/ldap.c
 index 72a39bd93d..75adf1b5df 100644

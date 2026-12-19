@@ -1,6 +1,6 @@
 Description: GHSA-w476-322c-wpvm (CVE-2025-14179): [pdo_firebird] Fix SQL injection via NUL bytes in quoted strings
 Origin: php-src commit 3f40b65323dd1b85e9bab6878237d3867e449d5c (Saki Takamachi, 06.05.2026, PHP-8.2)
-Via: remicollet/php-src-security PHP-8.1-security-backports 4b0dd469bb (Remi Collet, 07.05.2026)
+Compared: 4b0dd469bb of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 8.1 and gives his tree)
 
 diff --git a/ext/pdo_firebird/firebird_driver.c b/ext/pdo_firebird/firebird_driver.c
 index a446622c90..25882919f8 100644

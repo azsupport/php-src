@@ -1,6 +1,6 @@
 Description: bug #77973 (CVE-2019-11038): Uninitialized read in gdImageCreateFromXbm
 Origin: php-src commit ed6dee9a198c904ad5e03113e58a2d2c200f5184 (Christoph M. Becker, 27.05.2019, PHP-7.1)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 fde7833378 (Remi Collet, 28.05.2019)
+Compared: fde7833378 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 5.6 and gives his tree)
 
 diff --git a/ext/gd/libgd/xbm.c b/ext/gd/libgd/xbm.c
 index 503ac824bc..99931a5878 100644

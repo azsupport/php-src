@@ -1,6 +1,6 @@
 Description: GHSA-p3x9-6h7p-cgfc (CVE-2025-1219): Libxml streams wrong `content-type` on redirect
-Origin: php-src commit b6004a043c16b211d462218fbb3f72db68ec2b18 (Tim Düsterhus, 11.03.2025, PHP-8.1)
-Via: remicollet/php-src-security PHP-7.4-security-backports 238d5f0aea (Remi Collet, 17.03.2025)
+Origin: php-src commit b6004a043c16b211d462218fbb3f72db68ec2b18 (Tim Düsterhus, 11.03.2025, PHP-8.1), adapted to PHP 7.4 by aZBSD.com, aZsupport.com
+Compared: 238d5f0aea of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: ours, the same as his port: the tests take the HTTP test server of php-src from newserver.inc (server.inc of 7.4 is the older one, with the socket as its argument)
 
 diff --git a/ext/dom/tests/ghsa-p3x9-6h7p-cgfc_001.phpt b/ext/dom/tests/ghsa-p3x9-6h7p-cgfc_001.phpt
 new file mode 100644

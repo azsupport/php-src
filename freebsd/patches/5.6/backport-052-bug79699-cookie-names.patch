@@ -1,6 +1,6 @@
 Description: bug #79699 (CVE-2020-7070): the names of cookies are not URL-decoded any more (__Host- and __Secure- prefixes forged)
 Origin: php-src commit 6559fe912661ca5ce5f0eeeb591d928451428ed0 (Stanislav Malyshev, 26.09.2020, PHP-7.2)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 1a4004a430 (Remi Collet, 04.01.2021), 21babd0059 (Remi Collet, 29.09.2020)
+Compared: 1a4004a430, 21babd0059 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 5.6 and gives his tree)
 
 diff --git a/main/php_variables.c b/main/php_variables.c
 index 6da79bddc3..084b10fa56 100644

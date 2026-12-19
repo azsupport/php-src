@@ -1,6 +1,7 @@
 Description: bug #78863 (CVE-2019-11045): DirectoryIterator class silently truncates after a null byte
 Origin: php-src commit a5a15965da23c8e97657278fc8dfbf1dfb20c016 (Christoph M. Becker, 16.12.2019, PHP-7.2), adapted to PHP 5.6 by Christoph M. Becker in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (4fe7ea95d9)
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 4fe7ea95d9 (Christoph M. Becker, 17.12.2019)
+Compared: 4fe7ea95d9 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (4 lines of code his own, 4 of php-src not as they are); our own port not made in this review
 
 diff --git a/ext/spl/spl_directory.c b/ext/spl/spl_directory.c
 index fbcf892c3d..3a22357a26 100644

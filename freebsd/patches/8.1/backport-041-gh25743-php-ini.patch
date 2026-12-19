@@ -1,7 +1,6 @@
 Description: GH-25743: php.ini-development and php.ini-production: session.upload_progress.enabled is Off by default since the fix of GHSA-658j-r8rw-q6mx, and the comments of the templates say so (the session settings can not change at runtime while it is On)
-Origin: php-src commit f3e0496e5afa6887cad28a65fc5ba66f2742dcbd (Kamil Tekiela, 26.11.2026, PHP-8.2), adapted to PHP 8.1 by Remi Collet in remicollet/php-src-security PHP-8.1-security-backports (cfbdb83950)
-Via: remicollet/php-src-security PHP-8.1-security-backports cfbdb83950 (Remi Collet, 15.12.2026)
-Compared: cfbdb83950 of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: taken, the same text in LF lines (two of the commit are CRLF, a slip that PHP-8.2 and php-8.2.37 still carry)
+Origin: php-src commit f3e0496e5afa6887cad28a65fc5ba66f2742dcbd (Kamil Tekiela, 26.11.2026, PHP-8.2), adapted to PHP 8.1 by aZBSD.com, aZsupport.com
+Compared: cfbdb83950 of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: ours, the same as his port: the two new lines of php-src are CRLF (a slip of the commit; so in PHP-8.2 and php-8.2.37), here LF as the rest of the files
 
 diff --git a/php.ini-development b/php.ini-development
 index c1aca130c3..61abcd7816 100644

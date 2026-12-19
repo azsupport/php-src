@@ -1,6 +1,7 @@
 Description: bug #77586: phar_tar_writeheaders_int() buffer overflow; its tests adapted to PHP 5.6 in the branch of Remi Collet
-Origin: php-src commit e0f5d62bd6690169998474b62f92a8c5ddf0e699 (Stanislav Malyshev, 03.03.2019, PHP-7.1); and remicollet/php-src-security PHP-5.6-security-backports-openssl11 commit 426ecc2f86 (Anatol Belski, 06.03.2019)
+Origin: php-src commit e0f5d62bd6690169998474b62f92a8c5ddf0e699 (Stanislav Malyshev, 03.03.2019, PHP-7.1); its tests adapted to PHP 5.6 by Remi Collet in remicollet/php-src-security (11dda9a4fb, 426ecc2f86)
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 11dda9a4fb (Anatol Belski, 06.03.2019), 426ecc2f86 (Anatol Belski, 06.03.2019)
+Compared: 11dda9a4fb, 426ecc2f86 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: combined: the code of the php-src fix as it is; its tests adapted to PHP 5.6 in his port, kept (1 lines of his own, 1 of php-src not taken)
 
 diff --git a/ext/phar/tar.c b/ext/phar/tar.c
 index 898ff859ab..7ad95ebba6 100644

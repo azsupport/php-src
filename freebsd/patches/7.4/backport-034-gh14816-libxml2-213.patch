@@ -1,6 +1,7 @@
 Description: GH-14816: the fixes of php-src for libxml2 2.13.2
 Origin: php-src commit bb46b4b799b583528025a775af45308133bfd4c1 (Niels Dossche, 12.10.2024, PHP-8.1), adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (aa8817ab42)
 Via: remicollet/php-src-security PHP-7.4-security-backports aa8817ab42 (Remi Collet, 17.03.2025)
+Compared: aa8817ab42 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken: his port of the php-src fix to 7.4 (0 lines of code his own, 6 of php-src not as they are, tests adapted); our own port not made in this review
 
 diff --git a/ext/dom/document.c b/ext/dom/document.c
 index 989b5b3dd2..af06fb4124 100644

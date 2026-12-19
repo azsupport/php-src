@@ -1,6 +1,6 @@
-Description: GHSA-62xp-839h-2637 (CVE-2026-91768): FastCGI allowed_clients compared only 96 bits of IPv6 addresses; its tests adapted to PHP 7.4 in the branch of Remi Collet
-Origin: php-src commit dcdfcf86fcf7f42fa98dd3d000f310ebdad41965 (Alexandre Daubois, 18.09.2026, PHP-8.2); and remicollet/php-src-security PHP-7.4-security-backports commit 56e86d7d7b (Remi Collet, 02.10.2026)
-Via: remicollet/php-src-security PHP-7.4-security-backports 7fb8053934 (Remi Collet, 06.10.2026), 56e86d7d7b (Remi Collet, 06.10.2026)
+Description: GHSA-62xp-839h-2637 (CVE-2026-91768): FastCGI allowed_clients compared only 96 bits of IPv6 addresses
+Origin: php-src commit dcdfcf86fcf7f42fa98dd3d000f310ebdad41965 (Alexandre Daubois, 18.09.2026, PHP-8.2); the matching of %s and %d in the expected log lines of sapi/fpm/tests/logtool.inc, which its test needs, from php-src commit 327bb219867b16e1161da632fba170f46692484b (Mark Gallagher, 17.03.2022, PHP 8.2.0)
+Compared: 7fb8053934, 56e86d7d7b of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: equivalent, the php-src fix as it is; his own commit of the group is the code of php-src 327bb21986 in sapi/fpm/tests/logtool.inc
 
 diff --git a/main/fastcgi.c b/main/fastcgi.c
 index f8044ffce3..03c4aaf057 100644

@@ -1,8 +1,8 @@
 Description: GHSA-m8rr-4c36-8gq4 (CVE-2026-7258): every char handed to a ctype.h function (isalpha(), isdigit(), isspace(), tolower(), toupper() and the others) is cast to unsigned char: a byte of 0x80 and above made a negative argument, which the C standard leaves undefined and some C libraries use as an index before their table (FreeBSD and glibc check or allow it). The places of 7.4 that 5.6 does not have are left out.
-Origin: port of php-src commits b44c4c80d8a7 (03.05.2026, Ilija Tovilo) and 2c4b0c49d017 (25.10.2026: the -d value check of the CLI, CGI, FPM and phpdbg SAPIs) of the PHP 7.4 security branch of Remi Collet (remicollet/php-src-security PHP-7.4-security-backports); in 5.6 also in ext/gd/libgd/xbm.c (gd_xbm.c in 7.4) and in the files that re2c made from the changed .re files
+Origin: port by aZBSD.com, aZsupport.com of php-src commit a38418777f65780d9d622197677e90567690fc07 (Ilija Tovilo, 06.05.2026, PHP-8.2), with its -d value check (main/php_ini_builder.c of 8.2) in the CLI, CGI, FPM and phpdbg SAPIs; in 5.6 also in ext/gd/libgd/xbm.c (gd_xbm.c in 7.4) and in the files that re2c made from the changed .re files
 
 diff --git a/Zend/zend_compile.c b/Zend/zend_compile.c
-index f91f029e4..e95b0c9cb 100644
+index f91f029e486f04b9084693b6ea53c3d29c84b466..e95b0c9cbcf6e2766d307b384f2d74be98f564f2 100644
 --- a/Zend/zend_compile.c
 +++ b/Zend/zend_compile.c
 @@ -7460,7 +7460,7 @@ ZEND_API size_t zend_dirname(char *path, size_t len)
@@ -15,7 +15,7 @@ index f91f029e4..e95b0c9cb 100644
  		path += 2;
  		len_adjust += 2;
 diff --git a/Zend/zend_operators.c b/Zend/zend_operators.c
-index 192592b0e..6a418f3a9 100644
+index 192592b0e565db5d613a090302a12769a397d39d..6a418f3a9ecb244a2415c262b2cb576071740964 100644
 --- a/Zend/zend_operators.c
 +++ b/Zend/zend_operators.c
 @@ -2262,8 +2262,8 @@ ZEND_API int zend_binary_strcasecmp_l(const char *s1, uint len1, const char *s2,
@@ -41,7 +41,7 @@ index 192592b0e..6a418f3a9 100644
  			return c1 - c2;
  		}
 diff --git a/Zend/zend_virtual_cwd.c b/Zend/zend_virtual_cwd.c
-index 875c8da41..12ba1b468 100644
+index 875c8da41c5ad9c8a384f6e23272650ab64b7c77..12ba1b46847d947f8834b48f5889762bc59ee208 100644
 --- a/Zend/zend_virtual_cwd.c
 +++ b/Zend/zend_virtual_cwd.c
 @@ -469,7 +469,7 @@ CWD_API void virtual_cwd_startup(void) /* {{{ */
@@ -88,7 +88,7 @@ index 875c8da41..12ba1b468 100644
  		start = 3;
  	}
 diff --git a/Zend/zend_virtual_cwd.h b/Zend/zend_virtual_cwd.h
-index 86c93153c..6b2f0810f 100644
+index 86c93153c5ad3a6ab438f1f7f461ac527612a55f..6b2f0810f6f1dfa2ed0253930cba5ddee258daed 100644
 --- a/Zend/zend_virtual_cwd.h
 +++ b/Zend/zend_virtual_cwd.h
 @@ -70,7 +70,7 @@ typedef unsigned short mode_t;
@@ -101,7 +101,7 @@ index 86c93153c..6b2f0810f 100644
  #elif defined(NETWARE)
  #ifdef HAVE_DIRENT_H
 diff --git a/ext/com_dotnet/com_extension.c b/ext/com_dotnet/com_extension.c
-index 89a76e51d..5276ffe71 100644
+index 89a76e51d29356456fa19d94820cf10d186c83b9..5276ffe717ccd563dd63b35f4219b41be9e0923a 100644
 --- a/ext/com_dotnet/com_extension.c
 +++ b/ext/com_dotnet/com_extension.c
 @@ -298,11 +298,11 @@ static PHP_INI_MH(OnTypeLibFileUpdate)
@@ -119,7 +119,7 @@ index 89a76e51d..5276ffe71 100644
  			ptr--;
  		}
 diff --git a/ext/date/lib/parse_date.c b/ext/date/lib/parse_date.c
-index 7f56abb7c..2a05737e0 100644
+index 7f56abb7c47555df92e997a443af500333fa3e87..2a05737e0fcbf5e5e31c1615d152b27b315191e4 100644
 --- a/ext/date/lib/parse_date.c
 +++ b/ext/date/lib/parse_date.c
 @@ -486,7 +486,7 @@ static timelib_sll timelib_get_nr(char **ptr, int max_length)
@@ -145,7 +145,7 @@ index 7f56abb7c..2a05737e0 100644
  		}
  	}
 diff --git a/ext/date/lib/parse_date.re b/ext/date/lib/parse_date.re
-index d96d7448e..4024bb880 100644
+index d96d7448e6528cd3544a8736465aa33d5f9f1bcb..4024bb8802f9895111898678c4bbc627c4d9b23b 100644
 --- a/ext/date/lib/parse_date.re
 +++ b/ext/date/lib/parse_date.re
 @@ -484,7 +484,7 @@ static timelib_sll timelib_get_nr(char **ptr, int max_length)
@@ -171,7 +171,7 @@ index d96d7448e..4024bb880 100644
  		}
  	}
 diff --git a/ext/date/lib/parse_iso_intervals.c b/ext/date/lib/parse_iso_intervals.c
-index 7d1de0dde..89c97c215 100644
+index 7d1de0dde96d18b102b3797d0ff69897b999ba34..89c97c215009bf2d6e47d219066863e0da80513a 100644
 --- a/ext/date/lib/parse_iso_intervals.c
 +++ b/ext/date/lib/parse_iso_intervals.c
 @@ -927,10 +927,10 @@ void timelib_strtointerval(char *s, size_t len,
@@ -188,7 +188,7 @@ index 7d1de0dde..89c97c215 100644
  		}
  	}
 diff --git a/ext/date/lib/parse_iso_intervals.re b/ext/date/lib/parse_iso_intervals.re
-index 6f23bb16f..81be45a09 100644
+index 6f23bb16f276ddedfc866c2c3e28a25ccaffdf29..81be45a091cb0124a372233db5e636c6ae0e16b8 100644
 --- a/ext/date/lib/parse_iso_intervals.re
 +++ b/ext/date/lib/parse_iso_intervals.re
 @@ -421,10 +421,10 @@ void timelib_strtointerval(char *s, size_t len,
@@ -205,7 +205,7 @@ index 6f23bb16f..81be45a09 100644
  		}
  	}
 diff --git a/ext/date/lib/timelib.c b/ext/date/lib/timelib.c
-index b9fb66f00..c5e0f4dc1 100644
+index b9fb66f00fbbfd8d24969cfebec582050c126350..c5e0f4dc1450b442e81950cf72903e4e2a46d84f 100644
 --- a/ext/date/lib/timelib.c
 +++ b/ext/date/lib/timelib.c
 @@ -97,7 +97,7 @@ void timelib_time_tz_abbr_update(timelib_time* tm, char* tz_abbr)
@@ -218,7 +218,7 @@ index b9fb66f00..c5e0f4dc1 100644
  }
  
 diff --git a/ext/filter/logical_filters.c b/ext/filter/logical_filters.c
-index 39260f362..d33379651 100644
+index 39260f3622a773c2e8895bf68abfae6015ece4c2..d333796518f9a909bbda258312b9ce9b40bd0d66 100644
 --- a/ext/filter/logical_filters.c
 +++ b/ext/filter/logical_filters.c
 @@ -471,21 +471,21 @@ static int _php_filter_validate_domain(char * domain, int len) /* {{{ */
@@ -259,7 +259,7 @@ index 39260f362..d33379651 100644
  		} else {
  			return 0;
 diff --git a/ext/ftp/ftp.c b/ext/ftp/ftp.c
-index d2f726d03..3f5aabf26 100644
+index d2f726d038f099ca30b12c7da157185178be6d42..3f5aabf26fa1a610c1242eef3fa363e251a671d0 100644
 --- a/ext/ftp/ftp.c
 +++ b/ext/ftp/ftp.c
 @@ -483,7 +483,7 @@ ftp_raw(ftpbuf_t *ftp, const char *cmd, zval *return_value)
@@ -306,7 +306,7 @@ index d2f726d03..3f5aabf26 100644
  	}
  
 diff --git a/ext/gd/libgd/xbm.c b/ext/gd/libgd/xbm.c
-index 99931a587..41dcd5083 100644
+index 99931a587833162ac6bf38bb073980e71d10999d..41dcd5083e3b6962ae2f97314344cb004b265ce0 100644
 --- a/ext/gd/libgd/xbm.c
 +++ b/ext/gd/libgd/xbm.c
 @@ -192,7 +192,7 @@ void gdImageXbmCtx(gdImagePtr image, char* file_name, int fg, gdIOCtx * out)
@@ -319,7 +319,7 @@ index 99931a587..41dcd5083 100644
  			}
  		}
 diff --git a/ext/imap/php_imap.c b/ext/imap/php_imap.c
-index 5dfe1220e..192e96ed9 100644
+index 7403c9cfc57daec67ba94c385067f3d4e2cf16cc..cee3fd37e16d4cc458324026d57a3ee290cfd6bc 100644
 --- a/ext/imap/php_imap.c
 +++ b/ext/imap/php_imap.c
 @@ -2747,7 +2747,7 @@ PHP_FUNCTION(imap_utf8)
@@ -332,7 +332,7 @@ index 5dfe1220e..192e96ed9 100644
  /* map the low 64 bits of `n' to the modified-base64 characters */
  #define B64(n)	("ABCDEFGHIJKLMNOPQRSTUVWXYZ" \
 diff --git a/ext/intl/locale/locale_methods.c b/ext/intl/locale/locale_methods.c
-index 39d80d524..639d66e8e 100644
+index 39d80d524a4b3b8371a1411d823a5444ce703825..639d66e8e3c0a67449a1a19d57e0091c84d81412 100644
 --- a/ext/intl/locale/locale_methods.c
 +++ b/ext/intl/locale/locale_methods.c
 @@ -1215,7 +1215,7 @@ static int strToMatch(const char* str ,char *retstr)
@@ -345,7 +345,7 @@ index 39d80d524..639d66e8e 100644
              str++;
              retstr++;
 diff --git a/ext/mbstring/mbstring.c b/ext/mbstring/mbstring.c
-index cf5f8ed42..4709ee4ee 100644
+index cf5f8ed4230f856c0466f4605bc9197068b9acc8..4709ee4ee539905b21aa55d7607a8e91f1919d2d 100644
 --- a/ext/mbstring/mbstring.c
 +++ b/ext/mbstring/mbstring.c
 @@ -1156,7 +1156,7 @@ static char *php_mb_rfc1867_getword(const zend_encoding *encoding, char **line,
@@ -367,7 +367,7 @@ index cf5f8ed42..4709ee4ee 100644
  		}
  		return php_mb_rfc1867_substring_conf(encoding, str, strend - str, 0 TSRMLS_CC);
 diff --git a/ext/pcre/php_pcre.c b/ext/pcre/php_pcre.c
-index 2a8ff199b..ea54cb07d 100644
+index 2a8ff199b8ffcc2f49491dceb77d84f3b6753135..ea54cb07d5870b740599fb916ebdc106a5e4a1dd 100644
 --- a/ext/pcre/php_pcre.c
 +++ b/ext/pcre/php_pcre.c
 @@ -306,7 +306,7 @@ PHPAPI pcre_cache_entry* pcre_get_compiled_regex_cache(char *regex, int regex_le
@@ -389,7 +389,7 @@ index 2a8ff199b..ea54cb07d 100644
  		return NULL;
  	}
 diff --git a/ext/pdo/pdo.c b/ext/pdo/pdo.c
-index 3bbc42e27..6daa99861 100644
+index 3bbc42e27e318a60320d04401c4e202b2a68869e..6daa998617e188909628001519dd89f7d8c8caf8 100644
 --- a/ext/pdo/pdo.c
 +++ b/ext/pdo/pdo.c
 @@ -303,7 +303,7 @@ PDO_API int php_pdo_parse_data_source(const char *data_source,
@@ -402,7 +402,7 @@ index 3bbc42e27..6daa99861 100644
  		}
  
 diff --git a/ext/pdo/pdo_sql_parser.c b/ext/pdo/pdo_sql_parser.c
-index 5a419782b..dfa211793 100644
+index 5a419782b53be3db3bc7c6daf1bc49fb2eccb33a..dfa2117938356e2d4e551becc36805be58a9fc9c 100644
 --- a/ext/pdo/pdo_sql_parser.c
 +++ b/ext/pdo/pdo_sql_parser.c
 @@ -413,7 +413,7 @@ PDO_API int pdo_parse_params(pdo_stmt_t *stmt, char *inquery, int inquery_len,
@@ -415,7 +415,7 @@ index 5a419782b..dfa211793 100644
  				}
  				query_type |= PDO_PLACEHOLDER_NAMED;
 diff --git a/ext/pdo/pdo_sql_parser.re b/ext/pdo/pdo_sql_parser.re
-index bed5befa8..0b69ddcc4 100644
+index bed5befa87feeb6360925231a278af9a63c2413d..0b69ddcc4d8709c240fa3dc37352ca5c14e680d1 100644
 --- a/ext/pdo/pdo_sql_parser.re
 +++ b/ext/pdo/pdo_sql_parser.re
 @@ -99,7 +99,7 @@ PDO_API int pdo_parse_params(pdo_stmt_t *stmt, char *inquery, int inquery_len,
@@ -428,7 +428,7 @@ index bed5befa8..0b69ddcc4 100644
  				}
  				query_type |= PDO_PLACEHOLDER_NAMED;
 diff --git a/ext/pdo/pdo_stmt.c b/ext/pdo/pdo_stmt.c
-index 9f9ada9be..11aa2dec0 100644
+index 9f9ada9be3bfc1c088b166da9b69671aedabf5a9..11aa2dec0f47eeab575b95f019c847c753195008 100644
 --- a/ext/pdo/pdo_stmt.c
 +++ b/ext/pdo/pdo_stmt.c
 @@ -220,7 +220,7 @@ int pdo_stmt_describe_columns(pdo_stmt_t *stmt TSRMLS_DC) /* {{{ */
@@ -441,7 +441,7 @@ index 9f9ada9be..11aa2dec0 100644
  					}
  					break;
 diff --git a/ext/standard/file.c b/ext/standard/file.c
-index 067f9614e..f9a6ffde9 100644
+index 067f9614eb8c5fdc011e8b5abbec946997368a8f..f9a6ffde9dd3bd34ed8bdfa66dbb3e5bd735a4ed 100644
 --- a/ext/standard/file.c
 +++ b/ext/standard/file.c
 @@ -2090,7 +2090,7 @@ PHPAPI void php_fgetcsv(php_stream *stream, char delimiter, char enclosure, char
@@ -454,7 +454,7 @@ index 067f9614e..f9a6ffde9 100644
    			}
  			if (*tmp == enclosure) {
 diff --git a/ext/standard/filters.c b/ext/standard/filters.c
-index a0a6dfaf0..f09c8c511 100644
+index a0a6dfaf0350d0318c8c1302c77d3f3cc9e86e68..f09c8c51185946e729cee4390add4afbfb443e87 100644
 --- a/ext/standard/filters.c
 +++ b/ext/standard/filters.c
 @@ -1094,7 +1094,7 @@ static php_conv_err_t php_conv_qprint_decode_convert(php_conv_qprint_decode *ins
@@ -467,7 +467,7 @@ index a0a6dfaf0..f09c8c511 100644
  					goto out;
  				}
 diff --git a/ext/standard/formatted_print.c b/ext/standard/formatted_print.c
-index 9529cad93..e4a1f27cc 100644
+index 9529cad93024ebb254f8e87e88b258ca98863b1d..e4a1f27ccd5592145ca7868819b554ee401ea493 100644
 --- a/ext/standard/formatted_print.c
 +++ b/ext/standard/formatted_print.c
 @@ -458,10 +458,10 @@ php_formatted_print(int ht, int *len, int use_array, int format_offset TSRMLS_DC
@@ -502,7 +502,7 @@ index 9529cad93..e4a1f27cc 100644
  							efree(result);
  							efree(args);
 diff --git a/ext/standard/ftp_fopen_wrapper.c b/ext/standard/ftp_fopen_wrapper.c
-index 5bffa4785..7d6670b12 100644
+index 736359ac10cce6b3ee5fe535985b0f7d17e5a25f..99412f8987720a2d052a33b48b38b6296ee75820 100644
 --- a/ext/standard/ftp_fopen_wrapper.c
 +++ b/ext/standard/ftp_fopen_wrapper.c
 @@ -84,8 +84,8 @@ static inline int get_ftp_result(php_stream *stream, char *buffer, size_t buffer
@@ -552,7 +552,7 @@ index 5bffa4785..7d6670b12 100644
  		}
  
 diff --git a/ext/standard/html.c b/ext/standard/html.c
-index 3a7aba256..e10ed0e89 100644
+index 3a7aba256aa51eb6efcc9573fa52d82b9437697f..e10ed0e895e0fb3c1195e4dd4bbb134d7533f979 100644
 --- a/ext/standard/html.c
 +++ b/ext/standard/html.c
 @@ -799,8 +799,8 @@ static inline int process_numeric_entity(const char **buf, unsigned *code_point)
@@ -567,7 +567,7 @@ index 3a7aba256..e10ed0e89 100644
  	}
  
 diff --git a/ext/standard/math.c b/ext/standard/math.c
-index bb64425ee..1c0b24ea9 100644
+index bb64425ee3903af2bf2a8ebb17750c014bc6920d..1c0b24ea9f5051704064ae3047ba4743f2d3b193 100644
 --- a/ext/standard/math.c
 +++ b/ext/standard/math.c
 @@ -1097,7 +1097,7 @@ static char *_php_math_number_format_ex_len(double d, int dec, char *dec_point,
@@ -580,7 +580,7 @@ index bb64425ee..1c0b24ea9 100644
  			*result_len = tmplen;
  		}
 diff --git a/ext/standard/metaphone.c b/ext/standard/metaphone.c
-index 84cf2f0ad..aecd49df5 100644
+index 84cf2f0adaeb5e0c53593bd77e83e9b39950cf9d..aecd49df5dd425d75fb321f8914f5de9236cb373 100644
 --- a/ext/standard/metaphone.c
 +++ b/ext/standard/metaphone.c
 @@ -85,7 +85,7 @@ char _codes[26] =
@@ -643,7 +643,7 @@ index 84cf2f0ad..aecd49df5 100644
  
  		/* Drop duplicates, except CC */
 diff --git a/ext/standard/quot_print.c b/ext/standard/quot_print.c
-index 6d5835e9a..07f1bd3ac 100644
+index 6d5835e9a2453606d84c297f251051fd67dcc85c..07f1bd3ace60e3b07b5744d19b77de48b8e7cb6a 100644
 --- a/ext/standard/quot_print.c
 +++ b/ext/standard/quot_print.c
 @@ -220,11 +220,11 @@ PHP_FUNCTION(quoted_printable_decode)
@@ -663,7 +663,7 @@ index 6d5835e9a..07f1bd3ac 100644
  			} else  /* check for soft line break according to RFC 2045*/ {
  				k = 1;
 diff --git a/ext/standard/scanf.c b/ext/standard/scanf.c
-index ace6d7a8b..923440625 100644
+index ace6d7a8b3ceb3253f04cad812a70ca440475f33..9234406253bdf7a68154c34e1a7db2599051410e 100644
 --- a/ext/standard/scanf.c
 +++ b/ext/standard/scanf.c
 @@ -350,7 +350,7 @@ PHPAPI int ValidateFormat(char *format, int numVars, int *totalSubs)
@@ -706,7 +706,7 @@ index ace6d7a8b..923440625 100644
  					}
  					end++;
 diff --git a/ext/standard/soundex.c b/ext/standard/soundex.c
-index 4c8761630..2515104f6 100644
+index 4c8761630d57e6a4140322ebe4a917597d35e69d..2515104f61564e18a6ff99d31904955c9277e547 100644
 --- a/ext/standard/soundex.c
 +++ b/ext/standard/soundex.c
 @@ -74,7 +74,7 @@ PHP_FUNCTION(soundex)
@@ -719,7 +719,7 @@ index 4c8761630..2515104f6 100644
  			if (_small == 0) {
  				/* remember first valid char */
 diff --git a/ext/standard/string.c b/ext/standard/string.c
-index 4687b2022..77a6a0024 100644
+index 4687b2022159e62a20540ac8aad1c61e16e00824..77a6a002432e1762aff1ecf6c900b0d9f60e0233 100644
 --- a/ext/standard/string.c
 +++ b/ext/standard/string.c
 @@ -3464,9 +3464,9 @@ PHPAPI void php_stripcslashes(char *str, int *len)
@@ -771,7 +771,7 @@ index 4687b2022..77a6a0024 100644
  				}
  				if (state == 0) {
 diff --git a/ext/standard/strnatcmp.c b/ext/standard/strnatcmp.c
-index 4b07740be..8410dcd16 100644
+index 4b07740beaae4aff3f17e0ce3e0756ae1e96ed5f..8410dcd16d64e973eff16c7131eac25ea2788106 100644
 --- a/ext/standard/strnatcmp.c
 +++ b/ext/standard/strnatcmp.c
 @@ -52,12 +52,12 @@ compare_right(char const **a, char const *aend, char const **b, char const *bend
@@ -853,7 +853,7 @@ index 4b07740be..8410dcd16 100644
  
  		if (ca < cb)
 diff --git a/ext/standard/url.c b/ext/standard/url.c
-index 0278bd47e..545fec775 100644
+index 0278bd47e85000612b1889b513a07fcf8c7c0049..545fec775ebaec6ec1b98ef7911296dcc1799a04 100644
 --- a/ext/standard/url.c
 +++ b/ext/standard/url.c
 @@ -109,7 +109,7 @@ PHPAPI php_url *php_url_parse_ex(char const *str, int length)
@@ -930,7 +930,7 @@ index 0278bd47e..545fec775 100644
  				}
  
 diff --git a/ext/standard/url_scanner_ex.c b/ext/standard/url_scanner_ex.c
-index 20f82c24a..96251e38b 100644
+index 20f82c24a6bee3fc3653ac7f252c6153758394c1..96251e38b1adf22dd6e7d10b26c5ee61799962e2 100644
 --- a/ext/standard/url_scanner_ex.c
 +++ b/ext/standard/url_scanner_ex.c
 @@ -78,7 +78,7 @@ static PHP_INI_MH(OnUpdateTags)
@@ -943,7 +943,7 @@ index 20f82c24a..96251e38b 100644
  			/* key is stored withOUT NUL
  			   val is stored WITH    NUL */
 diff --git a/ext/standard/url_scanner_ex.re b/ext/standard/url_scanner_ex.re
-index 5ee7063c1..f9b737096 100644
+index 5ee7063c19efa7f2b86ae56e92f2ce5d132ac537..f9b737096c401a98260c4110c59d60a9dec65020 100644
 --- a/ext/standard/url_scanner_ex.re
 +++ b/ext/standard/url_scanner_ex.re
 @@ -76,7 +76,7 @@ static PHP_INI_MH(OnUpdateTags)
@@ -956,7 +956,7 @@ index 5ee7063c1..f9b737096 100644
  			/* key is stored withOUT NUL
  			   val is stored WITH    NUL */
 diff --git a/ext/standard/versioning.c b/ext/standard/versioning.c
-index 828e36ac2..2dd5605d9 100644
+index 828e36ac2c37e6cc63c90fd7b22bc4eaf0546eb0..2dd5605d9fd335ac747cdb353049110497123933 100644
 --- a/ext/standard/versioning.c
 +++ b/ext/standard/versioning.c
 @@ -51,8 +51,8 @@ php_canonicalize_version(const char *version)
@@ -1017,7 +1017,7 @@ index 828e36ac2..2dd5605d9 100644
  			} else {
  				compare = php_version_compare("#N#", p2);
 diff --git a/main/SAPI.c b/main/SAPI.c
-index 660012dab..fa4ea4a50 100644
+index 9ccde5f9be6cc3f88f88c7c75075ab44a59bd40b..1b2accbab48c3e07173f6a2629bccf28cc2694b4 100644
 --- a/main/SAPI.c
 +++ b/main/SAPI.c
 @@ -212,7 +212,7 @@ static void sapi_read_post_data(TSRMLS_D)
@@ -1029,7 +1029,7 @@ index 660012dab..fa4ea4a50 100644
  				break;
  		}
  	}
-@@ -733,10 +733,10 @@ SAPI_API int sapi_header_op(sapi_header_op_enum op, void *arg TSRMLS_DC)
+@@ -734,10 +734,10 @@ SAPI_API int sapi_header_op(sapi_header_op_enum op, void *arg TSRMLS_DC)
  	header_line = estrndup(header_line, header_line_len);
  
  	/* cut off trailing spaces, linefeeds and carriage-returns */
@@ -1043,7 +1043,7 @@ index 660012dab..fa4ea4a50 100644
  	}
  
 diff --git a/main/fopen_wrappers.c b/main/fopen_wrappers.c
-index 1554aaa1e..5927e5e0e 100644
+index 1554aaa1e67bcc944125da2807a2abebbf1b2a34..5927e5e0e81f8f4428cdff97701da669e4a5e1f5 100644
 --- a/main/fopen_wrappers.c
 +++ b/main/fopen_wrappers.c
 @@ -483,7 +483,7 @@ PHPAPI char *php_resolve_path(const char *filename, int filename_length, const c
@@ -1074,7 +1074,7 @@ index 1554aaa1e..5927e5e0e 100644
  				wrapper = php_stream_locate_url_wrapper(trypath, &actual_path, STREAM_OPEN_FOR_INCLUDE TSRMLS_CC);
  				if (!wrapper) {
 diff --git a/main/php_ini.c b/main/php_ini.c
-index 7d27582f4..c837b24d0 100644
+index 7d27582f4fefb5fabc3bba1af5b220835e0cf42b..c837b24d00876a9be0169793acf58dc7303a1985 100644
 --- a/main/php_ini.c
 +++ b/main/php_ini.c
 @@ -47,7 +47,7 @@
@@ -1087,7 +1087,7 @@ index 7d27582f4..c837b24d0 100644
  		} \
  	}
 diff --git a/main/php_variables.c b/main/php_variables.c
-index 606a4b03d..f62777f6d 100644
+index 606a4b03d6a0e4f4374418469d3b352c71b4f909..f62777f6d4bf223a873afec88738371e16a3c679 100644
 --- a/main/php_variables.c
 +++ b/main/php_variables.c
 @@ -167,7 +167,7 @@ PHPAPI void php_register_variable_ex(char *var_name, zval *val, zval *track_vars
@@ -1109,10 +1109,10 @@ index 606a4b03d..f62777f6d 100644
  			}
  			if (var == val || *var == '\0') {
 diff --git a/main/rfc1867.c b/main/rfc1867.c
-index 9ef2ac903..a13972ac8 100644
+index 7d40a23f293a1a5c43d70ba1ea8c1e8dfdea5595..60539645c6d4536fc4fcbc8aab3471680f4b313f 100644
 --- a/main/rfc1867.c
 +++ b/main/rfc1867.c
-@@ -433,7 +433,7 @@ static int multipart_buffer_headers(multipart_buffer *self, zend_llist *header T
+@@ -441,7 +441,7 @@ static int multipart_buffer_headers(multipart_buffer *self, zend_llist *header T
  		}
  
  		/* space in the beginning means same header */
@@ -1121,7 +1121,7 @@ index 9ef2ac903..a13972ac8 100644
  			value = strchr(line, ':');
  		}
  
-@@ -551,7 +551,7 @@ static char *substring_conf(char *start, size_t len, char quote)
+@@ -558,7 +558,7 @@ static char *substring_conf(char *start, size_t len, char quote)
  
  static char *php_ap_getword_conf(const zend_encoding *encoding, char *str TSRMLS_DC)
  {
@@ -1130,7 +1130,7 @@ index 9ef2ac903..a13972ac8 100644
  		++str;
  	}
  
-@@ -567,7 +567,7 @@ static char *php_ap_getword_conf(const zend_encoding *encoding, char *str TSRMLS
+@@ -574,7 +574,7 @@ static char *php_ap_getword_conf(const zend_encoding *encoding, char *str TSRMLS
  	} else {
  		char *strend = str;
  
@@ -1139,7 +1139,7 @@ index 9ef2ac903..a13972ac8 100644
  			++strend;
  		}
  		return substring_conf(str, (size_t)(strend - str), 0);
-@@ -835,7 +835,7 @@ SAPI_API SAPI_POST_HANDLER_FUNC(rfc1867_post_handler) /* {{{ */
+@@ -858,7 +858,7 @@ SAPI_API SAPI_POST_HANDLER_FUNC(rfc1867_post_handler) /* {{{ */
  				goto fileupload_done;
  			}
  
@@ -1148,7 +1148,7 @@ index 9ef2ac903..a13972ac8 100644
  				++cd;
  			}
  
-@@ -843,7 +843,7 @@ SAPI_API SAPI_POST_HANDLER_FUNC(rfc1867_post_handler) /* {{{ */
+@@ -866,7 +866,7 @@ SAPI_API SAPI_POST_HANDLER_FUNC(rfc1867_post_handler) /* {{{ */
  			{
  				char *key = NULL, *word = pair;
  
@@ -1158,7 +1158,7 @@ index 9ef2ac903..a13972ac8 100644
  				}
  
 diff --git a/main/snprintf.c b/main/snprintf.c
-index 794ee98c4..da9e78d88 100644
+index 794ee98c4f952c25bceb3cab1665ed80253c1fad..da9e78d88b797392144861ce1982853adf9cb9a3 100644
 --- a/main/snprintf.c
 +++ b/main/snprintf.c
 @@ -394,7 +394,7 @@ PHPAPI char * php_conv_fp(register char format, register double num,
@@ -1213,7 +1213,7 @@ index 794ee98c4..da9e78d88 100644
  					} else if (*fmt == '*') {
  						precision = va_arg(ap, int);
 diff --git a/main/spprintf.c b/main/spprintf.c
-index 3f108446b..4133955b2 100644
+index 3f108446b46259d0d1d31f381fa834cfb7b8cd12..4133955b2a96a9343ecc108cdcc9580328b3c984 100644
 --- a/main/spprintf.c
 +++ b/main/spprintf.c
 @@ -162,12 +162,12 @@
@@ -1261,7 +1261,7 @@ index 3f108446b..4133955b2 100644
  					} else if (*fmt == '*') {
  						precision = va_arg(ap, int);
 diff --git a/main/streams/streams.c b/main/streams/streams.c
-index 4e00cd1be..de785d73d 100644
+index 4e00cd1be390fe2baf2823e89dd4c15c0afc4845..de785d73dbc6ee054d53bea9fe675ed65215817d 100644
 --- a/main/streams/streams.c
 +++ b/main/streams/streams.c
 @@ -1690,7 +1690,7 @@ static inline int php_stream_wrapper_scheme_validate(const char *protocol, unsig
@@ -1283,7 +1283,7 @@ index 4e00cd1be..de785d73d 100644
  	}
  
 diff --git a/main/streams/transports.c b/main/streams/transports.c
-index 4a1961fd6..1066222ad 100644
+index 4a1961fd65c3bba6f5f8d58f4afa451a599a994a..1066222ad33bda58b3434fceb3bcce535653b5aa 100644
 --- a/main/streams/transports.c
 +++ b/main/streams/transports.c
 @@ -92,7 +92,7 @@ PHPAPI php_stream *_php_stream_xport_create(const char *name, size_t namelen, in
@@ -1296,7 +1296,7 @@ index 4a1961fd6..1066222ad 100644
  	}
  
 diff --git a/sapi/cgi/cgi_main.c b/sapi/cgi/cgi_main.c
-index ccb873aed..f76dfecba 100644
+index 276f3074d96d5b04954db8ec5350e9754eeda8f4..c6501b3812599a4973888618f3153d283427dc48 100644
 --- a/sapi/cgi/cgi_main.c
 +++ b/sapi/cgi/cgi_main.c
 @@ -1874,7 +1874,7 @@ int main(int argc, char *argv[])
@@ -1309,7 +1309,7 @@ index ccb873aed..f76dfecba 100644
  						memcpy(cgi_sapi_module.ini_entries + ini_entries_len, php_optarg, (val - php_optarg));
  						ini_entries_len += (val - php_optarg);
 diff --git a/sapi/cli/php_cli.c b/sapi/cli/php_cli.c
-index a80e21c49..659d677ae 100644
+index a80e21c49e481bfb5ecbd4dea86fdd5db2e7f97c..659d677ae12648041bb5a39b9da24c75dfceb09e 100644
 --- a/sapi/cli/php_cli.c
 +++ b/sapi/cli/php_cli.c
 @@ -1289,7 +1289,7 @@ int main(int argc, char *argv[])
@@ -1322,7 +1322,7 @@ index a80e21c49..659d677ae 100644
  						memcpy(ini_entries + ini_entries_len, php_optarg, (val - php_optarg));
  						ini_entries_len += (val - php_optarg);
 diff --git a/sapi/cli/php_cli_server.c b/sapi/cli/php_cli_server.c
-index 68c123e9e..480e1e1b6 100644
+index 68c123e9e87c800a429fe3770014e18e90b89c5e..480e1e1b679684dea8d984ef5bad3b5310da1c0b 100644
 --- a/sapi/cli/php_cli_server.c
 +++ b/sapi/cli/php_cli_server.c
 @@ -729,7 +729,7 @@ static int sapi_cli_server_register_entry_cb(char **entry TSRMLS_DC, int num_arg
@@ -1335,7 +1335,7 @@ index 68c123e9e..480e1e1b6 100644
  		}
  		spprintf(&real_key, 0, "%s_%s", "HTTP", key);
 diff --git a/sapi/fpm/fpm/fpm_conf.c b/sapi/fpm/fpm/fpm_conf.c
-index d77bf062f..704b51d4c 100644
+index d77bf062f610a0b4ff73d9f54b9b1de3b0f2188f..704b51d4cf627e4c500f3b9d666516d1a9e1cc7f 100644
 --- a/sapi/fpm/fpm/fpm_conf.c
 +++ b/sapi/fpm/fpm/fpm_conf.c
 @@ -873,7 +873,7 @@ static int fpm_conf_process_all_pools() /* {{{ */
@@ -1357,7 +1357,7 @@ index d77bf062f..704b51d4c 100644
  					return -1;
  				}
 diff --git a/sapi/fpm/fpm/fpm_main.c b/sapi/fpm/fpm/fpm_main.c
-index 22b889c16..763dc1a0b 100644
+index 22b889c1670c15d1127b6c9183aea5122611b494..763dc1a0b83c325d095f0ea75d89b2088e221216 100644
 --- a/sapi/fpm/fpm/fpm_main.c
 +++ b/sapi/fpm/fpm/fpm_main.c
 @@ -1673,7 +1673,7 @@ int main(int argc, char *argv[])
@@ -1370,7 +1370,7 @@ index 22b889c16..763dc1a0b 100644
  						memcpy(cgi_sapi_module.ini_entries + ini_entries_len, php_optarg, (val - php_optarg));
  						ini_entries_len += (val - php_optarg);
 diff --git a/sapi/litespeed/lsapi_main.c b/sapi/litespeed/lsapi_main.c
-index 86d75ba6d..95473a212 100644
+index 86d75ba6dcb2cd8f2b445dbdbe7bef92a2d298f8..95473a212d3227f92bc742c8065c8689e1b06290 100644
 --- a/sapi/litespeed/lsapi_main.c
 +++ b/sapi/litespeed/lsapi_main.c
 @@ -1707,12 +1707,12 @@ PHP_FUNCTION(litespeed_response_headers)
@@ -1389,7 +1389,7 @@ index 86d75ba6d..95473a212 100644
                      add_assoc_string_ex(return_value, headerBuf, len+1, p, 1);
  #else
 diff --git a/sapi/litespeed/lsapilib.c b/sapi/litespeed/lsapilib.c
-index be3df2f79..ad3e229b1 100644
+index be3df2f79ac19fcdba57df03bfdd35e4e364ad05..ad3e229b1e9967d2f8c8978d814496b7ebf4217d 100644
 --- a/sapi/litespeed/lsapilib.c
 +++ b/sapi/litespeed/lsapilib.c
 @@ -1922,7 +1922,7 @@ static char * GetHeaderVar( LSAPI_Request * pReq, const char * name )
@@ -1420,7 +1420,7 @@ index be3df2f79..ad3e229b1 100644
  
      strncpy( achAddr, pBind, 256 );
 diff --git a/sapi/phpdbg/phpdbg.c b/sapi/phpdbg/phpdbg.c
-index 0e9b30e3a..a552b7e60 100644
+index 0e9b30e3a85bb5ce9822b2f3ce0d71dadd66f914..a552b7e600c9f94a84a282719e800f655c174c37 100644
 --- a/sapi/phpdbg/phpdbg.c
 +++ b/sapi/phpdbg/phpdbg.c
 @@ -1092,7 +1092,7 @@ phpdbg_main:
@@ -1433,7 +1433,7 @@ index 0e9b30e3a..a552b7e60 100644
  					  memcpy(ini_entries + ini_entries_len, php_optarg, (val - php_optarg));
  					  ini_entries_len += (val - php_optarg);
 diff --git a/sapi/phpdbg/phpdbg_cmd.c b/sapi/phpdbg/phpdbg_cmd.c
-index 7af18309f..c604c079a 100644
+index 7af18309f9ae77b81a6fc8ded47775a4d044630a..c604c079ad9fba0a37907d4e3656b6c4a19fe336 100644
 --- a/sapi/phpdbg/phpdbg_cmd.c
 +++ b/sapi/phpdbg/phpdbg_cmd.c
 @@ -785,9 +785,9 @@ readline:
@@ -1449,7 +1449,7 @@ index 7af18309f..c604c079a 100644
  
  		trimmed = estrdup(trimmed);
 diff --git a/sapi/phpdbg/phpdbg_prompt.c b/sapi/phpdbg/phpdbg_prompt.c
-index b63018b1e..f36c016e2 100644
+index b63018b1eeee9c05d0a96db708880ff68b9de08f..f36c016e2e06d19e025e1b0d97c2a6da9691a651 100644
 --- a/sapi/phpdbg/phpdbg_prompt.c
 +++ b/sapi/phpdbg/phpdbg_prompt.c
 @@ -204,7 +204,7 @@ void phpdbg_try_file_init(char *init_file, size_t init_file_len, zend_bool free_
@@ -1462,7 +1462,7 @@ index b63018b1e..f36c016e2 100644
  
  				cmd[cmd_len] = '\0';
 diff --git a/sapi/phpdbg/phpdbg_utils.c b/sapi/phpdbg/phpdbg_utils.c
-index 18d9b3c0d..882de9cee 100644
+index 18d9b3c0d53690bb23bce70e4396c6e9eeada513..882de9ceeb4fb79187dc76f86a87a0893c8da062 100644
 --- a/sapi/phpdbg/phpdbg_utils.c
 +++ b/sapi/phpdbg/phpdbg_utils.c
 @@ -84,10 +84,10 @@ PHPDBG_API int phpdbg_is_numeric(const char *str) /* {{{ */
@@ -1503,7 +1503,7 @@ index 18d9b3c0d..882de9cee 100644
  	}
  
 diff --git a/win32/sendmail.c b/win32/sendmail.c
-index 93e68f4b1..f5a0ea926 100644
+index 93e68f4b1a421e277aefaedbcd1c51950795f5db..f5a0ea92610f2d88badf8ff76d8d16b3f5954b1c 100644
 --- a/win32/sendmail.c
 +++ b/win32/sendmail.c
 @@ -66,7 +66,7 @@

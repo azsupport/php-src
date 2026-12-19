@@ -1,7 +1,7 @@
 Description: GHSA-626f-5vcj-8h2p (CVE-2024-8928): Request temp files left on disk when the request ends abnormally
-Origin: php-src commit 6f0dc94024190d69b7281c4f0d6b1891c7547a61 (Alexandre Daubois, 17.12.2026, PHP-8.2), adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (aae977ed00)
+Origin: php-src commit 6f0dc94024190d69b7281c4f0d6b1891c7547a61 (Alexandre Daubois, 17.12.2026, PHP-8.2), adapted to PHP 7.4 by aZBSD.com, aZsupport.com; its FPM tests on the tester of PHP 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (aae977ed00)
 Via: remicollet/php-src-security PHP-7.4-security-backports aae977ed00 (Remi Collet, 15.12.2026)
-Compared: aae977ed00 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken, the code is the commit, its zend_on_hard_exit() call in zend_mm_safe_error_ex() before _exit(1), the exit of 7.4 at the memory limit (zend_mm_hard_limit_error() with _exit(137) came with 8.2); the FPM test as the tester of 7.4 runs it; the five tests of tests/basic left out: they need oom_rfc1867.inc and the hard memory limit of 8.2
+Compared: aae977ed00 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: combined: the code is ours, the lines of php-src (zend_on_hard_exit() before the _exit(1) of the memory limit of 7.4, as in 8.1), the same as his; his two FPM tests on the tester of 7.4 (expectLogTerminatingNotices(): no expectLogPattern() with a timeout in 7.4) kept; five tests of tests/basic left out (oom_rfc1867.inc, the hard memory limit of 8.2)
 
 diff --git a/Zend/zend.c b/Zend/zend.c
 index b667514020..6425f0df6e 100644

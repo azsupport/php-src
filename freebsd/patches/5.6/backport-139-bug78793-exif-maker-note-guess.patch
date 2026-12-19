@@ -1,6 +1,7 @@
 Description: bug #78793 (CVE-2019-11050): exif: MakerNote entries past the guessed offset (MN_OFFSET_GUESS) refused, the part of the fix that 5.6 still lacked
 Origin: remicollet/php-src-security PHP-5.6-security-backports-openssl11 commit 4fe696ea35 (jamalofski, 24.11.2026)
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 4fe696ea35 (Remi Collet, 04.12.2026)
+Compared: 4fe696ea35 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken, his own commit: no php-src commit to set it against
 
 diff --git a/ext/exif/exif.c b/ext/exif/exif.c
 index bf2fd61cd1..520a6c3d81 100644

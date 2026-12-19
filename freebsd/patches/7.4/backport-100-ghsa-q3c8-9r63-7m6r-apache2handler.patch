@@ -1,7 +1,7 @@
 Description: GHSA-q3c8-9r63-7m6r (CVE-2026-150630): Stop Apache request after include bailout
-Origin: php-src commit cebb1f92c0fd9cff782dc09bbed7a29b3b62fe48 (Jakub Zelenka, 17.12.2026, PHP-8.2), adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (fceb60cf45)
+Origin: php-src commit cebb1f92c0fd9cff782dc09bbed7a29b3b62fe48 (Jakub Zelenka, 17.12.2026, PHP-8.2), adapted to PHP 7.4 by aZBSD.com, aZsupport.com; its tests on the test framework of 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (fceb60cf45)
 Via: remicollet/php-src-security PHP-7.4-security-backports fceb60cf45 (Remi Collet, 15.12.2026)
-Compared: fceb60cf45 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken, the code is the commit with zend_bool and 1, 0; the tests in the syntax of 7.4; virtual.phpt of the framework goes: exit() of 7.4 is a bailout, so after this fix an exit() in virtual() ends the request, which that test of 8.x, where exit() is an unwind exit, does not expect
+Compared: fceb60cf45 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: combined: the code is ours (zend_bool, 1 and 0), the same as his; his tests on the apache2handler test framework of 7.4 (positional arguments) kept; virtual.phpt of the framework left out, as in his port: exit() of 7.4 is a bailout
 
 diff --git a/sapi/apache2handler/php_apache.h b/sapi/apache2handler/php_apache.h
 index 466efd424d..399ece7ef4 100644

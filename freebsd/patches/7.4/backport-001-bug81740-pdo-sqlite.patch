@@ -1,6 +1,6 @@
 Description: bug #81740 (CVE-2022-31631): PDO::quote() may return unquoted string
 Origin: php-src commit 921b6813da3237a83e908998483f46ae3d8bacba (Christoph M. Becker, 18.12.2022, PHP-8.0)
-Via: remicollet/php-src-security PHP-7.4-security-backports 7cb160efe1 (Remi Collet, 19.12.2022)
+Compared: 7cb160efe1 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 7.4 and gives his tree)
 
 diff --git a/ext/pdo_sqlite/sqlite_driver.c b/ext/pdo_sqlite/sqlite_driver.c
 index 0595bd09fe..54f9d05e1e 100644

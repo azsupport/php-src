@@ -1,6 +1,6 @@
 Description: the test framework of apache2handler (the tests run a real Apache with the module), which the tests of GHSA-6mvj-rw88-vq2q and GHSA-q3c8-9r63-7m6r use (tests only)
 Origin: php-src commit a6c12ee56389099ba1439d81564f8cee8b51e2c8 (Jakub Zelenka, 17.12.2026, PHP-8.2)
-Compared: 800ac53f17 of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: equivalent, the php-src commit as it is (the same tree on 8.1; its .github part is not in a branch of this fork)
+Compared: 800ac53f17 of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 8.1 and gives his tree)
 
 diff --git a/sapi/apache2handler/tests/CONFLICTS b/sapi/apache2handler/tests/CONFLICTS
 new file mode 100644

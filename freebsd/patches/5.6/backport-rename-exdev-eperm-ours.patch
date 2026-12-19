@@ -1,10 +1,11 @@
-Description: rename() of PHP 5.6 between file systems (EXDEV), on top of the bug #77630 fix of the Remi branch (0c78ce21f9, a cherry-pick of php-src e3133e4db7): there the copy fails when chown() or chmod() of the copy fails with EPERM (a process that is not root, a source file of a group it is not in) and goes on at the other errors, the other way round against php-src, whose fix goes on at EPERM only; the two conditions as php-src has them (errno != EPERM)
-Origin: azsupport, the review of the commits of the Remi branches of 14.12.2026; php-src e3133e4db70476fb7adfdedb738483e2255ce0e1 (the conditions)
+Description: rename() of PHP 5.6 between file systems (EXDEV), on top of the bug #77630 fix of backport-008 (0c78ce21f9, a cherry-pick of php-src e3133e4db7): there the copy fails when chown() or chmod() of the copy fails with EPERM (a process that is not root, a source file of a group it is not in) and goes on at the other errors, the other way round against php-src, whose fix goes on at EPERM only; the two conditions as php-src has them (errno != EPERM)
+Origin: azsupport, the review of 14.12.2026; php-src e3133e4db70476fb7adfdedb738483e2255ce0e1 (the conditions)
 
 diff --git a/main/streams/plain_wrapper.c b/main/streams/plain_wrapper.c
+index 0bb0f615e9181d9c9824152855ec0794d46ec588..97116bb15a280f14aeeb08d551e2a196f5cc1850 100644
 --- a/main/streams/plain_wrapper.c
 +++ b/main/streams/plain_wrapper.c
-@@ -1144,14 +1144,14 @@
+@@ -1145,14 +1145,14 @@ static int php_plain_files_rename(php_stream_wrapper *wrapper, const char *url_f
  					 */
  					if (VCWD_CHOWN(url_to, sb.st_uid, sb.st_gid)) {
  						php_error_docref2(NULL TSRMLS_CC, url_from, url_to, E_WARNING, "%s", strerror(errno));

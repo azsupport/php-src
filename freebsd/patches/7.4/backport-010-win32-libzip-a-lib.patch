@@ -1,6 +1,7 @@
 Description: Windows build: the libzip_a.lib of VS16, built with zip_algorithm_xz, needs the lzma symbols
 Origin: remicollet/php-src-security PHP-7.4-security-backports commit d8de754b37 (Jan Ehrhardt, 03.12.2023)
 Via: remicollet/php-src-security PHP-7.4-security-backports d8de754b37 (Jan Ehrhardt, 03.12.2023)
+Compared: d8de754b37 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken, his own commit: no php-src commit to set it against
 
 diff --git a/ext/zip/config.w32 b/ext/zip/config.w32
 index 034543fabd..179ab79c55 100644

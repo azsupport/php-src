@@ -1,6 +1,7 @@
 Description: GHSA-p99j-rfp4-xqvq (CVE-2024-8926, a bypass of CVE-2024-4577): PHP-CGI on Windows: no command line options from the query string when PHP runs as CGI
 Origin: php-src commit 4b9cd27ff5c0177dcb160caeae1ea79e761ada58 (Niels Dossche, 23.09.2024, PHP-8.1), adapted to PHP 5.6 by Remi Collet in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (d371734993)
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 d371734993 (Remi Collet, 27.09.2024)
+Compared: d371734993 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (4 lines of code his own, 5 of php-src not as they are); our own port not made in this review
 
 diff --git a/sapi/cgi/cgi_main.c b/sapi/cgi/cgi_main.c
 index 3051a89bce..60b8e981cc 100644

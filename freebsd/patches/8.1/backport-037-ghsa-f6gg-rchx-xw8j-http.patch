@@ -1,6 +1,6 @@
 Description: GHSA-f6gg-rchx-xw8j (CVE-2026-128064): Mixed case HTTPS and FTPS
 Origin: php-src commit 9c0b44ffd6631cea9906db32deca945bcbc93361 (Jakub Zelenka, 19.11.2026, PHP-8.2)
-Via: remicollet/php-src-security PHP-8.1-security-backports 061a296744 (Ondřej Surý, 17.11.2026)
+Compared: 061a296744 of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 8.1 and gives his tree)
 
 diff --git a/ext/standard/ftp_fopen_wrapper.c b/ext/standard/ftp_fopen_wrapper.c
 index c7491179fa..055a67ac48 100644

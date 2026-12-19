@@ -1,6 +1,6 @@
 Description: GHSA-m33r-qmcv-p97q (CVE-2026-7261): [soap] Fix use-after-free after header parsing failure with SOAP_PERSISTENCE_SESSION
 Origin: php-src commit db2a7f9348fd5dda5fd162061786a664c417bf5b (Ilija Tovilo, 06.05.2026, PHP-8.2)
-Via: remicollet/php-src-security PHP-8.1-security-backports 5dd8dd8493 (Remi Collet, 07.05.2026)
+Compared: 5dd8dd8493 of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: equivalent, the lines of the php-src fix as they are (the context of 8.1: zend_string_release(fn_name) before them)
 
 diff --git a/ext/soap/soap.c b/ext/soap/soap.c
 index 3bc713ca76..bb8b664af5 100644

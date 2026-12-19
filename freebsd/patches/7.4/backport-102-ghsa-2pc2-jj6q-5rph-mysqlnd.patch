@@ -1,6 +1,6 @@
 Description: GHSA-2pc2-jj6q-5rph (CVE-2026-151070): SQL injection with gb18030 in mysqlnd escaping
 Origin: php-src commit af41f331a239ea5db1c2a2c0de2a37c876e81103 (武田 憲太郎, 17.12.2026, PHP-8.2)
-Compared: 52e790819f of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: equivalent, the php-src commit as it is (the same tree on 7.4)
+Compared: 52e790819f of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 7.4 and gives his tree)
 
 diff --git a/ext/mysqli/tests/ghsa-2pc2-jj6q-5rph.phpt b/ext/mysqli/tests/ghsa-2pc2-jj6q-5rph.phpt
 new file mode 100644

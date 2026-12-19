@@ -1,6 +1,6 @@
-Description: GHSA-gr4f-wgx5-jpfv (CVE-2026-129496): DATEG(tzcache) use-after-free; its tests adapted to PHP 8.1 in the branch of Remi Collet
-Origin: php-src commit cb20015e045508ed6642ab7d72858270f9224d64 (Ilija Tovilo, 19.11.2026, PHP-8.2); and remicollet/php-src-security PHP-8.1-security-backports commit 7ca76f32a7 (Ondřej Surý, 17.11.2026)
-Via: remicollet/php-src-security PHP-8.1-security-backports b3a6786b50 (Ondřej Surý, 17.11.2026), 7ca76f32a7 (Ondřej Surý, 17.11.2026)
+Description: GHSA-gr4f-wgx5-jpfv (CVE-2026-129496): DATEG(tzcache) use-after-free
+Origin: php-src commit cb20015e045508ed6642ab7d72858270f9224d64 (Ilija Tovilo, 19.11.2026, PHP-8.2), adapted to PHP 8.1 by aZBSD.com, aZsupport.com
+Compared: b3a6786b50, 7ca76f32a7 of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: ours, the same as his port: the zend_test INI setting and global of the fix put into the zend_test of 8.1; the warning of the test as 8.1 names a startup warning ("Unknown:": 8.1 has no "PHP Request Startup")
 
 diff --git a/ext/date/tests/GHSA-gr4f-wgx5-jpfv.phpt b/ext/date/tests/GHSA-gr4f-wgx5-jpfv.phpt
 new file mode 100644

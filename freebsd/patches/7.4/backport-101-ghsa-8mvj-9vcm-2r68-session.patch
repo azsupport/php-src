@@ -1,7 +1,7 @@
 Description: GHSA-8mvj-9vcm-2r68 (CVE-2026-150728): Validate the session ID before building a files handler path
 Origin: php-src commit 8d80d694ebabd677e3fe66cf14626931e5901751 (Alexandre Daubois, 17.12.2026, PHP-8.2), adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (baea8de750)
 Via: remicollet/php-src-security PHP-7.4-security-backports baea8de750 (Remi Collet, 15.12.2026)
-Compared: baea8de750 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken, the check of the commit in ps_files_path_create() of 7.4, which takes the key as char * with its length; the tests in the syntax of 7.4
+Compared: baea8de750 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken: his port of the php-src fix to 7.4 (2 lines of code his own, 2 of php-src not as they are); our own port not made in this review
 
 diff --git a/ext/session/mod_files.c b/ext/session/mod_files.c
 index b9f5427e97..bb15644c85 100644

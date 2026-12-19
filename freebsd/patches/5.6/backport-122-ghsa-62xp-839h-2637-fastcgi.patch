@@ -1,6 +1,6 @@
 Description: GHSA-62xp-839h-2637 (CVE-2026-91768): FastCGI allowed_clients compared only 96 bits of IPv6 addresses
 Origin: php-src commit dcdfcf86fcf7f42fa98dd3d000f310ebdad41965 (Alexandre Daubois, 18.09.2026, PHP-8.2)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 a281d1c3da (Ondřej Surý, 20.11.2026)
+Compared: a281d1c3da of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: equivalent, the code of the php-src fix as it is; left out: tests of php-src not in his port
 
 diff --git a/sapi/fpm/fpm/fastcgi.c b/sapi/fpm/fpm/fastcgi.c
 index 778119e45a..6ac568bffa 100644

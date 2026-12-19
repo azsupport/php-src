@@ -1,6 +1,7 @@
 Description: GH-20584 (GHSA-3237-qqm7-mfv7, CVE-2025-14177): Information Leak of Memory
 Origin: php-src commit c5f28c7cf0a052f48e47877c7aa5c5bcc54f1cfc (Niels Dossche, 16.12.2025, PHP-8.1), adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (6cf0fb3c48)
 Via: remicollet/php-src-security PHP-7.4-security-backports 6cf0fb3c48 (Remi Collet, 18.12.2025)
+Compared: 6cf0fb3c48 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken: his port of the php-src fix to 7.4 (17 lines of code his own, 0 of php-src not as they are); our own port not made in this review
 
 diff --git a/ext/standard/image.c b/ext/standard/image.c
 index 4f2c5a505b..800c5de8da 100644

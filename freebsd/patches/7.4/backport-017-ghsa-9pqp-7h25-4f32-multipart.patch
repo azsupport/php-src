@@ -1,6 +1,7 @@
 Description: GHSA-9pqp-7h25-4f32 (CVE-2024-8925): multipart/form-data: a boundary longer than the read buffer split the request wrongly (data integrity); boundaries limited as RFC 1521 allows; its tests adapted to PHP 7.4 in the branch of Remi Collet
-Origin: php-src commits 4bcc7d5778e70858b4c54c07d21f40ffb09979e2 (Jakub Zelenka, 23.09.2024, PHP-8.1), d65a1e6f9171e01ca81adc8d9dd1daf3125efc36 (Arnaud Le Blanc, 23.09.2024, PHP-8.1); and remicollet/php-src-security PHP-7.4-security-backports commit 29065f33f3 (Remi Collet, 26.09.2024)
+Origin: php-src commits 4bcc7d5778e70858b4c54c07d21f40ffb09979e2 (Jakub Zelenka, 23.09.2024, PHP-8.1), d65a1e6f9171e01ca81adc8d9dd1daf3125efc36 (Arnaud Le Blanc, 23.09.2024, PHP-8.1); its tests adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security (a24ac172f5, 2fd1b83817, 29065f33f3)
 Via: remicollet/php-src-security PHP-7.4-security-backports a24ac172f5 (Remi Collet, 26.09.2024), 2fd1b83817 (Remi Collet, 26.09.2024), 29065f33f3 (Remi Collet, 26.09.2024)
+Compared: a24ac172f5, 2fd1b83817, 29065f33f3 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: combined: the code of the php-src fix as it is; its tests adapted to PHP 7.4 in his port, kept (2 lines of his own, 5 of php-src not taken)
 
 diff --git a/main/rfc1867.c b/main/rfc1867.c
 index 1b212c9332..43ccce120c 100644

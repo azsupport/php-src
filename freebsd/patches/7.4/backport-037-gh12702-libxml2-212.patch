@@ -1,6 +1,6 @@
 Description: GH-12702: Libxml2 2.12.0 issue building from src
 Origin: php-src commit 6a76e5d0a2dcf46b4ab74cc3ffcbfeb860c4fdb3 (Niels Dossche, 22.11.2023, PHP-8.1)
-Via: remicollet/php-src-security PHP-7.4-security-backports 3faf7b2017 (Remi Collet, 17.03.2025)
+Compared: 3faf7b2017 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 7.4 and gives his tree)
 
 diff --git a/ext/dom/document.c b/ext/dom/document.c
 index af06fb4124..f8071774b9 100644

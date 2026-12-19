@@ -1,6 +1,6 @@
 Description: GHSA-qc49-hpvq-g2w6 (CVE-2026-129289): Drain unread request bodies
 Origin: php-src commit c7a30157f6593f6e97fa2ebcec2df9ba2c2c4bff (Jakub Zelenka, 19.11.2026, PHP-8.2)
-Via: remicollet/php-src-security PHP-8.1-security-backports 130836964c (Ondřej Surý, 17.11.2026)
+Compared: 130836964c of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 8.1 and gives his tree)
 
 diff --git a/main/SAPI.c b/main/SAPI.c
 index 57c30e57f7..6979d05dcc 100644

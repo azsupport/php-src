@@ -1,6 +1,7 @@
 Description: GHSA-jqcx-ccgc-xwhv (CVE-2023-3824): Fix buffer mismanagement in phar_dir_read()
 Origin: php-src commit 80316123f3e9dcce8ac419bd9dd43546e2ccb5ef (Niels Dossche, 31.07.2023, PHP-8.0), adapted to PHP 5.6 by Remi Collet in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (fffb2ff352); and remicollet/php-src-security PHP-5.6-security-backports-openssl11 commit 488ae97660 (Jan Ehrhardt, 05.08.2023)
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 fffb2ff352 (Remi Collet, 02.08.2023), 488ae97660 (Remi Collet, 06.08.2023)
+Compared: fffb2ff352, 488ae97660 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (8 lines of code his own, 6 of php-src not as they are); our own port not made in this review
 
 diff --git a/ext/phar/dirstream.c b/ext/phar/dirstream.c
 index f843501b58..bd706b5827 100644

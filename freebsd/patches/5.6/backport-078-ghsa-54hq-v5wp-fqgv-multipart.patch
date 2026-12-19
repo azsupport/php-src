@@ -1,6 +1,7 @@
 Description: GHSA-54hq-v5wp-fqgv (CVE-2023-0662): Introduce max_multipart_body_parts INI
 Origin: php-src commit 716de0cff539f46294ef70fe75d548cd66766370 (Jakub Zelenka, 14.02.2023, PHP-8.0), adapted to PHP 5.6 by Remi Collet in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (21a325252a); and remicollet/php-src-security PHP-5.6-security-backports-openssl11 commit 0328cd4c38 (Jan Ehrhardt, 05.04.2023)
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 21a325252a (Remi Collet, 15.02.2023), 0328cd4c38 (Remi Collet, 07.04.2023)
+Compared: 21a325252a, 0328cd4c38 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (3 lines of code his own, 2 of php-src not as they are); our own port not made in this review
 
 diff --git a/main/main.c b/main/main.c
 index ab55b5b831..66da1881d4 100644

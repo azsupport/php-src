@@ -1,6 +1,6 @@
 Description: GHSA-m8rr-4c36-8gq4 (CVE-2026-7258): Consistently pass unsigned char to ctype.h functions
-Origin: php-src commit a38418777f65780d9d622197677e90567690fc07 (Ilija Tovilo, 06.05.2026, PHP-8.2), adapted to PHP 8.1 by Remi Collet and Jamal Tantaoui in remicollet/php-src-security PHP-8.1-security-backports (07e5a92633, 6885fe9592)
-Via: remicollet/php-src-security PHP-8.1-security-backports 07e5a92633 (Remi Collet, 07.05.2026), 6885fe9592 (Remi Collet, 29.10.2026)
+Origin: php-src commit a38418777f65780d9d622197677e90567690fc07 (Ilija Tovilo, 06.05.2026, PHP-8.2), adapted to PHP 8.1 by aZBSD.com, aZsupport.com
+Compared: 07e5a92633, 6885fe9592 of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: ours, the same as his port: the cast of php_ini_builder_define() (main/php_ini_builder.c, PHP 8.2) made in its four copies of 8.1 (CLI, CGI, FPM, phpdbg), the code of zend_ini_parse_quantity() (8.2) left out, the cast alone where the line of 8.1 is older
 
 diff --git a/Zend/zend_compile.c b/Zend/zend_compile.c
 index c0cd3c9734..856e81ace7 100644

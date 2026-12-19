@@ -1,6 +1,6 @@
 Description: GHSA-r6x9-5r99-36j7 (CVE-2025-1218): Various packet overreads in mysqlnd wireprotocol
 Origin: php-src commit 114dbb74368e6a6cd6e48ddb4a76dbe8728b84e2 (Jakub Zelenka, 18.09.2026, PHP-8.2)
-Via: remicollet/php-src-security PHP-8.1-security-backports fc31203997 (Remi Collet, 01.10.2026)
+Compared: fc31203997 of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 8.1 and gives his tree)
 
 diff --git a/ext/mysqli/tests/fake_server.inc b/ext/mysqli/tests/fake_server.inc
 index d6afbb0497..ff49ae8960 100644

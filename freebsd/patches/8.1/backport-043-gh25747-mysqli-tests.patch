@@ -1,6 +1,6 @@
 Description: GH-25747: the tests of GHSA-r6x9-5r99-36j7 with the changes of their review: the scenarios of the fake MySQL server and the tests (tests only)
 Origin: php-src commit 0f34db4b32a0b274a3f0f51f5d9b669ed8aec856 (Ilija Tovilo, 30.11.2026, PHP-8.2)
-Compared: 32708cabea of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: equivalent, the php-src commit as it is (the same tree on 8.1)
+Compared: 32708cabea of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 8.1 and gives his tree)
 
 diff --git a/ext/mysqli/tests/fake_server.inc b/ext/mysqli/tests/fake_server.inc
 index 72de715683..df1a2a044a 100644

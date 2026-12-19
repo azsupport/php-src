@@ -1,6 +1,7 @@
 Description: GHSA-96wq-48vp-hh57 (CVE-2026-7568): its test only (the code of 5.6 is not affected)
 Origin: remicollet/php-src-security PHP-5.6-security-backports-openssl11 commit 633fdb3265 (Remi Collet, 15.05.2026)
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 633fdb3265 (Remi Collet, 15.05.2026)
+Compared: 633fdb3265 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (0 lines of code his own, 6 of php-src not as they are, tests adapted); our own port not made in this review
 
 diff --git a/ext/standard/tests/GHSA-96wq-48vp-hh57.phpt b/ext/standard/tests/GHSA-96wq-48vp-hh57.phpt
 new file mode 100644

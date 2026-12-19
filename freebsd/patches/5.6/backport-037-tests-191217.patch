@@ -1,6 +1,7 @@
 Description: tests of the fixes of 17.12.2019 fixed (bcmath, exif)
 Origin: remicollet/php-src-security PHP-5.6-security-backports-openssl11 commit 10c1c8cb32 (Christoph M. Becker, 17.12.2019)
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 10c1c8cb32 (Christoph M. Becker, 17.12.2019)
+Compared: 10c1c8cb32 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken, his own commit: no php-src commit to set it against
 
 diff --git a/ext/bcmath/tests/bug78878.phpt b/ext/bcmath/tests/bug78878.phpt
 index 2c9d72b946..3337270aad 100644

@@ -1,6 +1,7 @@
 Description: GHSA-j3wh-g957-2m85 (CVE-2026-6103): Phar tar entry injection
 Origin: php-src commit 0994e2e887cd993866b5e4d7dba2fade5caeefec (Jakub Zelenka, 18.09.2026, PHP-8.2), adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (f3432d2d2a)
 Via: remicollet/php-src-security PHP-7.4-security-backports f3432d2d2a (Remi Collet, 06.10.2026)
+Compared: f3432d2d2a of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken: his port of the php-src fix to 7.4 (7 lines of code his own, 7 of php-src not as they are, tests adapted); our own port not made in this review
 
 diff --git a/ext/phar/phar_internal.h b/ext/phar/phar_internal.h
 index e999d9d757..f0bd0ecf86 100644

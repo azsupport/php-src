@@ -1,6 +1,7 @@
 Description: GHSA-hrwm-9436-5mv3 (CVE-2025-1735): Pgsql escaping no error checks
 Origin: php-src commit 9376aeef9f8ff81f2705b8016237ec3e30bdee44 (Jakub Zelenka, 23.06.2025, PHP-8.1), adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (df2ecf3425); and remicollet/php-src-security PHP-7.4-security-backports commit 68c07d5a90 (Jamal Tantaoui, 25.10.2026)
 Via: remicollet/php-src-security PHP-7.4-security-backports df2ecf3425 (Remi Collet, 03.07.2025), 68c07d5a90 (Remi Collet, 30.10.2026)
+Compared: df2ecf3425, 68c07d5a90 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken: his port of the php-src fix to 7.4 (23 lines of code his own, 19 of php-src not as they are, tests adapted); our own port not made in this review
 
 diff --git a/ext/pdo_pgsql/pgsql_driver.c b/ext/pdo_pgsql/pgsql_driver.c
 index e578bbc272..021471cefc 100644

@@ -1,6 +1,6 @@
 Description: GHSA-cj93-vc83-wgqv (CVE-2025-14181): SOAP client: the sizes of a chunked HTTP response and of the location of a redirect computed without integer overflow and bounded (heap buffer overflow)
 Origin: php-src commits 3aedde06bc329f139de811dc66244ec26c96820c (Jakub Zelenka, 18.09.2026, PHP-8.2), b11bd1d9390bb203684e3d4aa5e1104ea842de6f (Nora Dossche, 18.09.2026, PHP-8.2)
-Via: remicollet/php-src-security PHP-8.1-security-backports 9c796f95db (Remi Collet, 01.10.2026), 2387aa2ff1 (Remi Collet, 01.10.2026)
+Compared: 9c796f95db, 2387aa2ff1 of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 8.1 and gives his tree)
 
 diff --git a/ext/soap/php_http.c b/ext/soap/php_http.c
 index 5f964ee9db..63a3b6d5dc 100644

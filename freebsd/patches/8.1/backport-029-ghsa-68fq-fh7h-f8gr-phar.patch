@@ -1,6 +1,6 @@
 Description: GHSA-68fq-fh7h-f8gr (CVE-2026-128090): Refuse keyless phar signature when .pubkey exists
 Origin: php-src commit db90b7ba0db7f6568c61c4eb1c4c22968bfab575 (Alexandre Daubois, 19.11.2026, PHP-8.2)
-Via: remicollet/php-src-security PHP-8.1-security-backports 88287560c4 (Ondřej Surý, 17.11.2026)
+Compared: 88287560c4 of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 8.1 and gives his tree)
 
 diff --git a/ext/phar/tests/ghsa-68fq-fh7h-f8gr.phpt b/ext/phar/tests/ghsa-68fq-fh7h-f8gr.phpt
 new file mode 100644

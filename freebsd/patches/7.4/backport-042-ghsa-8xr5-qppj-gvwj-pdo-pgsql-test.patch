@@ -1,6 +1,7 @@
 Description: GHSA-8xr5-qppj-gvwj (CVE-2025-14180): its test only (the code of 7.4 is not affected)
 Origin: php-src commit 727a4ddc39ca9b78131e06b5537fe8b6c3dd6fe7 (Jakub Zelenka, 16.12.2025, PHP-8.1), adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (cfa5b78b80)
 Via: remicollet/php-src-security PHP-7.4-security-backports cfa5b78b80 (Remi Collet, 18.12.2025)
+Compared: cfa5b78b80 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken: his port of the php-src fix to 7.4 (0 lines of code his own, 6 of php-src not as they are, tests adapted); our own port not made in this review
 
 diff --git a/ext/pdo_pgsql/tests/ghsa-8xr5-qppj-gvwj.phpt b/ext/pdo_pgsql/tests/ghsa-8xr5-qppj-gvwj.phpt
 new file mode 100644

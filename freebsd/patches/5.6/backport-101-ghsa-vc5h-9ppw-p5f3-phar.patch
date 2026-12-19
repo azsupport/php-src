@@ -1,6 +1,7 @@
 Description: GHSA-vc5h-9ppw-p5f3 (CVE-2026-7260): phar: a tar archive with circular symbolic links crashed; left out: circular_symlinks.tar, circular_symlinks_long.tar, circular_symlinks_rho.tar, binary, which a patch cannot carry, and the test that needs it (ghsa-vc5h-9ppw-p5f3-symlink-circular.phpt)
 Origin: php-src commit 2e0fa0a44441d74bf8cc4e1ce1c8af9cd4209f52 (Jakub Zelenka, 28.07.2026, PHP-8.2), adapted to PHP 5.6 by Ondřej Surý in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (c0b92bff74)
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 c0b92bff74 (Ondřej Surý, 20.11.2026)
+Compared: c0b92bff74 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (7 lines of code his own, 7 of php-src not as they are); our own port not made in this review
 
 diff --git a/ext/phar/util.c b/ext/phar/util.c
 index 06e4e55da7..0db8110d03 100644

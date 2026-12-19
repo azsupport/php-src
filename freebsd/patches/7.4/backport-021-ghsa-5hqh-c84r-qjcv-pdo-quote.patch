@@ -1,6 +1,7 @@
 Description: GHSA-5hqh-c84r-qjcv (CVE-2024-11236): Integer overflow in the dblib quoter causing OOB writes
 Origin: php-src commits 69c5f68fdc3deed9ebce2cc44b4bf5e0c47cd28f (Niels Dossche, 17.11.2024, PHP-8.1), d9baa9fed8c3ba692a36b388c0c7762e5102e2e0 (Niels Dossche, 17.11.2024, PHP-8.1), adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (97546df8d6, 0530cbfe5c)
 Via: remicollet/php-src-security PHP-7.4-security-backports 97546df8d6 (Remi Collet, 22.11.2024), 0530cbfe5c (Remi Collet, 22.11.2024)
+Compared: 97546df8d6, 0530cbfe5c of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken: his port of the php-src fix to 7.4 (8 lines of code his own, 9 of php-src not as they are); our own port not made in this review
 
 diff --git a/ext/pdo_dblib/dblib_driver.c b/ext/pdo_dblib/dblib_driver.c
 index f36451afee..1dc75a4d2e 100644

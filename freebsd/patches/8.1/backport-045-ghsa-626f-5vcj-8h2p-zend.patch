@@ -1,7 +1,6 @@
 Description: GHSA-626f-5vcj-8h2p (CVE-2024-8928): Request temp files left on disk when the request ends abnormally
-Origin: php-src commit 6f0dc94024190d69b7281c4f0d6b1891c7547a61 (Alexandre Daubois, 17.12.2026, PHP-8.2), adapted to PHP 8.1 by Remi Collet in remicollet/php-src-security PHP-8.1-security-backports (e52363658d)
-Via: remicollet/php-src-security PHP-8.1-security-backports e52363658d (Remi Collet, 15.12.2026)
-Compared: e52363658d of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: taken, the code is the commit, its zend_on_hard_exit() call in zend_mm_safe_error_ex() before _exit(1), the exit of 8.1 at the memory limit (zend_mm_hard_limit_error() came with 8.2); the five tests of tests/basic left out: they need oom_rfc1867.inc and the hard memory limit of 8.2
+Origin: php-src commit 6f0dc94024190d69b7281c4f0d6b1891c7547a61 (Alexandre Daubois, 17.12.2026, PHP-8.2), adapted to PHP 8.1 by aZBSD.com, aZsupport.com
+Compared: e52363658d of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: ours, the same as his port: zend_on_hard_exit() before the _exit(1) of the memory limit of 8.1 (zend_mm_hard_limit_error() with _exit(137) is PHP 8.2); five tests of tests/basic left out: they need oom_rfc1867.inc and the hard memory limit of 8.2
 
 diff --git a/Zend/zend.c b/Zend/zend.c
 index e6f92410c0..fba06a74ea 100644

@@ -1,6 +1,7 @@
 Description: GHSA-r6x9-5r99-36j7 (CVE-2025-1218): mysqlnd: the length of DATE, TIME and DATETIME fields of the binary protocol checked before they are decoded (a first part of the fix; the whole of it in backport-144)
 Origin: php-src commit 114dbb74368e6a6cd6e48ddb4a76dbe8728b84e2 (Jakub Zelenka, 18.09.2026, PHP-8.2), adapted to PHP 5.6 by Ondřej Surý in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (7a82a61409); and remicollet/php-src-security PHP-5.6-security-backports-openssl11 commit 58e8bfa325 (jamalofski, 23.11.2026)
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 7a82a61409 (Ondřej Surý, 20.11.2026), 58e8bfa325 (Remi Collet, 03.12.2026)
+Compared: 7a82a61409, 58e8bfa325 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (20 lines of code his own, 417 of php-src not as they are, tests adapted); our own port not made in this review
 
 diff --git a/ext/mysqli/tests/fake_server.inc b/ext/mysqli/tests/fake_server.inc
 index 1be0ddc0ce..3f5ee3459a 100644

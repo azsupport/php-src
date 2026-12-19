@@ -1,6 +1,6 @@
 Description: GH-22186: ext/openssl: openssl_encrypt() zend mm heap overflow on AES-WRAP-PAD mode
 Origin: php-src commit cbc0489126a7682796aad1e5fb4e51de74af162c (David Carlier, 30.06.2026, PHP-8.2)
-Via: remicollet/php-src-security PHP-8.1-security-backports 95e9851111 (Remi Collet, 01.07.2026)
+Compared: 95e9851111 of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 8.1 and gives his tree)
 
 diff --git a/ext/openssl/openssl.c b/ext/openssl/openssl.c
 index 5875324dd2..6555225e3a 100644

@@ -1,6 +1,7 @@
 Description: GHSA-gr4f-wgx5-jpfv (CVE-2026-129496): DATEG(tzcache) use-after-free; its tests adapted to PHP 7.4 in the branch of Remi Collet
 Origin: php-src commit cb20015e045508ed6642ab7d72858270f9224d64 (Ilija Tovilo, 19.11.2026, PHP-8.2); and remicollet/php-src-security PHP-7.4-security-backports commit 3005adec15 (Ondřej Surý, 17.11.2026)
 Via: remicollet/php-src-security PHP-7.4-security-backports 1b2a0beddc (Ondřej Surý, 17.11.2026), 3005adec15 (Ondřej Surý, 17.11.2026)
+Compared: 1b2a0beddc, 3005adec15 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken: his port of the php-src fix to 7.4 (7 lines of code his own, 7 of php-src not as they are, tests adapted); our own port not made in this review
 
 diff --git a/ext/date/tests/GHSA-gr4f-wgx5-jpfv.phpt b/ext/date/tests/GHSA-gr4f-wgx5-jpfv.phpt
 new file mode 100644

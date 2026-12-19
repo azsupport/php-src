@@ -1,6 +1,6 @@
 Description: GHSA-rgrp-mwpx-f6rm (CVE-2026-91765): Unbounded recursion in ext/soap XML parsing and decoding
 Origin: php-src commit 3655b79c7bfa90db004d75a3b282ed0f538f4836 (Alexandre Daubois, 18.09.2026, PHP-8.2)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 b35457df76 (Ondřej Surý, 20.11.2026)
+Compared: b35457df76 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: equivalent, the lines of the php-src fix as they are, in the context of 5.6
 
 diff --git a/ext/soap/php_encoding.c b/ext/soap/php_encoding.c
 index 57d23c2c4e..47080ba42a 100644

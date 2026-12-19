@@ -1,6 +1,7 @@
 Description: GHSA-3mg3-cr28-46gc (CVE-2026-129292): FPM XSS within status endpoint via user and script; its tests adapted to PHP 5.6 in the branch of Remi Collet
 Origin: php-src commit 37abd0a7f7b444ad8f9fb1b5c7993488b1cf5fb3 (Jakub Zelenka, 19.11.2026, PHP-8.2), adapted to PHP 5.6 by Ondřej Surý in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (1b3cbf1658); and remicollet/php-src-security PHP-5.6-security-backports-openssl11 commit 814ee5033e (Ondřej Surý, 17.11.2026)
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 1b3cbf1658 (Ondřej Surý, 20.11.2026), 814ee5033e (Ondřej Surý, 20.11.2026)
+Compared: 1b3cbf1658, 814ee5033e of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (41 lines of code his own, 68 of php-src not as they are, tests adapted); our own port not made in this review
 
 diff --git a/sapi/fpm/fpm/fpm_status.c b/sapi/fpm/fpm/fpm_status.c
 index d9a8263089..26ea3714f7 100644

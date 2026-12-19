@@ -1,6 +1,7 @@
 Description: bug #77423 (CVE-2020-7071): parse_url() will deliver a wrong host to user
 Origin: php-src commits 2d3d72412a6734e19a38ed10f385227a6238e4a6 (Christoph M. Becker, 01.01.2021, PHP-7.2), 4a89e726bd4d0571991dc22a9a1ad4509e8fe347 (Christoph M. Becker, 26.01.2021, PHP-7.3), adapted to PHP 5.6 by Remi Collet in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (b837c01d4c, 7d335cd0e3)
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 5aff65ea80 (Remi Collet, 04.01.2021), b837c01d4c (Remi Collet, 29.01.2021), 7d335cd0e3 (Remi Collet, 29.01.2021)
+Compared: 5aff65ea80, b837c01d4c, 7d335cd0e3 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (3 lines of code his own, 27 of php-src not as they are); our own port not made in this review
 
 diff --git a/ext/filter/logical_filters.c b/ext/filter/logical_filters.c
 index 39a035f3af..9e1daffaab 100644

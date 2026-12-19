@@ -1,6 +1,6 @@
 Description: the build with libxml2 2.12 and later (its changed API; php-src 0a39890c)
 Origin: php-src commit fa6a0f80f644932506666beb7c85e4041c4a4646 (Niels Dossche, 12.10.2024, PHP-8.1)
-Via: remicollet/php-src-security PHP-7.4-security-backports 087e974d74 (Remi Collet, 17.03.2025)
+Compared: 087e974d74 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: equivalent, the lines of the php-src fix as they are, in the context of 7.4
 
 diff --git a/ext/libxml/libxml.c b/ext/libxml/libxml.c
 index 5d9c23e0d7..7917f636a9 100644

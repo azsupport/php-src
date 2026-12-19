@@ -1,6 +1,7 @@
 Description: GH-23497: mysqlnd: the message of an OK packet read past the body of the packet; rejected now
 Origin: php-src commit 9e5cf96095ca54543c68787092cc28fcc4bc534d (Ilia Alshanetsky, 30.08.2026, PHP-8.4), adapted to PHP 5.6 by Ondřej Surý in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (f10baba708)
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 f10baba708 (Ondřej Surý, 20.11.2026)
+Compared: f10baba708 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (11 lines of code his own, 6 of php-src not as they are, tests adapted); our own port not made in this review
 
 diff --git a/ext/mysqli/tests/fake_server.inc b/ext/mysqli/tests/fake_server.inc
 index 3f5ee3459a..98a2a160f5 100644

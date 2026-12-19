@@ -1,6 +1,7 @@
 Description: GHSA-m8rr-4c36-8gq4 (CVE-2026-7258): Consistently pass unsigned char to ctype.h functions
 Origin: php-src commit a38418777f65780d9d622197677e90567690fc07 (Ilija Tovilo, 06.05.2026, PHP-8.2), adapted to PHP 7.4 by Remi Collet and Jamal Tantaoui in remicollet/php-src-security PHP-7.4-security-backports (b44c4c80d8, 2c4b0c49d0)
 Via: remicollet/php-src-security PHP-7.4-security-backports b44c4c80d8 (Remi Collet, 12.05.2026), 2c4b0c49d0 (Remi Collet, 29.10.2026)
+Compared: b44c4c80d8, 2c4b0c49d0 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken: his port of the php-src fix to 7.4 (20 lines of code his own, 22 of php-src not as they are); our own port not made in this review
 
 diff --git a/Zend/zend_compile.c b/Zend/zend_compile.c
 index 8b8cc3015d..7777b37781 100644

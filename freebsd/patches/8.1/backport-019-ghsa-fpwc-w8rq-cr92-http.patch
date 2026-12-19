@@ -1,6 +1,6 @@
 Description: GHSA-fpwc-w8rq-cr92 (CVE-2026-91766): Strip credentials from user headers on cross-origin redirects
 Origin: php-src commit 5af9465ca890be679033d5fb0dc89b6ea071326b (Alexandre Daubois, 18.09.2026, PHP-8.2)
-Via: remicollet/php-src-security PHP-8.1-security-backports cc54cbc7d0 (Remi Collet, 01.10.2026)
+Compared: cc54cbc7d0 of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 8.1 and gives his tree)
 
 diff --git a/ext/standard/http_fopen_wrapper.c b/ext/standard/http_fopen_wrapper.c
 index 46169e9569..24ab1f15e9 100644

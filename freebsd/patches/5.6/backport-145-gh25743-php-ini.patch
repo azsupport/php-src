@@ -1,6 +1,6 @@
 Description: GH-25743: php.ini-development and php.ini-production: session.upload_progress.enabled is Off by default since the fix of GHSA-658j-r8rw-q6mx, and the comments of the templates say so (the session settings can not change at runtime while it is On)
 Origin: php-src commit f3e0496e5afa6887cad28a65fc5ba66f2742dcbd (Kamil Tekiela, 26.11.2026, PHP-8.2), adapted to PHP 5.6 by aZBSD.com, aZsupport.com
-Compared: remicollet/php-src-security PHP-5.6-security-backports-openssl11 has no port of it (no commit after 4b327540305e, 04.12.2026); against the fix of php-src and its port to 7.4 (backport-088 of 7.4, 421500e867): ours, the text of the 7.4 port in LF lines (two lines of the commit are CRLF); the link of the block stays http, as every link of the 5.6 templates; the guard the new comment speaks of is in 5.6 by backport-zz-ghsa-658j-r8rw-q6mx.patch
+Compared: remicollet/php-src-security has no port of it for 5.6 (04.12.2026); against the fix of php-src and its port to 7.4 (backport-088 of 7.4): ours, the text of the 7.4 port in LF lines (two lines of the commit are CRLF); the link of the block stays http, as every link of the 5.6 templates; the guard the new comment speaks of is in 5.6 by backport-zz-ghsa-658j-r8rw-q6mx.patch
 
 diff --git a/php.ini-development b/php.ini-development
 index 27cc55b75b..3d52f4f5ba 100644

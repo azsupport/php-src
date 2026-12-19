@@ -1,6 +1,7 @@
 Description: GHSA-q23r-hr55-xmpg (CVE-2026-15353): Out-of-bounds read on empty SOAP-ENC:arraySize; its tests adapted to PHP 7.4 in the branch of Remi Collet
-Origin: php-src commit 382d24948058d1d586ea48c549a65eb41ac531c6 (Alexandre Daubois, 19.11.2026, PHP-8.2); and remicollet/php-src-security PHP-7.4-security-backports commit aacb70d3b3 (Ondřej Surý, 17.11.2026)
+Origin: php-src commit 382d24948058d1d586ea48c549a65eb41ac531c6 (Alexandre Daubois, 19.11.2026, PHP-8.2); its tests adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security (ed597fa1e8, aacb70d3b3)
 Via: remicollet/php-src-security PHP-7.4-security-backports ed597fa1e8 (Ondřej Surý, 17.11.2026), aacb70d3b3 (Ondřej Surý, 17.11.2026)
+Compared: ed597fa1e8, aacb70d3b3 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: combined: the code of the php-src fix as it is; its tests adapted to PHP 7.4 in his port, kept (9 lines of his own, 7 of php-src not taken)
 
 diff --git a/ext/soap/php_encoding.c b/ext/soap/php_encoding.c
 index 96a0b056ea..56ec454649 100644

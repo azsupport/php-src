@@ -1,6 +1,6 @@
 Description: GH-25628, GH-25605: ext/soap: fix DTD node being matched as an element
 Origin: php-src commit 7d0baa8ae035620eee1b1f6187b3668cbfa3ac62 (Jakub Zelenka, 30.11.2026, PHP-8.2)
-Via: remicollet/php-src-security PHP-8.1-security-backports 8acdc6cbe2 (Remi Collet, 04.12.2026)
+Compared: 8acdc6cbe2 of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 8.1 and gives his tree)
 
 diff --git a/ext/soap/php_encoding.c b/ext/soap/php_encoding.c
 index da991128ac..3e3904b65e 100644

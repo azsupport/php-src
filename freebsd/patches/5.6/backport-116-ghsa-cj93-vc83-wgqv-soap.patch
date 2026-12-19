@@ -1,6 +1,7 @@
 Description: GHSA-cj93-vc83-wgqv (CVE-2025-14181): SOAP client: the sizes of a chunked HTTP response and of the location of a redirect computed without integer overflow and bounded (heap buffer overflow); its tests adapted to PHP 5.6 in the branch of Remi Collet
 Origin: php-src commits 3aedde06bc329f139de811dc66244ec26c96820c (Jakub Zelenka, 18.09.2026, PHP-8.2), b11bd1d9390bb203684e3d4aa5e1104ea842de6f (Nora Dossche, 18.09.2026, PHP-8.2), adapted to PHP 5.6 by Ondřej Surý in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (7ced5acacd, a6e912cbf3); and remicollet/php-src-security PHP-5.6-security-backports-openssl11 commits 6e66ab0a0e (Ondřej Surý, 21.10.2026), 8b538086d7 (Ondřej Surý, 21.10.2026)
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 7ced5acacd (Ondřej Surý, 20.11.2026), a6e912cbf3 (Ondřej Surý, 20.11.2026), 6e66ab0a0e (Ondřej Surý, 20.11.2026), 8b538086d7 (Ondřej Surý, 20.11.2026)
+Compared: 7ced5acacd, a6e912cbf3, 6e66ab0a0e, 8b538086d7 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (14 lines of code his own, 15 of php-src not as they are, tests adapted); our own port not made in this review
 
 diff --git a/ext/soap/php_http.c b/ext/soap/php_http.c
 index f3935cb1b7..ca37c28e92 100644

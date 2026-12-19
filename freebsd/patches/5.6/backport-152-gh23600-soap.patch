@@ -1,6 +1,6 @@
 Description: GH-23600: SOAP: a schema group or attributeGroup that refers to itself is rejected in the fix-up (an unbounded recursion)
 Origin: php-src commit e7087be1c367c2d5cffa9477557cd63e1e893fc1 (Ilia Alshanetsky, 17.12.2026, PHP-8.2), adapted to PHP 5.6 by aZBSD.com, aZsupport.com
-Compared: remicollet/php-src-security PHP-5.6-security-backports-openssl11 has no port of it (no commit after 4b327540305e, 04.12.2026); against the fix of php-src and its port to 7.4 (backport-096 of 7.4): ours, the code of the commit with the HashTable API of 5.6; the tests with get_class() and Exception (no $e::class or Throwable in 5.6)
+Compared: remicollet/php-src-security has no port of it for 5.6 (04.12.2026); against the fix of php-src and its port to 7.4 (backport-096 of 7.4): ours, the code of the commit with the HashTable API of 5.6; the tests with get_class() and Exception (no $e::class or Throwable in 5.6)
 
 diff --git a/ext/soap/php_schema.c b/ext/soap/php_schema.c
 index bfdb053519..22c81e5294 100644

@@ -1,6 +1,6 @@
 Description: GHSA-85c2-q967-79q5 (CVE-2026-6722): [soap] Fix stale SOAP_GLOBAL(ref_map) pointer with Apache Map
 Origin: php-src commit aee3b3ac9b816b0def1c462695b483b49a83148e (Ilija Tovilo, 06.05.2026, PHP-8.2)
-Via: remicollet/php-src-security PHP-7.4-security-backports 6c4b67ca09 (Remi Collet, 12.05.2026)
+Compared: 6c4b67ca09 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 7.4 and gives his tree)
 
 diff --git a/ext/soap/php_encoding.c b/ext/soap/php_encoding.c
 index 0a6edbf5a4..088d008647 100644

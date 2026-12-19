@@ -1,6 +1,6 @@
 Description: bug #78599 (CVE-2019-11043): env_path_info underflow can lead to RCE
 Origin: php-src commit ab061f95ca966731b1c84cf5b7b20155c0a1c06a (Jakub Zelenka, 20.10.2019, PHP-7.1)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 c69bcb212b (Remi Collet, 22.10.2019)
+Compared: c69bcb212b of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: equivalent, the code of the php-src fix as it is; left out: tests of php-src not in his port
 
 diff --git a/sapi/fpm/fpm/fpm_main.c b/sapi/fpm/fpm/fpm_main.c
 index d12ac01859..22b889c167 100644

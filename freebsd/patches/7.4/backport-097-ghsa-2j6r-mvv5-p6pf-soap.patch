@@ -1,7 +1,6 @@
 Description: GHSA-2j6r-mvv5-p6pf (CVE-2026-151056): Unbounded recursion in ext/soap schema group and attributeGroup fix-up
-Origin: php-src commit 76dfbba2f65cad98ee6d71c788d64f49d1a53d32 (Alexandre Daubois, 17.12.2026, PHP-8.2), adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (43bf6bdf84)
-Via: remicollet/php-src-security PHP-7.4-security-backports 43bf6bdf84 (Remi Collet, 15.12.2026)
-Compared: 43bf6bdf84 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken, the code is the commit, ZEND_FALLTHROUGH as a comment (no such macro in 7.4); the tests without named arguments and $e::class
+Origin: php-src commit 76dfbba2f65cad98ee6d71c788d64f49d1a53d32 (Alexandre Daubois, 17.12.2026, PHP-8.2), adapted to PHP 7.4 by aZBSD.com, aZsupport.com
+Compared: 43bf6bdf84 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: ours, the same as his port: ZEND_FALLTHROUGH (PHP 8.1) as a comment; the tests without named arguments (the parameters of their own chain())
 
 diff --git a/ext/soap/php_schema.c b/ext/soap/php_schema.c
 index 4904a9a956..4686208849 100644

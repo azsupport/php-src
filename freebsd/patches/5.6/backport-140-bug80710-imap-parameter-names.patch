@@ -1,6 +1,7 @@
 Description: bug #80710: imap_mail_compose(): the names of the parameters of a body checked for CR and LF too, the part of the fix that 5.6 still lacked
 Origin: remicollet/php-src-security PHP-5.6-security-backports-openssl11 commit 1a0b311d64 (jamalofski, 24.11.2026)
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 1a0b311d64 (Remi Collet, 04.12.2026)
+Compared: 1a0b311d64 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken, his own commit: no php-src commit to set it against
 
 diff --git a/ext/imap/php_imap.c b/ext/imap/php_imap.c
 index 5dfe1220ed..7403c9cfc5 100644

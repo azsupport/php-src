@@ -1,6 +1,6 @@
 Description: bug #65689: pdo_firebird: exec() did not free the statement it allocated
 Origin: php-src commit e926bf65076cb5c8da6bf8f32635f696de5ff9aa (Dorin Marcoci, 25.12.2016, PHP-7.0)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 bd5936bc8c (Remi Collet, 28.06.2021)
+Compared: bd5936bc8c of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 5.6 and gives his tree)
 
 diff --git a/ext/pdo_firebird/firebird_driver.c b/ext/pdo_firebird/firebird_driver.c
 index 5f3d3cdb02..589312ac3a 100644
