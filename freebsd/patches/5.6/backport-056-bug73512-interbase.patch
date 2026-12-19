@@ -1,7 +1,6 @@
 Description: bug #73512: Fails to find firebird headers
-Origin: php-src commit 397bedcc7c3545510a22b7db8dc6444e0a05b085 (Remi Collet, 16.11.2016, PHP-7.1), adapted to PHP 5.6 by Remi Collet in microsoft/php-src PHP-5.6-security-backports-openssl11 (c3394c89c1)
-Via: microsoft/php-src PHP-5.6-security-backports-openssl11 c3394c89c1 (Remi Collet, 28.06.2021)
-Compared: c3394c89c1 of microsoft/php-src PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (6 lines of code his own, 6 of php-src not as they are); our own port not made in this review
+Origin: php-src commit 397bedcc7c3545510a22b7db8dc6444e0a05b085 (Remi Collet, 16.11.2016, PHP-7.1), adapted to PHP 5.6 by aZBSD.com, aZsupport.com
+Compared: c3394c89c1 of microsoft/php-src (Remi Collet): the same code (fb_config first when no directory is given; the default directory and the messages of interbase of 5.6 kept)
 
 diff --git a/ext/interbase/config.m4 b/ext/interbase/config.m4
 index 6aa1b368c0..8bb4c2ed32 100644

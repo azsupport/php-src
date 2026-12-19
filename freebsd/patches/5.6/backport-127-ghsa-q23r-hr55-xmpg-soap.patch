@@ -4,10 +4,10 @@ Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 b93cda9405
 Compared: b93cda9405, da4eaba5e4, a1b5fc824d of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: combined: the code of the php-src fix as it is; its tests adapted to PHP 5.6 in his port, kept (13 lines of his own, 11 of php-src not taken)
 
 diff --git a/ext/soap/php_encoding.c b/ext/soap/php_encoding.c
-index 47080ba42a..b461d8fdad 100644
+index adc73369d7..f05d0e5dc4 100644
 --- a/ext/soap/php_encoding.c
 +++ b/ext/soap/php_encoding.c
-@@ -2143,7 +2143,7 @@ static int calc_dimension_12(const char* str)
+@@ -2170,7 +2170,7 @@ static int calc_dimension_12(const char* str)
  		}
  		str++;
  	}

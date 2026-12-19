@@ -1,21 +1,16 @@
 Description: bug #79037 (CVE-2020-7060): Global buffer-overflow in `mbfl_filt_conv_big5_wchar`
-Origin: php-src commit 2bcbc95f033c31b00595ed39f79c3a99b4ed0501 (Stanislav Malyshev, 20.01.2020, PHP-7.2); and microsoft/php-src PHP-5.6-security-backports-openssl11 commit c24976f086 (Christoph M. Becker, 22.01.2020)
-Via: microsoft/php-src PHP-5.6-security-backports-openssl11 31b5f37365 (Remi Collet, 21.01.2020), c24976f086 (Christoph M. Becker, 22.01.2020)
-Compared: 31b5f37365, c24976f086 of microsoft/php-src PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: their port of the php-src fix to 5.6 (3 lines of code his own, 0 of php-src not as they are); our own port not made in this review
+Origin: php-src commit 2bcbc95f033c31b00595ed39f79c3a99b4ed0501 (Stanislav Malyshev, 20.01.2020, PHP-7.2), adapted to PHP 5.6 by aZBSD.com, aZsupport.com
+Compared: 31b5f37365, c24976f086 of microsoft/php-src (Remi Collet): the same code, but is_in_cp950_pua() static without inline (libmbfl of 5.6 is C89), so the define of inline for MSVC of c24976f086 (Christoph M. Becker) is not needed
 
 diff --git a/ext/mbstring/libmbfl/filters/mbfilter_big5.c b/ext/mbstring/libmbfl/filters/mbfilter_big5.c
-index 099f8e6af0..47813d4ea6 100644
+index 099f8e6af0..7b035a7fec 100644
 --- a/ext/mbstring/libmbfl/filters/mbfilter_big5.c
 +++ b/ext/mbstring/libmbfl/filters/mbfilter_big5.c
-@@ -138,6 +138,21 @@ static unsigned short cp950_pua_tbl[][4] = {
+@@ -138,6 +138,17 @@ static unsigned short cp950_pua_tbl[][4] = {
  	{0xf70f,0xf848,0xc740,0xc8fe},
  };
  
-+#ifdef PHP_WIN32
-+# define inline __inline
-+#endif
-+
-+static inline int is_in_cp950_pua(int c1, int c) {
++static int is_in_cp950_pua(int c1, int c) {
 +	if ((c1 >= 0xfa && c1 <= 0xfe) || (c1 >= 0x8e && c1 <= 0xa0) ||
 +			(c1 >= 0x81 && c1 <= 0x8d) || (c1 >= 0xc7 && c1 <= 0xc8)) {
 +		return (c >=0x40 && c <= 0x7e) || (c >= 0xa1 && c <= 0xfe);
@@ -29,7 +24,7 @@ index 099f8e6af0..47813d4ea6 100644
  /*
   * Big5 => wchar
   */
-@@ -186,11 +201,7 @@ mbfl_filt_conv_big5_wchar(int c, mbfl_convert_filter *filter)
+@@ -186,11 +197,7 @@ mbfl_filt_conv_big5_wchar(int c, mbfl_convert_filter *filter)
  			
  			if (filter->from->no_encoding == mbfl_no_encoding_cp950) {
  				/* PUA for CP950 */

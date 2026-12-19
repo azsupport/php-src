@@ -4,7 +4,7 @@ Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 f10baba708
 Compared: f10baba708 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (11 lines of code his own, 6 of php-src not as they are, tests adapted); our own port not made in this review
 
 diff --git a/ext/mysqli/tests/fake_server.inc b/ext/mysqli/tests/fake_server.inc
-index 3f5ee3459a..98a2a160f5 100644
+index 1be0ddc0ce..425cc2c4a3 100644
 --- a/ext/mysqli/tests/fake_server.inc
 +++ b/ext/mysqli/tests/fake_server.inc
 @@ -711,6 +711,21 @@ function my_mysqli_test_stmt_response_row_over_read_string(my_mysqli_fake_server
@@ -26,9 +26,9 @@ index 3f5ee3459a..98a2a160f5 100644
 +    $conn->read();
 +}
 +
- function my_mysqli_test_stmt_response_row_short_length(my_mysqli_fake_server_conn $conn, $field_name)
- {
-     $rh = $conn->packet_generator->server_stmt_execute_data_response($field_name);
+ function my_mysqli_test_stmt_response_row_over_read_two_fields(
+     my_mysqli_fake_server_conn $conn,
+     $field_name,
 diff --git a/ext/mysqli/tests/mysqlnd-ok-message-past-packet.phpt b/ext/mysqli/tests/mysqlnd-ok-message-past-packet.phpt
 new file mode 100644
 index 0000000000..9c84edd1b0
@@ -58,7 +58,7 @@ index 0000000000..9c84edd1b0
 +--EXPECTREGEX--
 +(?s).*OK packet .*shorter than expected.*bool\(false\).*done
 diff --git a/ext/mysqlnd/mysqlnd_wireprotocol.c b/ext/mysqlnd/mysqlnd_wireprotocol.c
-index 23eab2fc0e..c02a17c29c 100644
+index ddff920b30..20b12944f4 100644
 --- a/ext/mysqlnd/mysqlnd_wireprotocol.c
 +++ b/ext/mysqlnd/mysqlnd_wireprotocol.c
 @@ -881,8 +881,18 @@ php_mysqlnd_ok_read(void * _packet, MYSQLND_CONN_DATA * conn TSRMLS_DC)

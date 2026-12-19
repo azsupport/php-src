@@ -1,7 +1,6 @@
 Description: bug #79877: Getimagesize function silently truncates after a null byte
-Origin: php-src commit ff577b04c0d250473a0ef46f8e332960fec3ca2c (Christoph M. Becker, 02.08.2020, PHP-7.2); and microsoft/php-src PHP-5.6-security-backports-openssl11 commit bcec8f78b5 (Remi Collet, 04.08.2020)
-Via: microsoft/php-src PHP-5.6-security-backports-openssl11 5389b1e6bb (Christoph M. Becker, 03.08.2020), bcec8f78b5 (Remi Collet, 04.08.2020)
-Compared: 5389b1e6bb, bcec8f78b5 of microsoft/php-src PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: their port of the php-src fix to 5.6 (1 lines of code his own, 1 of php-src not as they are); our own port not made in this review
+Origin: php-src commit ff577b04c0d250473a0ef46f8e332960fec3ca2c (Christoph M. Becker, 02.08.2020, PHP-7.2), adapted to PHP 5.6 by aZBSD.com, aZsupport.com
+Compared: 5389b1e6bb, bcec8f78b5 of microsoft/php-src (Remi Collet): the same code (php_error_docref() of 5.6 with TSRMLS_CC); the test of php-src as it is
 
 diff --git a/ext/standard/image.c b/ext/standard/image.c
 index d58d543abd..db64b3a48e 100644

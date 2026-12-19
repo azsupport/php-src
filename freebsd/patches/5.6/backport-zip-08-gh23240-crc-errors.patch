@@ -2,7 +2,7 @@ Description: GH-23240: extractTo() took a failed read (the CRC error of a corrup
 Origin: php-src commit 2a2b337392a1e8d522026b3441360692db373192 (David Carlier, 13.08.2026, PHP 8.4.26)
 
 diff --git a/ext/zip/php_zip.c b/ext/zip/php_zip.c
-index 43e176a..e1a824f 100644
+index 6d775f97e6..af13946bde 100644
 --- a/ext/zip/php_zip.c
 +++ b/ext/zip/php_zip.c
 @@ -167,6 +167,30 @@ static char * php_zip_make_relative_path(char *path, int path_len) /* {{{ */
@@ -64,7 +64,7 @@ index 43e176a..e1a824f 100644
  
  done:
  	efree(fullpath);
-@@ -2770,7 +2808,7 @@ static void php_zip_get_from(INTERNAL_FUNCTION_PARAMETERS, int type) /* {{{ */
+@@ -2755,7 +2793,7 @@ static void php_zip_get_from(INTERNAL_FUNCTION_PARAMETERS, int type) /* {{{ */
  	long len = 0;
  
  	char *buffer;
@@ -73,7 +73,7 @@ index 43e176a..e1a824f 100644
  
  	if (!this) {
  		RETURN_FALSE;
-@@ -2790,10 +2828,6 @@ static void php_zip_get_from(INTERNAL_FUNCTION_PARAMETERS, int type) /* {{{ */
+@@ -2775,10 +2813,6 @@ static void php_zip_get_from(INTERNAL_FUNCTION_PARAMETERS, int type) /* {{{ */
  		PHP_ZIP_STAT_INDEX(intern, index, flags, sb);
  	}
  
@@ -84,7 +84,7 @@ index 43e176a..e1a824f 100644
  	if (len < 1) {
  		len = sb.size;
  	}
-@@ -2808,8 +2842,40 @@ static void php_zip_get_from(INTERNAL_FUNCTION_PARAMETERS, int type) /* {{{ */
+@@ -2793,8 +2827,40 @@ static void php_zip_get_from(INTERNAL_FUNCTION_PARAMETERS, int type) /* {{{ */
  	}
  
  	buffer = safe_emalloc(len, 1, 2);

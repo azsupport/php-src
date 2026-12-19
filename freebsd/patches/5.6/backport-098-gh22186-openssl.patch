@@ -4,10 +4,10 @@ Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 5c2cc46b45
 Compared: 5c2cc46b45 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (11 lines of code his own, 5 of php-src not as they are); our own port not made in this review
 
 diff --git a/ext/openssl/openssl.c b/ext/openssl/openssl.c
-index f1b3db1351..3b8e1da137 100644
+index e258f3e10a..ad7703919f 100644
 --- a/ext/openssl/openssl.c
 +++ b/ext/openssl/openssl.c
-@@ -5452,6 +5452,17 @@ PHP_FUNCTION(openssl_encrypt)
+@@ -5582,6 +5582,17 @@ PHP_FUNCTION(openssl_encrypt)
  	free_iv = php_openssl_validate_iv(&iv, &iv_len, max_iv_len TSRMLS_CC);
  
  	outlen = data_len + EVP_CIPHER_block_size(cipher_type);
@@ -25,7 +25,7 @@ index f1b3db1351..3b8e1da137 100644
  	outbuf = safe_emalloc(outlen, 1, 1);
  
  	EVP_EncryptInit(cipher_ctx, cipher_type, NULL, NULL);
-@@ -5556,6 +5567,17 @@ PHP_FUNCTION(openssl_decrypt)
+@@ -5689,6 +5700,17 @@ PHP_FUNCTION(openssl_decrypt)
  	free_iv = php_openssl_validate_iv(&iv, &iv_len, EVP_CIPHER_iv_length(cipher_type) TSRMLS_CC);
  
  	outlen = data_len + EVP_CIPHER_block_size(cipher_type);

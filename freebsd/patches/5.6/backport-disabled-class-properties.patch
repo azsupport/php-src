@@ -3,7 +3,7 @@ Origin: php-src commit 73f222d722460bebb98a1d2f11f891eefe4defde (Dmitry Stogov, 
 
 diff --git a/Zend/tests/bug77494.phpt b/Zend/tests/bug77494.phpt
 new file mode 100644
-index 00000000..1793f6b2
+index 0000000000..1793f6b219
 --- /dev/null
 +++ b/Zend/tests/bug77494.phpt
 @@ -0,0 +1,16 @@
@@ -24,10 +24,10 @@ index 00000000..1793f6b2
 +Notice: Undefined property: CURLFile::$name in %sbug77494.php on line 3
 +NULL
 diff --git a/Zend/zend_API.c b/Zend/zend_API.c
-index 94601660..4f4c7d21 100644
+index 89cdca5ffc..9846ea129f 100644
 --- a/Zend/zend_API.c
 +++ b/Zend/zend_API.c
-@@ -2711,7 +2711,17 @@ static zend_object_value display_disabled_class(zend_class_entry *class_type TSR
+@@ -2708,7 +2708,17 @@ static zend_object_value display_disabled_class(zend_class_entry *class_type TSR
  {
  	zend_object_value retval;
  	zend_object *intern;

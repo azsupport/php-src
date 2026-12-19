@@ -3,10 +3,10 @@ Origin: php-src commit e45850c195dcd5534394cf357a3f776d4916b655 (Jakub Zelenka, 
 Compared: 951b823876 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 5.6 and gives his tree)
 
 diff --git a/main/rfc1867.c b/main/rfc1867.c
-index fb3035072a..323370fc58 100644
+index 9848bfd90a..c7ddb89f05 100644
 --- a/main/rfc1867.c
 +++ b/main/rfc1867.c
-@@ -925,7 +925,10 @@ SAPI_API SAPI_POST_HANDLER_FUNC(rfc1867_post_handler) /* {{{ */
+@@ -941,7 +941,10 @@ SAPI_API SAPI_POST_HANDLER_FUNC(rfc1867_post_handler) /* {{{ */
  				skip_upload = 1;
  			} else if (upload_cnt <= 0) {
  				skip_upload = 1;

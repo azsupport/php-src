@@ -2,10 +2,10 @@ Description: getNameIndex() cast the index to int, so an index past 2^32 wrapped
 Origin: php-src commit 473a7e04515f19612ade59e489671e5d49a0fab4 (David Carlier, 29.08.2026, PHP 8.4.26)
 
 diff --git a/ext/zip/php_zip.c b/ext/zip/php_zip.c
-index e1a824f..b95bbe8 100644
+index af13946bde..9cccc3c9a4 100644
 --- a/ext/zip/php_zip.c
 +++ b/ext/zip/php_zip.c
-@@ -2125,7 +2125,7 @@ static ZIPARCHIVE_METHOD(getNameIndex)
+@@ -2110,7 +2110,7 @@ static ZIPARCHIVE_METHOD(getNameIndex)
  		return;
  	}
  

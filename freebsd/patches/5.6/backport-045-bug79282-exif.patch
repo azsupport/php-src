@@ -1,13 +1,12 @@
-Description: bug #79282 (CVE-2020-7064): exif: one byte read past the buffer of a malformed tag; its tests adapted to PHP 5.6 in the branch of Remi Collet
-Origin: php-src commits 2c081b7e269d0f63cd9d60a40997f18b5cf793be (Stanislav Malyshev, 15.03.2020, PHP-7.2), 41f66e2a2cfd611e35be5ac3bf747f0b56161216 (Stanislav Malyshev, 15.03.2020, PHP-7.2); its tests adapted to PHP 5.6 by Remi Collet in microsoft/php-src (5ac3ebcd4f, 90ca028814, 4a281e2096)
-Via: microsoft/php-src PHP-5.6-security-backports-openssl11 5ac3ebcd4f (Remi Collet, 17.03.2020), 90ca028814 (Remi Collet, 17.03.2020), 4a281e2096 (Remi Collet, 17.03.2020)
-Compared: 5ac3ebcd4f, 90ca028814, 4a281e2096 of microsoft/php-src PHP-5.6-security-backports-openssl11 against the fix of php-src: combined: the code of the php-src fix as it is; its tests adapted to PHP 5.6 in his port, kept (3 lines of his own, 5 of php-src not taken)
+Description: bug #79282 (CVE-2020-7064): exif: one byte read past the buffer of a malformed tag
+Origin: php-src commits 2c081b7e269d0f63cd9d60a40997f18b5cf793be (Stanislav Malyshev, 15.03.2020, PHP-7.2), 41f66e2a2cfd611e35be5ac3bf747f0b56161216 (Stanislav Malyshev, 15.03.2020, PHP-7.2), adapted to PHP 5.6 by aZBSD.com, aZsupport.com
+Compared: 5ac3ebcd4f, 90ca028814, 4a281e2096 of microsoft/php-src (Remi Collet): the same code and test: the test of php-src with the warnings of 5.6, which name the file (exif_read_data(%s)), as in his port (as php-src has it, it fails on 5.6: jail.yml 50487734130)
 
 diff --git a/ext/exif/exif.c b/ext/exif/exif.c
-index f64a14ed9c..bf2fd61cd1 100644
+index b13a70c50d..013330a182 100644
 --- a/ext/exif/exif.c
 +++ b/ext/exif/exif.c
-@@ -3253,6 +3253,11 @@ static void exif_process_TIFF_in_JPEG(image_info_type *ImageInfo, char *CharBuf,
+@@ -3258,6 +3258,11 @@ static void exif_process_TIFF_in_JPEG(image_info_type *ImageInfo, char *CharBuf,
  {
  	unsigned exif_value_2a, offset_of_ifd;
  
@@ -19,7 +18,7 @@ index f64a14ed9c..bf2fd61cd1 100644
  	/* set the thumbnail stuff to nothing so we can test to see if they get set up */
  	if (memcmp(CharBuf, "II", 2) == 0) {
  		ImageInfo->motorola_intel = 0;
-@@ -3405,7 +3410,7 @@ static int exif_scan_JPEG_header(image_info_type *ImageInfo TSRMLS_DC)
+@@ -3410,7 +3415,7 @@ static int exif_scan_JPEG_header(image_info_type *ImageInfo TSRMLS_DC)
  			return FALSE;
  		}
  

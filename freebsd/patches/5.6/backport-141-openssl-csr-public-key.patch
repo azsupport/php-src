@@ -4,10 +4,10 @@ Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 cd601afcc9
 Compared: cd601afcc9 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (3 lines of code his own, 0 of php-src not as they are, tests adapted); our own port not made in this review
 
 diff --git a/ext/openssl/openssl.c b/ext/openssl/openssl.c
-index 3b8e1da137..ce9992b1f2 100644
+index ad7703919f..f2be7556b8 100644
 --- a/ext/openssl/openssl.c
 +++ b/ext/openssl/openssl.c
-@@ -3260,7 +3260,26 @@ PHP_FUNCTION(openssl_csr_get_public_key)
+@@ -3389,7 +3389,26 @@ PHP_FUNCTION(openssl_csr_get_public_key)
  		RETURN_FALSE;
  	}
  

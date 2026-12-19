@@ -1,10 +1,9 @@
-Description: bug #77831 (CVE-2019-11035): Heap-buffer-overflow in exif_iif_add_value in EXIF; left out: bug77831.tiff, binary, which a patch cannot carry, and the test that needs it (bug77831.phpt)
-Origin: php-src commits 01a4de5c5821f67daeff487ef9b3047ce7b47c4c (Christoph M. Becker, 02.04.2019, PHP-7.1), 887a7b571407f7a49a5e7cf1e612d21ef83fedb4 (Stanislav Malyshev, 02.04.2019, PHP-7.1), adapted to PHP 5.6 by Remi Collet in microsoft/php-src PHP-5.6-security-backports-openssl11 (1f2fdcd9a2)
-Via: microsoft/php-src PHP-5.6-security-backports-openssl11 1f2fdcd9a2 (Remi Collet, 02.04.2019), 8b4b035dcd (Remi Collet, 02.04.2019)
-Compared: 1f2fdcd9a2, 8b4b035dcd of microsoft/php-src PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (19 lines of code his own, 23 of php-src not as they are); our own port not made in this review
+Description: bug #77831 (CVE-2019-11035): Heap-buffer-overflow in exif_iif_add_value in EXIF; its test with bug77831.tiff of php-src (49 bytes) in it as base64, written out by the test (a patch carries no binary file)
+Origin: php-src commits 01a4de5c5821f67daeff487ef9b3047ce7b47c4c (Christoph M. Becker, 02.04.2019, PHP-7.1), 887a7b571407f7a49a5e7cf1e612d21ef83fedb4 (Stanislav Malyshev, 02.04.2019, PHP-7.1), adapted to PHP 5.6 by aZBSD.com, aZsupport.com
+Compared: 1f2fdcd9a2, 8b4b035dcd of microsoft/php-src (Remi Collet): ours better: the same code (value_len through exif_iif_add_tag() and exif_iif_add_value() with TSRMLS of 5.6, the cast of 01a4de5c58); the call of the JPEG2000 comment of type string (code not built, EXIF_JPEG2000) with TSRMLS_CC too; the test of php-src kept, his port leaves it out
 
 diff --git a/ext/exif/exif.c b/ext/exif/exif.c
-index 4350124305..81cf438a8e 100644
+index 4350124305..7ccf5b02e4 100644
 --- a/ext/exif/exif.c
 +++ b/ext/exif/exif.c
 @@ -1660,10 +1660,10 @@ static int exif_file_sections_free(image_info_type *ImageInfo)
@@ -97,7 +96,7 @@ index 4350124305..81cf438a8e 100644
  				break;
  			case 1:
 -				exif_iif_add_tag(image_info, SECTION_COMMENT, "Comment", TAG_COMPUTED_VALUE, TAG_FMT_STRING, length, value);
-+				exif_iif_add_tag(image_info, SECTION_COMMENT, "Comment", TAG_COMPUTED_VALUE, TAG_FMT_STRING, length, value, length);
++				exif_iif_add_tag(image_info, SECTION_COMMENT, "Comment", TAG_COMPUTED_VALUE, TAG_FMT_STRING, length, value, length TSRMLS_CC);
  				break;
  			default:
  				php_error_docref(NULL TSRMLS_CC, E_NOTICE, "Undefined JPEG2000 comment encoding");
@@ -149,3 +148,28 @@ index 4350124305..81cf438a8e 100644
  		}
  		if (!ImageInfo.Thumbnail.width || !ImageInfo.Thumbnail.height) {
  			/* try to evaluate if thumbnail data is present */
+diff --git a/ext/exif/tests/bug77831.phpt b/ext/exif/tests/bug77831.phpt
+new file mode 100644
+index 0000000000..10c1b8a7ae
+--- /dev/null
++++ b/ext/exif/tests/bug77831.phpt
+@@ -0,0 +1,19 @@
++--TEST--
++Bug #77831 (Heap-buffer-overflow in exif_iif_add_value in EXIF)
++--SKIPIF--
++<?php if (!extension_loaded('exif')) print 'skip exif extension not available';?>
++--FILE--
++<?php
++/* bug77831.tiff of php-src (49 bytes), here as base64: a patch carries no binary file */
++file_put_contents(__DIR__."/bug77831.tiff", base64_decode("/9jhAC5FeGlmAABNTQAqAAAADCAgICAAAiAgICAAAAAgAAAAAyAgAAsAAAABICAgIA=="));
++var_dump(exif_read_data(__DIR__."/bug77831.tiff"));
++?>
++DONE
++--CLEAN--
++<?php
++@unlink(__DIR__."/bug77831.tiff");
++?>
++--EXPECTF--
++%A
++bool(false)
++DONE

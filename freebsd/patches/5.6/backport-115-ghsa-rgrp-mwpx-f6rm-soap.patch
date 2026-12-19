@@ -3,10 +3,10 @@ Origin: php-src commit 3655b79c7bfa90db004d75a3b282ed0f538f4836 (Alexandre Daubo
 Compared: b35457df76 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: equivalent, the lines of the php-src fix as they are, in the context of 5.6
 
 diff --git a/ext/soap/php_encoding.c b/ext/soap/php_encoding.c
-index 57d23c2c4e..47080ba42a 100644
+index 9ec0ab3e8a..adc73369d7 100644
 --- a/ext/soap/php_encoding.c
 +++ b/ext/soap/php_encoding.c
-@@ -588,7 +588,12 @@ static zval *master_to_zval_int(encodePtr encode, xmlNodePtr data TSRMLS_DC)
+@@ -615,7 +615,12 @@ static zval *master_to_zval_int(encodePtr encode, xmlNodePtr data TSRMLS_DC)
  		}
  	}
  	if (encode->to_zval) {
@@ -19,7 +19,7 @@ index 57d23c2c4e..47080ba42a 100644
  	}
  	return ret;
  }
-@@ -3574,6 +3579,7 @@ void encode_reset_ns()
+@@ -3601,6 +3606,7 @@ void encode_reset_ns()
  	TSRMLS_FETCH();
  	SOAP_GLOBAL(cur_uniq_ns) = 0;
  	SOAP_GLOBAL(cur_uniq_ref) = 0;
@@ -27,7 +27,7 @@ index 57d23c2c4e..47080ba42a 100644
  	if (SOAP_GLOBAL(ref_map)) {
  		zend_hash_destroy(SOAP_GLOBAL(ref_map));
  	} else {
-@@ -3587,6 +3593,7 @@ void encode_finish()
+@@ -3614,6 +3620,7 @@ void encode_finish()
  	TSRMLS_FETCH();
  	SOAP_GLOBAL(cur_uniq_ns) = 0;
  	SOAP_GLOBAL(cur_uniq_ref) = 0;

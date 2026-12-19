@@ -2,7 +2,7 @@ Description: GH-22649: setting the inherited comment of an entry again after the
 Origin: php-src commit ebed41a03b8b1f9135874d9aac1320d17eb37e95 (Weilin Du, 10.07.2026, PHP 8.4.24)
 
 diff --git a/ext/zip/php_zip.c b/ext/zip/php_zip.c
-index 89e9ca9..43e176a 100644
+index 8fb07115c8..6d775f97e6 100644
 --- a/ext/zip/php_zip.c
 +++ b/ext/zip/php_zip.c
 @@ -93,17 +93,25 @@ static int le_zip_entry;
@@ -42,7 +42,7 @@ index 89e9ca9..43e176a 100644
  /* }}} */
  
  #if (PHP_MAJOR_VERSION < 6)
-@@ -2172,7 +2180,7 @@ static ZIPARCHIVE_METHOD(setCommentName)
+@@ -2157,7 +2165,7 @@ static ZIPARCHIVE_METHOD(setCommentName)
  	if (idx < 0) {
  		RETURN_FALSE;
  	}
@@ -51,7 +51,7 @@ index 89e9ca9..43e176a 100644
  }
  /* }}} */
  
-@@ -2199,7 +2207,7 @@ static ZIPARCHIVE_METHOD(setCommentIndex)
+@@ -2184,7 +2192,7 @@ static ZIPARCHIVE_METHOD(setCommentIndex)
  	}
  
  	PHP_ZIP_STAT_INDEX(intern, index, 0, sb);

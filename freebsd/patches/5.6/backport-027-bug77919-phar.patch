@@ -1,10 +1,9 @@
 Description: bug #77919: Potential UAF in Phar RSHUTDOWN
-Origin: php-src commit cd1101e8c87aa175c2d5e87ddec656e50ef4ab5d (Christoph M. Becker, 29.07.2019, PHP-7.1), adapted to PHP 5.6 by Remi Collet in microsoft/php-src PHP-5.6-security-backports-openssl11 (245e5011da)
-Via: microsoft/php-src PHP-5.6-security-backports-openssl11 245e5011da (Remi Collet, 30.07.2019)
-Compared: 245e5011da of microsoft/php-src PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (1 lines of code his own, 1 of php-src not as they are); our own port not made in this review
+Origin: php-src commit cd1101e8c87aa175c2d5e87ddec656e50ef4ab5d (Christoph M. Becker, 29.07.2019, PHP-7.1), adapted to PHP 5.6 by aZBSD.com, aZsupport.com
+Compared: 245e5011da of microsoft/php-src (Remi Collet): the same code: zend_hash_del() of 5.6 on PHAR_GLOBALS->phar_fname_map, as the rest of the function (his: PHAR_G(phar_fname_map), the same macro); the test with the message of an uncaught exception of 5.6
 
 diff --git a/ext/phar/phar_object.c b/ext/phar/phar_object.c
-index 77e08c52a5..d69837218f 100644
+index 77e08c52a5..3af599a390 100644
 --- a/ext/phar/phar_object.c
 +++ b/ext/phar/phar_object.c
 @@ -2026,7 +2026,7 @@ static zval *phar_rename_archive(phar_archive_data **sphar, char *ext, zend_bool
@@ -16,11 +15,11 @@ index 77e08c52a5..d69837218f 100644
  	const char *pcr_error;
  	int ext_len = ext ? strlen(ext) : 0;
  	int oldname_len;
-@@ -2186,6 +2186,8 @@ static zval *phar_rename_archive(phar_archive_data **sphar, char *ext, zend_bool
+@@ -2186,6 +2186,8 @@ its_ok:
  	phar_flush(phar, 0, 0, 1, &error TSRMLS_CC);
  
  	if (error) {
-+		zend_hash_del(&(PHAR_G(phar_fname_map)), newpath, phar->fname_len);
++		zend_hash_del(&(PHAR_GLOBALS->phar_fname_map), newpath, phar->fname_len);
 +		*sphar = NULL;
  		zend_throw_exception_ex(spl_ce_BadMethodCallException, 0 TSRMLS_CC, "%s", error);
  		efree(error);
@@ -29,7 +28,7 @@ diff --git a/ext/phar/tests/bug71488.phpt b/ext/phar/tests/bug71488.phpt
 index 8468ce212a..b8c0f33250 100644
 --- a/ext/phar/tests/bug71488.phpt
 +++ b/ext/phar/tests/bug71488.phpt
-@@ -15,4 +15,7 @@
+@@ -15,4 +15,7 @@ DONE
  ?>
  --EXPECTF--
  Fatal error: Uncaught exception 'BadMethodCallException' with message 'tar-based phar "%sbug71488.test" cannot be created, link "%s" is too long for format' in %sbug71488.php:%d

@@ -1,7 +1,6 @@
 Description: bug #80672 (CVE-2021-21702): Null Dereference in SoapClient
-Origin: php-src commits 3c939e3f69955d087e0bb671868f7267dfb2a502 (Stanislav Malyshev, 31.01.2021, PHP-7.3), 06c9633b43a032236b449739a72f4d55cd648fb4 (Nikita Popov, 03.02.2021, PHP-7.3)
-Via: microsoft/php-src PHP-5.6-security-backports-openssl11 d0bc0dbb20 (Remi Collet, 03.02.2021), 0373255df9 (Remi Collet, 03.02.2021), 8c5f6de5fd (Remi Collet, 03.02.2021), 4f0e59ad85 (Remi Collet, 03.02.2021)
-Compared: d0bc0dbb20, 0373255df9, 8c5f6de5fd, 4f0e59ad85 of microsoft/php-src PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (0 lines of code his own, 2 of php-src not as they are); our own port not made in this review
+Origin: php-src commits 3c939e3f69955d087e0bb671868f7267dfb2a502 (Stanislav Malyshev, 31.01.2021, PHP-7.3), 06c9633b43a032236b449739a72f4d55cd648fb4 (Nikita Popov, 03.02.2021, PHP-7.3), adapted to PHP 5.6 by aZBSD.com, aZsupport.com
+Compared: d0bc0dbb20, 0373255df9, 8c5f6de5fd, 4f0e59ad85 of microsoft/php-src (Remi Collet): the same code (SAFE_STR() with the cast of 06c9633b43); the test of php-src as it is
 
 diff --git a/ext/soap/php_sdl.c b/ext/soap/php_sdl.c
 index 51aea0021e..4a3a2fab52 100644

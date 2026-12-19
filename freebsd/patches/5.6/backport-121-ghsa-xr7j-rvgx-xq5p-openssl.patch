@@ -78,10 +78,10 @@ index 0000000000..972fe4da53
 +Warning: stream_socket_client(): unable to connect to ssl://127.0.0.1:%d (Unknown error) in %s on line %d
 +bool(false)
 diff --git a/ext/openssl/xp_ssl.c b/ext/openssl/xp_ssl.c
-index ac256247cb..44ad3a0cac 100644
+index eda4eb4d28..af7eed2690 100644
 --- a/ext/openssl/xp_ssl.c
 +++ b/ext/openssl/xp_ssl.c
-@@ -339,7 +339,7 @@ static zend_bool php_x509_fingerprint_match(X509 *peer, zval *val TSRMLS_DC)
+@@ -344,7 +344,7 @@ static zend_bool php_x509_fingerprint_match(X509 *peer, zval *val TSRMLS_DC)
  static zend_bool matches_wildcard_name(const char *subjectname, const char *certname) /* {{{ */
  {
  	char *wildcard = NULL;
@@ -90,7 +90,7 @@ index ac256247cb..44ad3a0cac 100644
  
  	if (strcasecmp(subjectname, certname) == 0) {
  		return 1;
-@@ -358,7 +358,7 @@ static zend_bool matches_wildcard_name(const char *subjectname, const char *cert
+@@ -363,7 +363,7 @@ static zend_bool matches_wildcard_name(const char *subjectname, const char *cert
  
  	suffix_len = strlen(wildcard + 1);
  	subject_len = strlen(subjectname);

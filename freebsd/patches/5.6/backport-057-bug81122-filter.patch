@@ -3,10 +3,10 @@ Origin: php-src commits a5538c62293fa782fcc382d0635cfc0c8b9190e3 (Christoph M. B
 Compared: 881c7026fb, c02b9243c4 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 5.6 and gives his tree)
 
 diff --git a/ext/filter/logical_filters.c b/ext/filter/logical_filters.c
-index 9e1daffaab..92a37f88ee 100644
+index 5a17cd8227..236911dfcb 100644
 --- a/ext/filter/logical_filters.c
 +++ b/ext/filter/logical_filters.c
-@@ -515,7 +515,9 @@ void php_filter_validate_url(PHP_INPUT_FILTER_PARAM_DECL) /* {{{ */
+@@ -514,7 +514,9 @@ bad_url:
  		RETURN_VALIDATION_FAILED
  	}
  

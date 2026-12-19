@@ -2,10 +2,10 @@ Description: extractTo() with an array of names that is not a list skipped the n
 Origin: php-src commit 214ed7eb93c181cc6f53dc3a4de2d72a38776b5a (David Carlier, 10.09.2026, PHP 8.4.27)
 
 diff --git a/ext/zip/php_zip.c b/ext/zip/php_zip.c
-index b95bbe8..ad11cba 100644
+index 9cccc3c9a4..466b6b3db3 100644
 --- a/ext/zip/php_zip.c
 +++ b/ext/zip/php_zip.c
-@@ -2754,8 +2754,12 @@ static ZIPARCHIVE_METHOD(extractTo)
+@@ -2739,8 +2739,12 @@ static ZIPARCHIVE_METHOD(extractTo)
  				if (nelems == 0 ) {
  					RETURN_FALSE;
  				}

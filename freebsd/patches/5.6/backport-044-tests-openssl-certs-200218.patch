@@ -1,21 +1,20 @@
-Description: the certificates of the openssl tests renewed; left out: bug65538.phar, binary, which a patch cannot carry
-Origin: microsoft/php-src PHP-5.6-security-backports-openssl11 commit a5c09a204e (Remi Collet, 18.02.2020)
-Via: microsoft/php-src PHP-5.6-security-backports-openssl11 a5c09a204e (Remi Collet, 18.02.2020)
-Compared: a5c09a204e of microsoft/php-src PHP-5.6-security-backports-openssl11 against the fix of php-src: taken, his own commit: no php-src commit to set it against
+Description: the certificates of the openssl tests made again: bug54992-ca.pem and bug54992.pem by the recipe in bug54992.phpt (php-src 687dad3674): the same subjects, the CA RSA 4096, a new server key RSA 2048, sha256, valid to 31.12.2049; the fingerprints in openssl_peer_fingerprint_basic.phpt; bug65538.phar, binary, which a patch cannot carry: bug65538_003.phpt makes its phar with the two certificates itself
+Origin: aZBSD.com, aZsupport.com: the certificates of php-src commit 687dad3674e9af12cec914bdc250a157680076ca (Alexander Kurilo, 31.12.2018, PHP-7.2) made again
+Compared: a5c09a204e of microsoft/php-src (Remi Collet): ours better: his certificates (18.02.2020, a server key of 1024 bits) expired on 24.03.2021, and the tests that use them fail since
 
 diff --git a/ext/openssl/tests/bug54992-ca.pem b/ext/openssl/tests/bug54992-ca.pem
-index 743a11e8fd..dd075405a7 100644
+index 743a11e8fd..3dadb8b802 100644
 --- a/ext/openssl/tests/bug54992-ca.pem
 +++ b/ext/openssl/tests/bug54992-ca.pem
 @@ -1,35 +1,35 @@
  -----BEGIN CERTIFICATE-----
 -MIIGAzCCA+ugAwIBAgIUZ7ZvvfVqSEf1EswMT9LfMIPc/U8wDQYJKoZIhvcNAQEL
-+MIIGAzCCA+ugAwIBAgIUYS9Vq4aNK1hL5reofVRkM3ioENEwDQYJKoZIhvcNAQEL
++MIIGAzCCA+ugAwIBAgIUK1gZdkXK8SLLIC/64STsC/tLLbUwDQYJKoZIhvcNAQEL
  BQAwgZAxCzAJBgNVBAYTAlBUMQ8wDQYDVQQIDAZMaXNib2ExDzANBgNVBAcMBkxp
  c2JvYTEXMBUGA1UECgwOUEhQIEZvdW5kYXRpb24xHjAcBgNVBAMMFVJvb3QgQ0Eg
  Zm9yIFBIUCBUZXN0czEmMCQGCSqGSIb3DQEJARYXaW50ZXJuYWxzQGxpc3RzLnBo
 -cC5uZXQwHhcNMTgxMjMxMDg0NDU3WhcNMjAwMjA0MDg0NDU3WjCBkDELMAkGA1UE
-+cC5uZXQwHhcNMjAwMjE4MDg1NTQ5WhcNMjEwMzI0MDg1NTQ5WjCBkDELMAkGA1UE
++cC5uZXQwHhcNMjYxMjE5MTIwMzMzWhcNNDkxMjMxMTIwMzMzWjCBkDELMAkGA1UE
  BhMCUFQxDzANBgNVBAgMBkxpc2JvYTEPMA0GA1UEBwwGTGlzYm9hMRcwFQYDVQQK
  DA5QSFAgRm91bmRhdGlvbjEeMBwGA1UEAwwVUm9vdCBDQSBmb3IgUEhQIFRlc3Rz
  MSYwJAYJKoZIhvcNAQkBFhdpbnRlcm5hbHNAbGlzdHMucGhwLm5ldDCCAiIwDQYJ
@@ -44,50 +43,49 @@ index 743a11e8fd..dd075405a7 100644
 -Czz/jbjWTPHNOt6/fcL0m7XLwlJ+K9gRArY15DeJGumcHEq/Vd/Z8iPQKKdzgF4O
 -9XFZvu+VHP82AS5TeiYHCddFJyzktQYcNu5/OBuxzO83d7rpqrLFETTEOL4cN8O7
 -LJ7Q89hYAQ==
-+KoZIhvcNAQEBBQADggIPADCCAgoCggIBALlJlfDasmObBQiQSsyDVRu0uwVmFFZ7
-+fqFVHUMeKpWv0Y3dH5FtpBoMOh41XYI7E1Ex9UTNIYsRedESzEm1DIBsKHHODRsj
-+gJVH3jxAEmDPaNQJ0x4zlNmmd7Zz74lo/eJ+oc2rLiJd3NVKCXEWtu2mO5FN/x3Z
-+vG+QXkT04tGvwLn4oAdiU4zlf0ttO5xY5GjUXhT6XfZyveceLb4QFowtCTmS1IFf
-+eUoybHvjCYyNm9m1B/x297VV73rDvWx7+ptkwG46L5UeG/lrLhnStzM1dxSlENUL
-+OGmjFfk00jrRnftat8x31lAa0cFYXudkHpMLxFHprRgsQL+1URjl0nyVT2MLmcit
-+kfIMXjRaScJsj+KgW1pymVlIO2qf16Wk4wLubW8/AkSmmSv9ilJeppn7Qh/OuZyj
-+epsFX19VdERg42yI0/QIs4cgCvgddlnGuJBDGU5BVFPDYc2BevRvd/x48bDFHJ4w
-+dhNrMa9jGDSc8niZ/spK4lE6d7JqFUHuQa2jL8PG5+NcYaftJQAlJt25ze1Km7QO
-+pJgRNdEqOp8hcJmfgYbQxGb6s74nMTp+iKOjMLNf1n37QxTPYfKTWP4xnKiva9aA
-+jGUMADNgtlFSZt5JaTnEk9m33Nh4FN/siX01+rX4FQ2csIIAQ42Xu/+PRUUYHqXe
-+/xGgOhZE9YgZAgMBAAGjUzBRMB0GA1UdDgQWBBSr92+pGtY4Fc5beZWCSzf5FGf9
-+mTAfBgNVHSMEGDAWgBSr92+pGtY4Fc5beZWCSzf5FGf9mTAPBgNVHRMBAf8EBTAD
-+AQH/MA0GCSqGSIb3DQEBCwUAA4ICAQCwHTpBGbcnCZc+Y0DLN1mxPOKgcrIHUDQt
-+kFaRt901sK9fxhjeOmtcMOxDsVg23BKZ7A+sGkRDa0pxtwqZzrk4r96htJB0mV2y
-+zskRjDg8UEjgm2BFFc1ikqHOcidJ0WG6/LSpzR9w6QhAtMpbWLrfS0yIfr9MKywS
-+7rOt82USg9Ca8qQxosIUkkatugVjJIjaBbVSREHtaRyDjGqVvB8P6EwESB2Ymltm
-++S6LDv0b6NNQyeOLp2fp8JcJmQh5liqcIp0yDVJI8oEppHHkFcROmq/w0cm0Ct/C
-+XW+Us2nW5/tVdhm0X2HHN8IItmZEDdM2+AVDoYyKKy13twnClc/0imYoK0I+ARUv
-+mF85OmJhODaYhsU8gXwTfnghI4b9Hg++jSRl+jwrvaxwBI+tDGrRCvWCr1T/xVrg
-+G8w3MmtIY9MaEyiutK24TeYuR3bMlJqHaQaufm9YTT5vp5MjumUpC4FPM+2JQa1y
-+wdAUWyBqHhJF5X4AdVFxcAOHqah1hoky9sUARYd50z85/PhgKH/P2zO5F37NwYSR
-+n+DIZDP4AKZ6QEPL8QlteT0EPacZSucwNheSboHFJmT39gGntxSw1hdNcwQ5yaa6
-+QMhMfo/w9/i2Yg55RBd5RZCWPb2IlA5RC3qbjPNMC8XrEvhSHOcWTXsfccYgXGeO
-+XHgucRqlJg==
++KoZIhvcNAQEBBQADggIPADCCAgoCggIBAO3otdcQQNAbtg2vUz3uWu0g9Y0Sbxb4
++NMzpLl6x8o1no/3tOQQbHx0nW7aNN1WGGxZkG2Hx+P0bPC6Qu5WyvMuSERgERpMX
++FoFmEBLt02HCpQzcb0Q181HxPTIZyDyu5JGIMlE1sQKtraEL37bnHTIYZFppkGKG
+++HzJ4Vh/LbPdIyTjH/URWS+DabTUR4lT4wALIWqf83nHcL65cKry+EumLRRrStGE
++XBfjTGRM3tg7Kqsg3nGCTOlxXJX/PabwDXFFesiwe6vdJE6OZN0kbC6SuWWfuhf5
++PTPRewFlU7789dP1iFiMoUju3GobqVKpOH73YqhBvJ+uhxXxviWBX2O9ll46YPsi
++eC81zLdqAZU5Tep3waumeEKz5LM0SeX5Num8/HriJ7k1GPae0D8Oww3nYjtTdjli
++1N4zkhvIKZrFXD16LtId97Fc7U4omBRN6x4qA1T1+3VU+Z/nulo716zqmZmvEdqP
++sSmZbJpZr4o87mM0gT+ufNxIl8pKldEA180kxCbo16rEiPxvRoJhcg7WoEi1W5+/
++Rg3oPIKTGk79ihdotAVlXd7L2RjXkJTDKQteNB4lH+/yTHcQ1sBtqUZhv8MVZuqB
++YF4w0OAbh9/vUNPo2AXslcjtdavB/wE8D031K45hp2DYydz/TnYZEQrZU+UFv1qT
+++wnMqpbEQnLnAgMBAAGjUzBRMB0GA1UdDgQWBBSpxD+sXRdrlpMF23T9durb3bx1
++bDAfBgNVHSMEGDAWgBSpxD+sXRdrlpMF23T9durb3bx1bDAPBgNVHRMBAf8EBTAD
++AQH/MA0GCSqGSIb3DQEBCwUAA4ICAQDNs+JLyyZ2t9SjSuI3ZgYKXadpVEg5H/83
++Xuum2nKv/RPI5cXZUJMsZxenFQW8mhRT/scK8JiJ9jd63DuZruJkA/A63tY+xKuM
++PI6YKE/2FLjyfcJ3ukOc2hCuJeTSXrDUWGQp7Up8xHb71II2ltfH4Z5fv1w6Lx4T
++5sAzi06hZuKlvouv0NHKOdFADZmrsn3J+6M+Ax2Jg4PwlHmHuvKDWZE+TgkgPnjC
++MV2AIr4YCYEoieDmib7xAZEp52alIY9c4xHc8kwpDO7T0q7rvlXCZpPLrMu3VZg7
++Ne8EeXIzitLiYASf3V1UAY6htM2e0oA+7Hewde4LepIOdVreDVkxtl+OWrsAD/sS
++NvP+t2G+acjRuzvvpsHbKfBF4q74OD8yOTgUiVqAf9jHiN0npZXuc4t7BU3YYooP
++W/QsfCCYOs2gv44HXjogm+rlrVWWNgO+n1I90VhpCck1XQhBtgsrZtAM3tIFeHp6
++2eE4VH9u8n/pnON8ycaWKSj4h0e9kSInf8Ip78VtrweWLvD2ieGwzYe/cVUvrlHU
++nJ5gIVyj6PGExPoIofkZhPYg6lQ+V3qviQUeFJT0RIhkLCqDmxVGZEhui2oZAIxw
++EMEQzaJPhy5j3r6FCLMwi+6vxjRQB8h8cRFoBQZ/fFIbsphuyP1hohFaC3KeZz/X
++nvrhjJy2LQ==
  -----END CERTIFICATE-----
 diff --git a/ext/openssl/tests/bug54992.pem b/ext/openssl/tests/bug54992.pem
-index f207c30448..148d06deea 100644
+index f207c30448..14fcbdd388 100644
 --- a/ext/openssl/tests/bug54992.pem
 +++ b/ext/openssl/tests/bug54992.pem
-@@ -1,26 +1,26 @@
+@@ -1,39 +1,53 @@
  -----BEGIN CERTIFICATE-----
 -MIID7jCCAdYCFDw0rvm7q8y5HfispK5A2I2+RBqHMA0GCSqGSIb3DQEBCwUAMIGQ
-+MIID7jCCAdYCFEG0vY25vkfkH6Jllbh6eAIsffxMMA0GCSqGSIb3DQEBCwUAMIGQ
++MIIEcjCCAloCFGYCs5PmT4vwKlLYTNBWs+4LjmcyMA0GCSqGSIb3DQEBCwUAMIGQ
  MQswCQYDVQQGEwJQVDEPMA0GA1UECAwGTGlzYm9hMQ8wDQYDVQQHDAZMaXNib2Ex
  FzAVBgNVBAoMDlBIUCBGb3VuZGF0aW9uMR4wHAYDVQQDDBVSb290IENBIGZvciBQ
  SFAgVGVzdHMxJjAkBgkqhkiG9w0BCQEWF2ludGVybmFsc0BsaXN0cy5waHAubmV0
 -MB4XDTE4MTIzMTA4NDY0M1oXDTIwMDIwNDA4NDY0M1owWjEXMBUGA1UEAxMOYnVn
-+MB4XDTIwMDIxODA4NTYwMVoXDTIxMDMyNDA4NTYwMVowWjEXMBUGA1UEAxMOYnVn
- NTQ5OTIubG9jYWwxCzAJBgNVBAYTAlBUMQ8wDQYDVQQHEwZMaXNib2ExDzANBgNV
- BAgTBkxpc2JvYTEQMA4GA1UEChMHcGhwLm5ldDCBnzANBgkqhkiG9w0BAQEFAAOB
- jQAwgYkCgYEAtUAVQKTgpUPgtFOJ3w3kDJETS45tWeT96kUg1NeYLKW+jNbFhxPo
- PJv7XhfemCaqh2tbq1cdYW906Wp1L+eNQvdTYA2IQG4EQBUlmfyIakOIMsN/RizV
- kF09vlNQwTpaMpqTv7wB8vvwbxb9jbC2ZhQUBEg6PIn18dSstbM9FZ0CAwEAATAN
+-NTQ5OTIubG9jYWwxCzAJBgNVBAYTAlBUMQ8wDQYDVQQHEwZMaXNib2ExDzANBgNV
+-BAgTBkxpc2JvYTEQMA4GA1UEChMHcGhwLm5ldDCBnzANBgkqhkiG9w0BAQEFAAOB
+-jQAwgYkCgYEAtUAVQKTgpUPgtFOJ3w3kDJETS45tWeT96kUg1NeYLKW+jNbFhxPo
+-PJv7XhfemCaqh2tbq1cdYW906Wp1L+eNQvdTYA2IQG4EQBUlmfyIakOIMsN/RizV
+-kF09vlNQwTpaMpqTv7wB8vvwbxb9jbC2ZhQUBEg6PIn18dSstbM9FZ0CAwEAATAN
 -BgkqhkiG9w0BAQsFAAOCAgEAKtSMguV5ZQ2KpdZ9MAFa+GiHL0APb58OrvwNK4BF
 -6032UZLOWnsBZlo85WGLNnIT/GNzKKr7n9jHeuZcBVOFQLsebahSlfJZs9FPatlI
 -9Md1tRzVoTKohjG86HeFhhL+gZQ69SdIcK40wpH1qNv7KyMGA8gnx6rRKbOxZqsx
@@ -100,38 +98,126 @@ index f207c30448..148d06deea 100644
 -4jheuNhH1R25AizbwYbD33Kdp7ltCgBlfYqjl771SlgY45QYs0mUdc1Pv39SGIwf
 -ZUm7mOWjaTBdYANrkvGM5NNT9kESjKkWykyTg4UF5rHV6nlyexR4b3fjabroi4BS
 -v6w=
-+BgkqhkiG9w0BAQsFAAOCAgEAmcDl/X+0murSKko+Arl6RFfOB+fpuGeKtS9UAZcH
-+w/v7kCvBeRTKs+/BAWbdu3MPXFw4dqvHn+2De/7Fx5yN/KznZnn/aFkGaBWcevQC
-+qdGxf9/4SoB+x0fGDuEuZZ/TGiT4V0l7xhx9HBsud5HYt9vFnJDEgSoxlOFDoR13
-+6Jefe5kOnHX0dvPuJuZcXquV+5llTYp6clUQkcA8NOuegFEOoM/J5GAYfgHeRtrB
-+vjbpIKgIixBUbOwPsrmb3btitPFDT7a1FWNtHmOb1Ij6r+ga6J60Iefr1AfMwnd5
-+D6W3E4ztEL9N4RK+uBz5zRk1usFEHw+TaCA4x9xVUXdY8r6ei1xnO9nwA9C1062F
-+EVy/HpyxZlrdzFsLWHEWyOnshCdozU14dlkNgc9LImKsMJ+T18GkrF5KtN6NB4tc
-+8Zeo7usEWHkwlacKGOr0V3gflU6EfPkQHEsSBSvbzuJ2pej17mqVqdzaRsGliRsC
-+P/2cEcxtmoig7rTrS0sBVXLgqxpwBNLEfOKkWVAzBpR86gfGNnJbt3GMPLxma2oP
-+tfTUMW4OuUR2GsszDwMmkmNhc7EduJyhcu3BwHChmIW/kbbz32aAFTQnDGO/Dj0G
-+f/cROxREv3wCOMZsk56JezZ4F1nWZYcQ2m6xrzyN6DBzc13dQ3Wq9lTJ2vZM8i5E
-+jp0=
++MB4XDTI2MTIxOTEyMDMzM1oXDTQ5MTIzMTEyMDMzM1owWjEXMBUGA1UEAwwOYnVn
++NTQ5OTIubG9jYWwxCzAJBgNVBAYTAlBUMQ8wDQYDVQQHDAZMaXNib2ExDzANBgNV
++BAgMBkxpc2JvYTEQMA4GA1UECgwHcGhwLm5ldDCCASIwDQYJKoZIhvcNAQEBBQAD
++ggEPADCCAQoCggEBANXjY2Y/8gWsq/wf/BLfT5kCLU/mxy1V7/DVSUqite3Bd7i/
++4tMMM3yhHcEKjRsIhlr5cs3KHyfA6XxUC/YjfpIwSsQsfGLOjRrFAh71yPId2bKO
+++VLjWfmEYyKrvGNfhzR9S02aDXtmORyJhzHLxyE9uGyQ2/HC3MNZvSui2EcM4rX1
++6+JmfEz2TMlOfV2ARdfDn7m7WZxlSeEQ0va+QTYfjz8YCU5/6ftAXMRxWUa+PKyu
++bGD5esC9BqSBnyVJ386BU22De5m2LSpGhGk/NLZyJRQMxGVDCeP8YoRzKiPgG1v/
++MqPmfizR/0RWKXamsW+4ergMEssnct7oibpabfMCAwEAATANBgkqhkiG9w0BAQsF
++AAOCAgEAUhREzhSG9tSs2Ocv/a3aazaLM36MDu4sqCsy3uMjLHXE51/spg+cOq1U
++kLb4omyOCCBGv7WTEvcjmSzXvUaMzLzaVy+yD74TWW6hW3nkOdbHe9PuJvbbS6i4
++uGAyQji0WgBNw4FU8NZq/yMbqp2fFW8dZfJ+sbDCeX5rvJu9S9qGBLn6gHw11dtp
++QMk5AbCcHEjyycAfCeXzqGvo7YtNmwEgW1ScPOTC+Oixn69KCcYi7rMNXW/sBUJn
++cc2q5J2Iah2Xo7BBiREs+Ppsq7cAHuZuFZpOezv4IuWccFqxDZ5u1W918XcpuT7U
++mXuX+H5wdJll4Jz2M3JFfEzBbBa0x7FgH9eLCYAUdTAJTEQ5eoxltzuLX8BJNbBr
++4zsgXXILXJprbgMvNzA/6eSqB+LM3W12u0ljsVJ6oYszwqBoMNMRLaUAZwl3ksDA
++iR0lhWJjiEAITS6QihFR/1kQQRP2Zm3d0ouZqyazYyo5aFjQYWh+BseIbzlqAJ/Q
++LiIYN87xDSIGmygUe5hwqv1YH8jjjKAA/TGhoTesH+p9HcHOe8qnqfPJifmDa06B
++JcuxlipSA957JE8JJIPgI4fzUPV8uJgVQVBX1mjX6t/e0TxCa3ZFqukRXHvIaW47
++MXUJt7ysCPcM/d00tcsjLNUoCz7ASNUEPg8shEMlUn6BCSwTK5A=
  -----END CERTIFICATE-----
  -----BEGIN RSA PRIVATE KEY-----
- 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
+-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
+ -----END RSA PRIVATE KEY-----
+diff --git a/ext/openssl/tests/bug65538_003.phpt b/ext/openssl/tests/bug65538_003.phpt
+index da99779143..5dec784c82 100644
+--- a/ext/openssl/tests/bug65538_003.phpt
++++ b/ext/openssl/tests/bug65538_003.phpt
+@@ -5,8 +5,17 @@ Bug #65538: SSL context "cafile" supports phar wrapper
+ if (!extension_loaded("openssl")) die("skip openssl not loaded");
+ if (!extension_loaded("phar")) die("skip phar not loaded");
+ if (!function_exists("proc_open")) die("skip no proc_open");
++--INI--
++phar.readonly=0
+ --FILE--
+ <?php
++/* bug65538.phar carries bug54992.pem and bug54992-ca.pem; a patch carries no binary file, so the phar with
++   the certificates made again is made here from them */
++$phar = new Phar(__DIR__ . '/bug65538_003.phar');
++$phar->addFile(__DIR__ . '/bug54992.pem', 'bug54992.pem');
++$phar->addFile(__DIR__ . '/bug54992-ca.pem', 'bug54992-ca.pem');
++unset($phar);
++
+ $serverCode = <<<'CODE'
+     $serverUri = "ssl://127.0.0.1:64321";
+     $serverFlags = STREAM_SERVER_BIND | STREAM_SERVER_LISTEN;
+@@ -37,7 +46,7 @@ CODE;
+ $clientCode = <<<'CODE'
+     $serverUri = "https://127.0.0.1:64321/";
+     $clientCtx = stream_context_create(['ssl' => [
+-        'cafile' => 'phar://' . __DIR__ . '/bug65538.phar/bug54992-ca.pem',
++        'cafile' => 'phar://' . __DIR__ . '/bug65538_003.phar/bug54992-ca.pem',
+         'peer_name' => 'bug54992.local',
+     ]]);
+ 
+@@ -51,3 +60,7 @@ include 'ServerClientTestCase.inc';
+ ServerClientTestCase::getInstance()->run($clientCode, $serverCode);
+ --EXPECTF--
+ string(12) "Hello World!"
++--CLEAN--
++<?php
++@unlink(__DIR__ . '/bug65538_003.phar');
++?>
 diff --git a/ext/openssl/tests/openssl_peer_fingerprint_basic.phpt b/ext/openssl/tests/openssl_peer_fingerprint_basic.phpt
-index 3bca7cb640..015c2918d2 100644
+index 3bca7cb640..ac376bd14f 100644
 --- a/ext/openssl/tests/openssl_peer_fingerprint_basic.phpt
 +++ b/ext/openssl/tests/openssl_peer_fingerprint_basic.phpt
-@@ -36,13 +36,13 @@
+@@ -34,15 +34,15 @@ $clientCode = <<<'CODE'
+ 
+     // Run the following to get actual md5 (from sources root):
      // openssl x509 -noout -fingerprint -md5 -inform pem -in ext/openssl/tests/bug54992.pem | cut -d '=' -f 2 | tr -d ':' | tr 'A-F' 'a-f'
-     // Currently it's 4edbbaf40a6a4b6af22b6d6d9818378f
+-    // Currently it's 4edbbaf40a6a4b6af22b6d6d9818378f
++    // Currently it's c278878bcedc8ce7f4b08c80ec2d1d7b
      // One below is intentionally broken (compare the last character):
 -    stream_context_set_option($clientCtx, 'ssl', 'peer_fingerprint', '4edbbaf40a6a4b6af22b6d6d98183780');
-+    stream_context_set_option($clientCtx, 'ssl', 'peer_fingerprint', '8054dab6e0412bdd8190226fd213d190');
++    stream_context_set_option($clientCtx, 'ssl', 'peer_fingerprint', 'c278878bcedc8ce7f4b08c80ec2d1d70');
      var_dump(stream_socket_client($serverUri, $errno, $errstr, 2, $clientFlags, $clientCtx));
  
      // Run the following to get actual sha256 (from sources root):
      // openssl x509 -noout -fingerprint -sha256 -inform pem -in ext/openssl/tests/bug54992.pem | cut -d '=' -f 2 | tr -d ':' | tr 'A-F' 'a-f'
      stream_context_set_option($clientCtx, 'ssl', 'peer_fingerprint', [
 -        'sha256' => 'b1d480a2f83594fa243d26378cf611f334d369e59558d87e3de1abe8f36cb997',
-+        'sha256' => '06941b4f4f00523f6c81b69ad4424b3506320285a8b1bd084c112435a12ff487',
++        'sha256' => '238969bf7889be0300e22a0610d96a6d74cd72aea124b72b5df06cc667935581',
      ]);
      var_dump(stream_socket_client($serverUri, $errno, $errstr, 2, $clientFlags, $clientCtx));
  CODE;

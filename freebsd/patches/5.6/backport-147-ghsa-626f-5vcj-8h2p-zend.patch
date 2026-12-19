@@ -43,7 +43,7 @@ index f84d25ae93..d865c2dbce 100644
  }
  
 diff --git a/main/main.c b/main/main.c
-index 589b5f5a8e..c0fd721f7d 100644
+index d831cd1b58..03da0641f2 100644
 --- a/main/main.c
 +++ b/main/main.c
 @@ -1680,6 +1680,14 @@ int php_request_startup(TSRMLS_D)
@@ -61,7 +61,7 @@ index 589b5f5a8e..c0fd721f7d 100644
  	} zend_end_try();
  
  	SG(sapi_started) = 1;
-@@ -2194,6 +2202,7 @@ int php_module_startup(sapi_module_struct *sf, zend_module_entry *additional_mod
+@@ -2196,6 +2204,7 @@ int php_module_startup(sapi_module_struct *sf, zend_module_entry *additional_mod
  	setlocale(LC_CTYPE, "");
  	zend_update_current_locale();
  #endif
@@ -69,7 +69,7 @@ index 589b5f5a8e..c0fd721f7d 100644
  
  #if HAVE_TZSET
  	tzset();
-@@ -2477,6 +2486,8 @@ void php_module_shutdown(TSRMLS_D)
+@@ -2479,6 +2488,8 @@ void php_module_shutdown(TSRMLS_D)
  	/* Destroys filter & transport registries too */
  	php_shutdown_stream_wrappers(module_number TSRMLS_CC);
  
@@ -307,7 +307,7 @@ index 6be03a7d15..7d28581790 100644
  
  #endif /* PHP_OPEN_TEMPORARY_FILE_H */
 diff --git a/main/rfc1867.c b/main/rfc1867.c
-index e93e3b8ccc..6d0c95ab67 100644
+index 3f5897daa2..55c8074af1 100644
 --- a/main/rfc1867.c
 +++ b/main/rfc1867.c
 @@ -192,6 +192,13 @@ static void register_http_post_files_variable_ex(char *var, zval *val, zval *htt
@@ -351,7 +351,7 @@ index e93e3b8ccc..6d0c95ab67 100644
  					efree(temp_filename);
  				}
 diff --git a/main/streams/plain_wrapper.c b/main/streams/plain_wrapper.c
-index 3e114a64ea..0bb0f615e9 100644
+index 79187a5c61..97116bb15a 100644
 --- a/main/streams/plain_wrapper.c
 +++ b/main/streams/plain_wrapper.c
 @@ -189,7 +189,7 @@ PHPAPI php_stream *_php_stream_fopen_temporary_file(const char *dir, const char

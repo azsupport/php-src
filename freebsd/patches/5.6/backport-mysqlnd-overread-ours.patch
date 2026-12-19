@@ -2,9 +2,10 @@ Description: mysqlnd of PHP 5.6, on top of the GHSA-r6x9-5r99-36j7 fix of backpo
 Origin: azsupport, from our port of the mysqlnd fixes for 5.6 (backport-mysqlnd-overread.patch, 22.10.2026 to 04.12.2026); the patch audit of 04.12.2026
 
 diff --git a/ext/mysqli/tests/fake_server.inc b/ext/mysqli/tests/fake_server.inc
+index a50cbc0e4b..7baef68107 100644
 --- a/ext/mysqli/tests/fake_server.inc
 +++ b/ext/mysqli/tests/fake_server.inc
-@@ -1355,6 +1355,35 @@ function my_mysqli_test_stmt_response_fi
+@@ -1355,6 +1355,35 @@ function my_mysqli_test_stmt_response_field_len_premature(my_mysqli_fake_server_
  	$conn->read(65536);
  }
  
@@ -40,92 +41,9 @@ diff --git a/ext/mysqli/tests/fake_server.inc b/ext/mysqli/tests/fake_server.inc
  function run_fake_server($test_function, $port = 33305)
  {
      $address = '127.0.0.1';
-diff --git a/ext/mysqlnd/mysqlnd_wireprotocol.c b/ext/mysqlnd/mysqlnd_wireprotocol.c
---- a/ext/mysqlnd/mysqlnd_wireprotocol.c
-+++ b/ext/mysqlnd/mysqlnd_wireprotocol.c
-@@ -434,6 +434,10 @@ php_mysqlnd_greet_read(void * _packet, M
- 	p+= 13;
- 
- 	if ((size_t) (p - buf) < packet->header.size) {
-+		/* the second part of the scramble has to be in the packet too: a packet that ends
-+		 * inside it would give what follows the packet in the buffer, or what follows the
-+		 * buffer on the stack, to the scramble */
-+		BAIL_IF_NOT_ENOUGH_DATA_EX(SCRAMBLE_LENGTH - SCRAMBLE_LENGTH_323 + 1);
- 		/* auth_plugin_data is split into two parts */
- 		memcpy(packet->auth_plugin_data + SCRAMBLE_LENGTH_323, p, SCRAMBLE_LENGTH - SCRAMBLE_LENGTH_323);
- 		p+= SCRAMBLE_LENGTH - SCRAMBLE_LENGTH_323;
-@@ -1729,6 +1733,39 @@ php_mysqlnd_rowp_read_binary_protocol(MY
- }
- /* }}} */
- 
-+/* {{{ php_mysqlnd_bit_field_text_len
-+   The space that mysqlnd_res_meta::read_metadata() reserves after a row of the text protocol
-+   for the text of a BIT field, from the length the server declared for the field, without
-+   the trailing \0 */
-+static size_t
-+php_mysqlnd_bit_field_text_len(const MYSQLND_FIELD * const field)
-+{
-+	/* .length is in bits */
-+	size_t field_len = field->length / 8;
-+
-+	if (field->length % 8) {
-+		++field_len;
-+	}
-+	switch (field_len) {
-+		case 8:
-+		case 7:
-+		case 6:
-+		case 5:
-+			return 20;
-+		case 4:
-+			return 10;
-+		case 3:
-+			return 8;
-+		case 2:
-+			return 5;
-+		case 1:
-+			return 3;
-+	}
-+	return 0;
-+}
-+/* }}} */
-+
-+
- /* {{{ php_mysqlnd_rowp_read_text_protocol */
- enum_func_status
- php_mysqlnd_rowp_read_text_protocol_aux(MYSQLND_MEMORY_POOL_CHUNK * row_buffer, zval ** fields,
-@@ -1897,6 +1934,29 @@ php_mysqlnd_rowp_read_text_protocol_aux(
- 				  later in this function there will be an advancement.
- 				*/
- 				p -= len;
-+				{
-+					/*
-+					  The text is written after the row, into the space reserved for it from
-+					  the length the server declared for the field (see above). The value of the
-+					  row comes from the server too: it must not need more than that space.
-+					*/
-+					char tmp[MAX_LENGTH_OF_LONG + 1];
-+					size_t text_len = 0;
-+
-+					if (Z_TYPE_PP(current_field) == IS_LONG) {
-+						text_len = snprintf(tmp, sizeof(tmp), "%ld", Z_LVAL_PP(current_field));
-+					} else if (Z_TYPE_PP(current_field) == IS_STRING) {
-+						text_len = Z_STRLEN_PP(current_field);
-+					}
-+					if (text_len > php_mysqlnd_bit_field_text_len(&fields_metadata[i])) {
-+						zval_dtor(*current_field);
-+						php_error_docref(NULL TSRMLS_CC, E_WARNING, "Malformed server packet. BIT field value longer than the declared field length");
-+						for (; current_field < end_field; current_field++) {
-+							ZVAL_NULL(*current_field);
-+						}
-+						DBG_RETURN(FAIL);
-+					}
-+				}
- 				if (Z_TYPE_PP(current_field) == IS_LONG) {
- 					bit_area += 1 + sprintf((char *)start, "%ld", Z_LVAL_PP(current_field));
- 					ZVAL_STRINGL(*current_field, (char *) start, bit_area - start - 1, copy_data);
 diff --git a/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-greet-scramble-part2.phpt b/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-greet-scramble-part2.phpt
 new file mode 100644
+index 0000000000..2fd18f42ef
 --- /dev/null
 +++ b/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-greet-scramble-part2.phpt
 @@ -0,0 +1,36 @@
@@ -167,6 +85,7 @@ new file mode 100644
 +done!%A
 diff --git a/ext/mysqli/tests/protocol_query_row_bit_declared_length.phpt b/ext/mysqli/tests/protocol_query_row_bit_declared_length.phpt
 new file mode 100644
+index 0000000000..55b7f90901
 --- /dev/null
 +++ b/ext/mysqli/tests/protocol_query_row_bit_declared_length.phpt
 @@ -0,0 +1,49 @@
@@ -219,3 +138,88 @@ new file mode 100644
 +[*] Received: %x
 +[*] Server finished
 +done!%A
+diff --git a/ext/mysqlnd/mysqlnd_wireprotocol.c b/ext/mysqlnd/mysqlnd_wireprotocol.c
+index 788cb14f62..f1c40b291c 100644
+--- a/ext/mysqlnd/mysqlnd_wireprotocol.c
++++ b/ext/mysqlnd/mysqlnd_wireprotocol.c
+@@ -434,6 +434,10 @@ php_mysqlnd_greet_read(void * _packet, MYSQLND_CONN_DATA * conn TSRMLS_DC)
+ 	p+= 13;
+ 
+ 	if ((size_t) (p - buf) < packet->header.size) {
++		/* the second part of the scramble has to be in the packet too: a packet that ends
++		 * inside it would give what follows the packet in the buffer, or what follows the
++		 * buffer on the stack, to the scramble */
++		BAIL_IF_NOT_ENOUGH_DATA_EX(SCRAMBLE_LENGTH - SCRAMBLE_LENGTH_323 + 1);
+ 		/* auth_plugin_data is split into two parts */
+ 		memcpy(packet->auth_plugin_data + SCRAMBLE_LENGTH_323, p, SCRAMBLE_LENGTH - SCRAMBLE_LENGTH_323);
+ 		p+= SCRAMBLE_LENGTH - SCRAMBLE_LENGTH_323;
+@@ -1729,6 +1733,39 @@ php_mysqlnd_rowp_read_binary_protocol(MYSQLND_MEMORY_POOL_CHUNK * row_buffer, zv
+ }
+ /* }}} */
+ 
++/* {{{ php_mysqlnd_bit_field_text_len
++   The space that mysqlnd_res_meta::read_metadata() reserves after a row of the text protocol
++   for the text of a BIT field, from the length the server declared for the field, without
++   the trailing \0 */
++static size_t
++php_mysqlnd_bit_field_text_len(const MYSQLND_FIELD * const field)
++{
++	/* .length is in bits */
++	size_t field_len = field->length / 8;
++
++	if (field->length % 8) {
++		++field_len;
++	}
++	switch (field_len) {
++		case 8:
++		case 7:
++		case 6:
++		case 5:
++			return 20;
++		case 4:
++			return 10;
++		case 3:
++			return 8;
++		case 2:
++			return 5;
++		case 1:
++			return 3;
++	}
++	return 0;
++}
++/* }}} */
++
++
+ /* {{{ php_mysqlnd_rowp_read_text_protocol */
+ enum_func_status
+ php_mysqlnd_rowp_read_text_protocol_aux(MYSQLND_MEMORY_POOL_CHUNK * row_buffer, zval ** fields,
+@@ -1897,6 +1934,29 @@ php_mysqlnd_rowp_read_text_protocol_aux(MYSQLND_MEMORY_POOL_CHUNK * row_buffer,
+ 				  later in this function there will be an advancement.
+ 				*/
+ 				p -= len;
++				{
++					/*
++					  The text is written after the row, into the space reserved for it from
++					  the length the server declared for the field (see above). The value of the
++					  row comes from the server too: it must not need more than that space.
++					*/
++					char tmp[MAX_LENGTH_OF_LONG + 1];
++					size_t text_len = 0;
++
++					if (Z_TYPE_PP(current_field) == IS_LONG) {
++						text_len = snprintf(tmp, sizeof(tmp), "%ld", Z_LVAL_PP(current_field));
++					} else if (Z_TYPE_PP(current_field) == IS_STRING) {
++						text_len = Z_STRLEN_PP(current_field);
++					}
++					if (text_len > php_mysqlnd_bit_field_text_len(&fields_metadata[i])) {
++						zval_dtor(*current_field);
++						php_error_docref(NULL TSRMLS_CC, E_WARNING, "Malformed server packet. BIT field value longer than the declared field length");
++						for (; current_field < end_field; current_field++) {
++							ZVAL_NULL(*current_field);
++						}
++						DBG_RETURN(FAIL);
++					}
++				}
+ 				if (Z_TYPE_PP(current_field) == IS_LONG) {
+ 					bit_area += 1 + sprintf((char *)start, "%ld", Z_LVAL_PP(current_field));
+ 					ZVAL_STRINGL(*current_field, (char *) start, bit_area - start - 1, copy_data);

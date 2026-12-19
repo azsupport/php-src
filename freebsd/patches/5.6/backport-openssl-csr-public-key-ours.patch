@@ -2,9 +2,10 @@ Description: openssl_csr_get_public_key() with OpenSSL 3 (FreeBSD 14/15 base): t
 Origin: azsupport, as php-src commit 26a51e8d7a60 (Nikita Popov, 09.08.2021, PHP 8.1: "The workaround with cloning the X509_REQ no longer works in OpenSSL 3. Instead extract the public key portion by round tripping through PEM."); the patch audit of 04.12.2026
 
 diff --git a/ext/openssl/openssl.c b/ext/openssl/openssl.c
+index f2be7556b8..739a9eb3c1 100644
 --- a/ext/openssl/openssl.c
 +++ b/ext/openssl/openssl.c
-@@ -3276,6 +3276,23 @@
+@@ -3405,6 +3405,23 @@ PHP_FUNCTION(openssl_csr_get_public_key)
  	X509_REQ_free(csr);
  #endif
  

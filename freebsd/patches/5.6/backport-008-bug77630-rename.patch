@@ -1,10 +1,10 @@
-Description: bug #77630: Safer rename() procedure
-Origin: php-src commit e3133e4db70476fb7adfdedb738483e2255ce0e1 (Stanislav Malyshev, 04.03.2019, PHP-7.1), adapted to PHP 5.6 by Anatol Belski in microsoft/php-src PHP-5.6-security-backports-openssl11 (0c78ce21f9)
+Description: bug #77630: Safer rename() procedure; between file systems (EXDEV) the copy goes on when chown() or chmod() of it fails with EPERM and fails at the other errors, the two conditions as php-src has them (errno != EPERM): the port in microsoft/php-src had them the other way round (formerly backport-rename-exdev-eperm-ours.patch)
+Origin: php-src commit e3133e4db70476fb7adfdedb738483e2255ce0e1 (Stanislav Malyshev, 04.03.2019, PHP-7.1), adapted to PHP 5.6 by Anatol Belski in microsoft/php-src PHP-5.6-security-backports-openssl11 (0c78ce21f9); the two conditions by aZBSD.com, aZsupport.com (the review of 14.12.2026)
 Via: microsoft/php-src PHP-5.6-security-backports-openssl11 0c78ce21f9 (Anatol Belski, 06.03.2019)
-Compared: 0c78ce21f9 of microsoft/php-src PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (8 lines of code his own, 10 of php-src not as they are); our own port not made in this review
+Compared: 0c78ce21f9 of microsoft/php-src PHP-5.6-security-backports-openssl11 against the fix of php-src: combined: his port of the php-src fix to 5.6 with the two conditions of php-src (errno != EPERM) in place of his
 
 diff --git a/main/streams/plain_wrapper.c b/main/streams/plain_wrapper.c
-index f472bad4b9..3e114a64ea 100644
+index f472bad4b9..79187a5c61 100644
 --- a/main/streams/plain_wrapper.c
 +++ b/main/streams/plain_wrapper.c
 @@ -1126,34 +1126,50 @@ static int php_plain_files_rename(php_stream_wrapper *wrapper, const char *url_f
@@ -21,6 +21,11 @@ index f472bad4b9..3e114a64ea 100644
 +					success = 1;
  #  if !defined(TSRM_WIN32) && !defined(NETWARE)
 -					if (VCWD_CHMOD(url_to, sb.st_mode)) {
+-						if (errno == EPERM) {
+-							php_error_docref2(NULL TSRMLS_CC, url_from, url_to, E_WARNING, "%s", strerror(errno));
+-							VCWD_UNLINK(url_from);
+-							return 1;
+-						}
 +					/*
 +					 * Try to set user and permission info on the target.
 +					 * If we're not root, then some of these may fail.
@@ -29,15 +34,11 @@ index f472bad4b9..3e114a64ea 100644
 +					 * access to the file in the meantime.
 +					 */
 +					if (VCWD_CHOWN(url_to, sb.st_uid, sb.st_gid)) {
-+						php_error_docref2(NULL TSRMLS_CC, url_from, url_to, E_WARNING, "%s", strerror(errno));
- 						if (errno == EPERM) {
--							php_error_docref2(NULL TSRMLS_CC, url_from, url_to, E_WARNING, "%s", strerror(errno));
--							VCWD_UNLINK(url_from);
--							return 1;
-+							success = 0;
- 						}
--						php_error_docref2(NULL TSRMLS_CC, url_from, url_to, E_WARNING, "%s", strerror(errno));
+ 						php_error_docref2(NULL TSRMLS_CC, url_from, url_to, E_WARNING, "%s", strerror(errno));
 -						return 0;
++						if (errno != EPERM) {
++							success = 0;
++						}
  					}
 -					if (VCWD_CHOWN(url_to, sb.st_uid, sb.st_gid)) {
 -						if (errno == EPERM) {
@@ -46,7 +47,7 @@ index f472bad4b9..3e114a64ea 100644
  							php_error_docref2(NULL TSRMLS_CC, url_from, url_to, E_WARNING, "%s", strerror(errno));
 -							VCWD_UNLINK(url_from);
 -							return 1;
-+							if (errno == EPERM) {
++							if (errno != EPERM) {
 +								success = 0;
 +							}
  						}

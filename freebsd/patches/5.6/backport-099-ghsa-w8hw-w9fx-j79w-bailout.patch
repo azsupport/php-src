@@ -1,7 +1,7 @@
-Description: GHSA-w8hw-w9fx-j79w, GHSA-6wmf-4rv5-p3rp (CVE-2026-109618, CVE-2026-109619): Avoid state corruption via bailout
-Origin: php-src commit 712e60f9edfd03f0960fc4fc3c2c375f42b90aa2 (Arnaud Le Blanc, 18.10.2026, PHP-7.4-CVE-2026-109618-109619), adapted to PHP 5.6 by Ondřej Surý in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (31c78f16bd)
+Description: GHSA-w8hw-w9fx-j79w, GHSA-6wmf-4rv5-p3rp (CVE-2026-109618, CVE-2026-109619): Avoid state corruption via bailout; with what the official fix (php-src 802c21075308) has and the port of 31c78f16bd leaves out, and what our own port reset besides (formerly backport-php2shell-ours.patch): "Out of memory" of the persistent allocator wrappers (__zend_malloc(), __zend_realloc()) ends with _exit() as zend_out_of_memory() of the official fix, not exit(), so that no atexit handler runs in that state; the header value of a multipart part is skipped with isspace((unsigned char)), as in the official fix (the one ctype call backport-unsigned-char-ctype.patch does not reach, GHSA-m8rr-4c36-8gq4); shutdown_executor() leaves no pointer to freed memory behind: the user error and exception handlers, their three stacks (zend_ptr_stack_destroy() keeps the freed pointer), EG(exception_class) and the autoload guard table EG(in_autoload) are reset after they are destroyed, as the official fix resets what PHP 7.4 does not destroy; php_request_shutdown_for_hook() (exported for SAPIs outside this tree, none here calls it) resets the freed $_GET, $_POST ... pointers as php_request_shutdown() does. All of it was in backport-php2shell-1.patch and backport-php2shell-2-extra.patch until b08e236562 (20.11.2026).
+Origin: php-src commit 712e60f9edfd03f0960fc4fc3c2c375f42b90aa2 (Arnaud Le Blanc, 18.10.2026, PHP-7.4-CVE-2026-109618-109619), adapted to PHP 5.6 by Ondřej Surý in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (31c78f16bd); azsupport, from our port of php-src 802c21075308 (PHP 7.4, Arnaud Le Blanc) of 22.10.2026; the patch audit of 04.12.2026
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 31c78f16bd (Ondřej Surý, 20.11.2026)
-Compared: 31c78f16bd of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (105 lines of code his own, 213 of php-src not as they are); our own port not made in this review
+Compared: 31c78f16bd of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: combined: his port of the php-src fix to 5.6 (105 lines of code his own, 213 of php-src not as they are), with ours over it (see Description)
 
 diff --git a/Zend/zend_API.c b/Zend/zend_API.c
 index 0757cc9261..89cdca5ffc 100644
@@ -227,10 +227,20 @@ index c7babe12b7..f84d25ae93 100644
  	return emalloc_rel(str_size);
  }
 diff --git a/Zend/zend_alloc.h b/Zend/zend_alloc.h
-index 719f9c5cae..dab0599a08 100644
+index 719f9c5cae..b59978b725 100644
 --- a/Zend/zend_alloc.h
 +++ b/Zend/zend_alloc.h
-@@ -57,6 +57,12 @@ ZEND_API char *zend_strndup(const char *s, unsigned int length) ZEND_ATTRIBUTE_M
+@@ -26,6 +26,9 @@
+ 
+ #include "../TSRM/TSRM.h"
+ #include "zend.h"
++#ifdef HAVE_UNISTD_H
++# include <unistd.h>
++#endif
+ 
+ #ifndef ZEND_MM_ALIGNMENT
+ # define ZEND_MM_ALIGNMENT 8
+@@ -57,6 +60,12 @@ ZEND_API char *zend_strndup(const char *s, unsigned int length) ZEND_ATTRIBUTE_M
  ZEND_API void *_emalloc(size_t size ZEND_FILE_LINE_DC ZEND_FILE_LINE_ORIG_DC) ZEND_ATTRIBUTE_MALLOC ZEND_ATTRIBUTE_ALLOC_SIZE(1);
  ZEND_API void *_safe_emalloc(size_t nmemb, size_t size, size_t offset ZEND_FILE_LINE_DC ZEND_FILE_LINE_ORIG_DC) ZEND_ATTRIBUTE_MALLOC;
  ZEND_API void *_safe_emalloc_string(size_t nmemb, size_t size, size_t offset ZEND_FILE_LINE_DC ZEND_FILE_LINE_ORIG_DC) ZEND_ATTRIBUTE_MALLOC;
@@ -243,8 +253,26 @@ index 719f9c5cae..dab0599a08 100644
  ZEND_API void *_safe_malloc(size_t nmemb, size_t size, size_t offset) ZEND_ATTRIBUTE_MALLOC;
  ZEND_API void _efree(void *ptr ZEND_FILE_LINE_DC ZEND_FILE_LINE_ORIG_DC);
  ZEND_API void *_ecalloc(size_t nmemb, size_t size ZEND_FILE_LINE_DC ZEND_FILE_LINE_ORIG_DC) ZEND_ATTRIBUTE_MALLOC ZEND_ATTRIBUTE_ALLOC_SIZE2(1,2);
+@@ -99,7 +108,7 @@ inline static void * __zend_malloc(size_t len)
+ 		return tmp;
+ 	}
+ 	fprintf(stderr, "Out of memory\n");
+-	exit(1);
++	_exit(1);
+ }
+ 
+ inline static void * __zend_calloc(size_t nmemb, size_t len)
+@@ -116,7 +125,7 @@ inline static void * __zend_realloc(void *p, size_t len)
+ 		return p;
+ 	}
+ 	fprintf(stderr, "Out of memory\n");
+-	exit(1);
++	_exit(1);
+ }
+ 
+ 
 diff --git a/Zend/zend_execute_API.c b/Zend/zend_execute_API.c
-index bf754d25df..a7a7b9ba2a 100644
+index bf754d25df..802d2f1c11 100644
 --- a/Zend/zend_execute_API.c
 +++ b/Zend/zend_execute_API.c
 @@ -307,6 +307,10 @@ void shutdown_executor(TSRMLS_D) /* {{{ */
@@ -258,6 +286,26 @@ index bf754d25df..a7a7b9ba2a 100644
  	zend_try {
  		clean_non_persistent_constants(TSRMLS_C);
  	} zend_end_try();
+@@ -328,6 +332,19 @@ void shutdown_executor(TSRMLS_D) /* {{{ */
+ 		}
+ 	} zend_end_try();
+ 
++	/* May be used by an error before the next init_executor(): the stacks are
++	 * destroyed above (zend_ptr_stack_destroy() leaves the freed pointer in
++	 * them) and the autoload guard table is freed, or a bailout out of the
++	 * blocks above left them and the handlers behind (the official fix resets
++	 * them where PHP 7.4 and later do not destroy them). */
++	EG(user_error_handler) = NULL;
++	EG(user_exception_handler) = NULL;
++	memset(&EG(user_error_handlers_error_reporting), 0, sizeof(EG(user_error_handlers_error_reporting)));
++	memset(&EG(user_error_handlers), 0, sizeof(EG(user_error_handlers)));
++	memset(&EG(user_exception_handlers), 0, sizeof(EG(user_exception_handlers)));
++	EG(exception_class) = NULL;
++	EG(in_autoload) = NULL;
++
+ 	zend_shutdown_fpu(TSRMLS_C);
+ 
+ 	EG(active) = 0;
 diff --git a/Zend/zend_llist.c b/Zend/zend_llist.c
 index 3d597a3732..5be49408f0 100644
 --- a/Zend/zend_llist.c
@@ -374,10 +422,19 @@ index 49ffc1c9a4..660012dabe 100644
  	SG(request_info).headers_read = 0;
  	SG(global_request_time) = 0;
 diff --git a/main/main.c b/main/main.c
-index 66da1881d4..68678ae293 100644
+index 66da1881d4..4097e8821d 100644
 --- a/main/main.c
 +++ b/main/main.c
-@@ -1881,6 +1881,8 @@ void php_request_shutdown(void *dummy)
+@@ -1785,6 +1785,8 @@ void php_request_shutdown_for_hook(void *dummy)
+ 		for (i = 0; i < NUM_TRACK_VARS; i++) {
+ 			if (PG(http_globals)[i]) {
+ 				zval_ptr_dtor(&PG(http_globals)[i]);
++				/* May be accessed before php_request_startup() */
++				PG(http_globals)[i] = NULL;
+ 			}
+ 		}
+ 	} zend_end_try();
+@@ -1881,6 +1883,8 @@ void php_request_shutdown(void *dummy)
  		for (i=0; i<NUM_TRACK_VARS; i++) {
  			if (PG(http_globals)[i]) {
  				zval_ptr_dtor(&PG(http_globals)[i]);
@@ -386,7 +443,7 @@ index 66da1881d4..68678ae293 100644
  			}
  		}
  	} zend_end_try();
-@@ -1938,6 +1940,9 @@ void php_request_shutdown(void *dummy)
+@@ -1938,6 +1942,9 @@ void php_request_shutdown(void *dummy)
  #ifdef HAVE_DTRACE
  	DTRACE_REQUEST_SHUTDOWN(SAFE_FILENAME(SG(request_info).path_translated), SAFE_FILENAME(SG(request_info).request_uri), (char *)SAFE_FILENAME(SG(request_info).request_method));
  #endif /* HAVE_DTRACE */
@@ -428,7 +485,7 @@ index fbd9562e8d..606a4b03d6 100644
  			switch (arg) {
  				case PARSE_POST:
 diff --git a/main/rfc1867.c b/main/rfc1867.c
-index 1efd28298e..5df66f760f 100644
+index 77974edaed..796f62ccf5 100644
 --- a/main/rfc1867.c
 +++ b/main/rfc1867.c
 @@ -400,6 +400,14 @@ static int find_boundary(multipart_buffer *self, char *boundary TSRMLS_DC)
@@ -460,7 +517,7 @@ index 1efd28298e..5df66f760f 100644
 +				key = NULL;
 +			} else {
 +				key = estrdup(line);
-+				do { value++; } while(isspace(*value));
++				do { value++; } while(isspace((unsigned char)*value));
 +				smart_str_appends(&buf_value, value);
 +			}
  		} else if (buf_value.c) { /* If no ':' on the line, add to previous line */

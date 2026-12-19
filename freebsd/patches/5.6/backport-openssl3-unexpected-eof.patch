@@ -3,7 +3,7 @@ Origin: php-src commit 74f75db0c3665677ec006cd379fd561feacffdc6 (Jakub Zelenka, 
 
 diff --git a/ext/openssl/tests/bug79589.phpt b/ext/openssl/tests/bug79589.phpt
 new file mode 100644
-index 00000000..c778afdc
+index 0000000000..c778afdcb1
 --- /dev/null
 +++ b/ext/openssl/tests/bug79589.phpt
 @@ -0,0 +1,20 @@
@@ -28,10 +28,10 @@ index 00000000..c778afdc
 +--EXPECT--
 +string
 diff --git a/ext/openssl/xp_ssl.c b/ext/openssl/xp_ssl.c
-index ce7567a9..540543a6 100644
+index af7eed2690..df71c76fc2 100644
 --- a/ext/openssl/xp_ssl.c
 +++ b/ext/openssl/xp_ssl.c
-@@ -1528,6 +1528,11 @@ int php_openssl_setup_crypto(php_stream *stream,
+@@ -1546,6 +1546,11 @@ int php_openssl_setup_crypto(php_stream *stream,
  	ssl_ctx_options &= ~SSL_OP_DONT_INSERT_EMPTY_FRAGMENTS;
  #endif
  
