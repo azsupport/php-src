@@ -58,7 +58,7 @@ FreeBSD.
 | Несколько версий рядом | PHP 5.6, 7.4, 8.1, 8.2, 8.3, 8.4, 8.5 и 8.6: пакетами репозитория azbsd (ядро `phpXY` и по пакету на модуль или `phpXY-static`, собранный на сервере) все в `/usr/local`, с версией в именах (`bin/php84`, `sbin/php-fpm84` со своим rc.d-скриптом `php_fpm84`, `etc/php84`), или каждая в своём `/usr/local/phpXY`; у каждой свой файл модуля Apache (`libphp86.so`, …, `libphp56.so`) |
 | Скорость | пакеты [azsupport/ports](https://github.com/azsupport/ports) собирают PHP на GCC 16: с ним Zend VM держит свои регистры в глобальных регистровых переменных (у clang их нет): `Zend/bench.php` и `micro_bench.php` на 33–44% быстрее, чем с clang 19 базовой системы, у 7.4 и на 36–38% у 8.3 без OPcache (5–15% с его JIT), и через `libphp.so` mod_php — столько же (по замерам бенчмарка сборок, он хранится приватно) |
 | Скрипты | [`config-check.sh`](tools/config-check.sh) записывает опции configure того PHP, что стоит на сервере; [`azbsd-ports.sh`](tools/azbsd-ports.sh) ставит пакеты azbsd или выбирает, что войдёт в PHP, диалогами — как `make config` портов, — и собирает его пакет |
-| Пакеты | репозиторий pkg [azbsd](#пакеты-репозиторий-azbsd) для FreeBSD 15, собранный из портов FreeBSD в [azsupport/ports](https://github.com/azsupport/ports), <!--n:packages-->850 пакетов<!--/n--> для x86-64-v3 и x86-64-v2: PHP этого форка так, как он в портах (ядро `phpXY`, модуль Apache `apache24-phpXY` и по пакету на модуль), nginx, `curl`, `ffmpeg`, `imagemagick6`, `imagemagick7`, OpenSearch и остальное (их библиотеки — пакет `azbsd`) |
+| Пакеты | репозиторий pkg [azbsd](#пакеты-репозиторий-azbsd) для FreeBSD 15, собранный из портов FreeBSD в [azsupport/ports](https://github.com/azsupport/ports), <!--n:packages-->851 пакет<!--/n--> для x86-64-v3 и x86-64-v2: PHP этого форка так, как он в портах (ядро `phpXY`, модуль Apache `apache24-phpXY` и по пакету на модуль), nginx, `curl`, `ffmpeg`, `imagemagick6`, `imagemagick7`, OpenSearch и остальное (их библиотеки — пакет `azbsd`) |
 | Проверки | ежедневная [проверка апстрима](#проверка-апстрима): встроенный код, порты FreeBSD и конец поддержки PHP |
 
 Не связано с PHP Group, Remi Collet и проектом FreeBSD.
@@ -109,10 +109,10 @@ PHP, собранный на сервере из тарбола релиза: [�
 ([проверка апстрима](#проверка-апстрима), [`freebsd/remi.conf`](freebsd/remi.conf)).
 
 **Наши патчи и патчи Remi Collet.** Где его ветка и наш патч закрывают одно и то же, ни один не заменяет
-другой, пока не сравнён код: остаётся лучший, а что лучше в другом — добавляется к нему. Из <!--n:remi_compared-->108 пар<!--/n-->,
+другой, пока не сравнён код: остаётся лучший, а что лучше в другом — добавляется к нему. Из <!--n:remi_compared-->546 пар<!--/n-->,
 сверенных код против кода (на <!--n:remi_day-->19.12.2026<!--/n-->), его коммит — патч исправления в
-<!--n:remi_theirs-->73<!--/n-->, наш идёт поверх него в <!--n:remi_combined-->10<!--/n--> (где наш делает больше), к
-ветке неприменимы — <!--n:remi_not_needed-->5<!--/n-->.
+<!--n:remi_theirs-->213<!--/n-->, наш идёт поверх него в <!--n:remi_combined-->59<!--/n--> (где наш делает больше), к
+ветке неприменимы — <!--n:remi_not_needed-->95<!--/n-->.
 
 **Релиз безопасности PHP от 17.12.2026** (PHP 8.2.37, 8.3.38, 8.4.29, 8.5.14 и 8.6.1: GHSA-6mvj-rw88-vq2q,
 GHSA-q3c8-9r63-7m6r, GHSA-626f-5vcj-8h2p, GHSA-2cjx-4p9f-p5vq, GHSA-q8fm-p8fx-h6r6, GHSA-2pc2-jj6q-5rph,
