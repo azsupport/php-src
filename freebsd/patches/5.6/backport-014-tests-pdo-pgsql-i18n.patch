@@ -1,0 +1,98 @@
+Description: the pdo_pgsql tests independent of the language of the PostgreSQL server
+Origin: php-src commit d07a6fdedfa3d894024f33431cad10d6c64d428f (Christoph M. Becker, 12.04.2019, PHP-7.2), adapted to PHP 5.6 by Christoph M. Becker in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (163c0148d3)
+Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 163c0148d3 (Christoph M. Becker, 12.04.2019)
+
+diff --git a/ext/pdo_pgsql/tests/bug_33876.phpt b/ext/pdo_pgsql/tests/bug_33876.phpt
+index 15c4275d80..45c65c6663 100644
+--- a/ext/pdo_pgsql/tests/bug_33876.phpt
++++ b/ext/pdo_pgsql/tests/bug_33876.phpt
+@@ -88,10 +88,7 @@
+ } else {
+ 	print_r($res->fetchAll(PDO::FETCH_ASSOC));
+ }
+-
+-
+-
+---EXPECT--
++--EXPECTF--
+ Array
+ (
+     [0] => Array
+@@ -120,7 +117,7 @@
+ (
+     [0] => 22P02
+     [1] => 7
+-    [2] => ERROR:  invalid input syntax for type boolean: ""
++    [2] => %s:  %sboolean%s
+ )
+ EMUL
+ Array
+@@ -151,5 +148,5 @@
+ (
+     [0] => 22P02
+     [1] => 7
+-    [2] => ERROR:  invalid input syntax for type boolean: ""
++    [2] => %s:  %sboolean%s
+ )
+diff --git a/ext/pdo_pgsql/tests/copy_from.phpt b/ext/pdo_pgsql/tests/copy_from.phpt
+index de1140dfea..d2f1003f22 100644
+--- a/ext/pdo_pgsql/tests/copy_from.phpt
++++ b/ext/pdo_pgsql/tests/copy_from.phpt
+@@ -124,7 +124,7 @@
+ 	@unlink($f);
+ }
+ ?>
+---EXPECT--
++--EXPECTF--
+ Preparing test file and array for CopyFrom tests
+ Testing pgsqlCopyFromArray() with default parameters
+ bool(true)
+@@ -259,7 +259,7 @@
+   NULL
+ }
+ Testing pgsqlCopyFromArray() with error
+-Exception: SQLSTATE[42P01]: Undefined table: 7 ERROR:  relation "test_error" does not exist
++Exception: SQLSTATE[42P01]: Undefined table: 7 %s:  %stest_error%s
+ Testing pgsqlCopyFromFile() with default parameters
+ bool(true)
+ array(6) {
+@@ -393,7 +393,7 @@
+   NULL
+ }
+ Testing pgsqlCopyFromFile() with error
+-Exception: SQLSTATE[42P01]: Undefined table: 7 ERROR:  relation "test_error" does not exist
++Exception: SQLSTATE[42P01]: Undefined table: 7 %s:  %stest_error%s
+ Testing pgsqlCopyFromFile() with non existing file
+ Exception: SQLSTATE[HY000]: General error: 7 Unable to open the file
+ 
+diff --git a/ext/pdo_pgsql/tests/copy_to.phpt b/ext/pdo_pgsql/tests/copy_to.phpt
+index 7bc46c6e0b..c018727d5d 100644
+--- a/ext/pdo_pgsql/tests/copy_to.phpt
++++ b/ext/pdo_pgsql/tests/copy_to.phpt
+@@ -77,7 +77,7 @@
+ 	@unlink($filename);
+ }
+ ?>
+---EXPECT--
++--EXPECTF--
+ Preparing test table for CopyTo tests
+ Testing pgsqlCopyToArray() with default parameters
+ array(3) {
+@@ -116,7 +116,7 @@
+ "
+ }
+ Testing pgsqlCopyToArray() with error
+-Exception: SQLSTATE[42P01]: Undefined table: 7 ERROR:  relation "test_error" does not exist
++Exception: SQLSTATE[42P01]: Undefined table: 7 %s:  %stest_error%s
+ Testing pgsqlCopyToFile() with default parameters
+ bool(true)
+ 0	test insert 0	\N
+@@ -133,7 +133,7 @@
+ 1;NULL
+ 2;NULL
+ Testing pgsqlCopyToFile() with error
+-Exception: SQLSTATE[42P01]: Undefined table: 7 ERROR:  relation "test_error" does not exist
++Exception: SQLSTATE[42P01]: Undefined table: 7 %s:  %stest_error%s
+ Testing pgsqlCopyToFile() to unwritable file
+ Exception: SQLSTATE[HY000]: General error: 7 Unable to open the file for writing
+ 

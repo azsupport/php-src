@@ -1,0 +1,28 @@
+Description: GH-12702: Libxml2 2.12.0 issue building from src
+Origin: php-src commit 6a76e5d0a2dcf46b4ab74cc3ffcbfeb860c4fdb3 (Niels Dossche, 22.11.2023, PHP-8.1)
+Via: remicollet/php-src-security PHP-7.4-security-backports 3faf7b2017 (Remi Collet, 17.03.2025)
+
+diff --git a/ext/dom/document.c b/ext/dom/document.c
+index af06fb4124..f8071774b9 100644
+--- a/ext/dom/document.c
++++ b/ext/dom/document.c
+@@ -25,6 +25,7 @@
+ #if HAVE_LIBXML && HAVE_DOM
+ #include "php_dom.h"
+ #include <libxml/SAX.h>
++#include <libxml/xmlsave.h>
+ #ifdef LIBXML_SCHEMAS_ENABLED
+ #include <libxml/relaxng.h>
+ #include <libxml/xmlschemas.h>
+diff --git a/ext/libxml/php_libxml.h b/ext/libxml/php_libxml.h
+index 92028d5703..6f3295b524 100644
+--- a/ext/libxml/php_libxml.h
++++ b/ext/libxml/php_libxml.h
+@@ -37,6 +37,7 @@ extern zend_module_entry libxml_module_entry;
+ 
+ #include "zend_smart_str.h"
+ #include <libxml/tree.h>
++#include <libxml/parser.h>
+ 
+ #define LIBXML_SAVE_NOEMPTYTAG 1<<2
+ 

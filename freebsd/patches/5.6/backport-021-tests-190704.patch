@@ -1,0 +1,334 @@
+Description: test expectations fixed: dom, mysqli, openssl, phar, simplexml, standard (by Holly Li for Microsoft)
+Origin: remicollet/php-src-security PHP-5.6-security-backports-openssl11 commit ab48bc89c5 (Holly Li (WIPRO LIMITED), 03.07.2019)
+Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 ab48bc89c5 (Christoph M. Becker, 04.07.2019)
+
+diff --git a/ext/dom/tests/dom005.phpt b/ext/dom/tests/dom005.phpt
+index 715aec4024..d7e828cc32 100644
+--- a/ext/dom/tests/dom005.phpt
++++ b/ext/dom/tests/dom005.phpt
+@@ -5,7 +5,7 @@
+ --FILE--
+ <?php
+ $dom = new domdocument;
+-$dom->loadHTMLFile(dirname(__FILE__)."/test.html");
++$dom->loadHTMLFile(dirname(__FILE__)."/test.html", LIBXML_NOBLANKS);
+ print  "--- save as XML\n";
+ 
+ print adjustDoctype($dom->saveXML());
+@@ -16,7 +16,6 @@
+ function adjustDoctype($xml) {
+     return str_replace(array("DOCTYPE HTML",'<p>','</p>'),array("DOCTYPE html",'',''),$xml);
+ }
+-
+ --EXPECT--
+ --- save as XML
+ <?xml version="1.0" standalone="yes"?>
+diff --git a/ext/mysqli/tests/bug68077.phpt b/ext/mysqli/tests/bug68077.phpt
+index 3b6fa92ae3..639603aa50 100644
+--- a/ext/mysqli/tests/bug68077.phpt
++++ b/ext/mysqli/tests/bug68077.phpt
+@@ -17,6 +17,9 @@
+ mysqli_close($link);
+ ?>
+ --INI--
++mysqli.allow_local_infile=1
++mysqli.allow_persistent=1
++mysqli.max_persistent=1
+ open_basedir=
+ --FILE--
+ <?php
+@@ -41,7 +44,7 @@
+ 	if (!$link->query("SELECT 1 FROM DUAL"))
+ 		printf("[005] [%d] %s\n", $link->errno, $link->error);
+ 
+-	if (!$link->query("LOAD DATA LOCAL INFILE '" . __DIR__  . "/bug53503.data' INTO TABLE test")) {
++	if (!$link->query("LOAD DATA LOCAL INFILE '" . str_replace("\\", "/", __DIR__)  . "/bug53503.data' INTO TABLE test")) {
+ 		printf("[006] [%d] %s\n", $link->errno, $link->error);
+ 		echo "bug\n";
+ 	} else {
+@@ -74,7 +77,7 @@
+ 
+ unlink('bug53503.data');
+ ?>
+---EXPECTF--
++--EXPECT--
+ done
+ [006] [2000] open_basedir restriction in effect. Unable to open file
+ done
+diff --git a/ext/mysqli/tests/mysqli_expire_password.phpt b/ext/mysqli/tests/mysqli_expire_password.phpt
+index 4fdf902c79..4a3e8836d2 100644
+--- a/ext/mysqli/tests/mysqli_expire_password.phpt
++++ b/ext/mysqli/tests/mysqli_expire_password.phpt
+@@ -126,11 +126,10 @@
+ 	mysqli_query($link, 'DROP USER expiretest@localhost');
+ ?>
+ --EXPECTF--
+-
+-Warning: mysqli_real_connect(): (HY000/1862): %s in %s on line %d
++Warning: mysqli%sconnect(): (HY000/1862): %s in %s on line %d
+ [001] Cannot connect [1862] %s
+ 
+-Warning: mysqli_real_connect(): (HY000/1862): %s in %s on line %d
++Warning: mysqli%sconnect(): (HY000/1862): %s in %s on line %d
+ [003] Cannot connect [1862] %s
+ [006] Connect allowed, query fail, [1820] %s
+ [008] Connect allowed, pw set, [0%A
+diff --git a/ext/phar/tests/bug69720.phpt b/ext/phar/tests/bug69720.phpt
+index 43b701d014..c0f76c7a0e 100644
+--- a/ext/phar/tests/bug69720.phpt
++++ b/ext/phar/tests/bug69720.phpt
+@@ -22,10 +22,9 @@
+ }
+ ?>
+ --EXPECTF--
+-
+ MY_METADATA_NULL
+ 
+-Warning: file_get_contents(phar:///%s): failed to open stream: phar error: "test.php" is not a file in phar "%s.phar" in %s.php on line %d
++Warning: file_get_contents(phar://%s): failed to open stream: phar error: "test.php" is not a file in phar "%s.phar" in %s.php on line %d
+ array(1) {
+   ["whatever"]=>
+   int(123)
+diff --git a/ext/phar/tests/bug77396.phpt b/ext/phar/tests/bug77396.phpt
+index ede25ff81f..03a4684ca7 100644
+--- a/ext/phar/tests/bug77396.phpt
++++ b/ext/phar/tests/bug77396.phpt
+@@ -8,7 +8,7 @@
+ $phar = new PharData($path);
+ ?>
+ --EXPECTF--
+-Fatal error: Uncaught UnexpectedValueException: Phar creation or opening failed in %s%ebug77396.php:%d
++Fatal error: Uncaught exception 'UnexpectedValueException' with message 'Phar creation or opening failed' in %s%ebug77396.php:%d
+ Stack trace:
+ #0 %s%ebug77396.php(%d): PharData->__construct(%s)
+ #1 {main}
+diff --git a/ext/phar/tests/create_path_error.phpt b/ext/phar/tests/create_path_error.phpt
+index d457deb22d..3449b07fc6 100644
+--- a/ext/phar/tests/create_path_error.phpt
++++ b/ext/phar/tests/create_path_error.phpt
+@@ -75,10 +75,10 @@ function error_handler($errno, $errmsg)
+ 6:
+ 7:
+ 8:
+-9:Error: file_put_contents(phar:///%s): failed to open stream: phar error: invalid path "%s" contains illegal character
+-10:Error: file_put_contents(phar:///%s): failed to open stream: phar error: invalid path "%s" contains illegal character
+-11:Error: file_put_contents(phar:///%s): failed to open stream: phar error: invalid path "%s" contains illegal character
+-12:Error: file_put_contents(phar:///%s): failed to open stream: phar error: invalid path "%s" contains illegal character
+-13:Error: file_put_contents(phar:///%s): failed to open stream: phar error: invalid path "%s" contains illegal character
++9:Error: file_put_contents(phar://%s): failed to open stream: phar error: invalid path "%s" contains illegal character
++10:Error: file_put_contents(phar://%s): failed to open stream: phar error: invalid path "%s" contains illegal character
++11:Error: file_put_contents(phar://%s): failed to open stream: phar error: invalid path "%s" contains illegal character
++12:Error: file_put_contents(phar://%s): failed to open stream: phar error: invalid path "%s" contains illegal character
++13:Error: file_put_contents(phar://%s): failed to open stream: phar error: invalid path "%s" contains illegal character
+ Error: Phar::offsetSet() expects parameter 1 to be a valid path, string given===DONE===
+ 
+diff --git a/ext/simplexml/tests/008.phpt b/ext/simplexml/tests/008.phpt
+index 8734ba4a46..f6c41f43e5 100644
+--- a/ext/simplexml/tests/008.phpt
++++ b/ext/simplexml/tests/008.phpt
+@@ -42,7 +42,5 @@
+ array(0) {
+ }
+ 
+-Warning: SimpleXMLElement::xpath(): Invalid expression in %s on line %d
+-
+-Warning: SimpleXMLElement::xpath(): xmlXPathEval: evaluation failed in %s on line %d
++Warning: SimpleXMLElement::xpath(): Invalid expression in %s on line %d%A
+ bool(false)
+diff --git a/ext/standard/tests/file/bug41655_1.phpt b/ext/standard/tests/file/bug41655_1.phpt
+index 62d64dfb1e..618a04667e 100644
+--- a/ext/standard/tests/file/bug41655_1.phpt
++++ b/ext/standard/tests/file/bug41655_1.phpt
+@@ -1,5 +1,11 @@
+ --TEST--
+ Bug #41655 (open_basedir bypass via glob()) 1/2
++--SKIPIF--
++<?php
++if (substr(PHP_OS, 0, 3) == 'WIN') {
++    die('skip not for Windows');
++}
++?>
+ --CREDITS--
+ Dave Kelsey <d_kelsey@uk.ibm.com>
+ --INI--
+diff --git a/ext/standard/tests/file/pathinfo_basic1-win32.phpt b/ext/standard/tests/file/pathinfo_basic1-win32.phpt
+index 9e84b99790..2adf90bc94 100644
+--- a/ext/standard/tests/file/pathinfo_basic1-win32.phpt
++++ b/ext/standard/tests/file/pathinfo_basic1-win32.phpt
+@@ -71,7 +71,7 @@
+ 
+ echo "Done\n";
+ ?>
+---EXPECTF--
++--EXPECT--
+ *** Testing basic functions of pathinfo() ***
+ -- Iteration 1 --
+ string(0) ""
+@@ -99,42 +99,42 @@
+ }
+ -- Iteration 3 --
+ string(2) "c:"
+-string(2) "c:"
++string(1) "c"
+ string(0) ""
+-string(2) "c:"
++string(1) "c"
+ array(3) {
+   ["dirname"]=>
+   string(2) "c:"
+   ["basename"]=>
+-  string(2) "c:"
++  string(1) "c"
+   ["filename"]=>
+-  string(2) "c:"
++  string(1) "c"
+ }
+ -- Iteration 4 --
+ string(3) "c:\"
+-string(2) "c:"
++string(1) "c"
+ string(0) ""
+-string(2) "c:"
++string(1) "c"
+ array(3) {
+   ["dirname"]=>
+   string(3) "c:\"
+   ["basename"]=>
+-  string(2) "c:"
++  string(1) "c"
+   ["filename"]=>
+-  string(2) "c:"
++  string(1) "c"
+ }
+ -- Iteration 5 --
+ string(3) "c:\"
+-string(2) "c:"
++string(1) "c"
+ string(0) ""
+-string(2) "c:"
++string(1) "c"
+ array(3) {
+   ["dirname"]=>
+   string(3) "c:\"
+   ["basename"]=>
+-  string(2) "c:"
++  string(1) "c"
+   ["filename"]=>
+-  string(2) "c:"
++  string(1) "c"
+ }
+ -- Iteration 6 --
+ string(1) "."
+diff --git a/ext/standard/tests/file/pathinfo_basic2-win32.phpt b/ext/standard/tests/file/pathinfo_basic2-win32.phpt
+index c88bc25ffc..99c7265a6f 100644
+--- a/ext/standard/tests/file/pathinfo_basic2-win32.phpt
++++ b/ext/standard/tests/file/pathinfo_basic2-win32.phpt
+@@ -168,18 +168,18 @@
+ }
+ -- Iteration 9 --
+ string(3) "c:."
+-string(11) "c:afile.txt"
++string(9) "afile.txt"
+ string(3) "txt"
+-string(7) "c:afile"
++string(5) "afile"
+ array(4) {
+   ["dirname"]=>
+   string(3) "c:."
+   ["basename"]=>
+-  string(11) "c:afile.txt"
++  string(9) "afile.txt"
+   ["extension"]=>
+   string(3) "txt"
+   ["filename"]=>
+-  string(7) "c:afile"
++  string(5) "afile"
+ }
+ -- Iteration 10 --
+ string(12) "..\.\..\test"
+diff --git a/ext/standard/tests/serialize/bug64146.phpt b/ext/standard/tests/serialize/bug64146.phpt
+index 18ae78d0ce..21a0200b47 100644
+--- a/ext/standard/tests/serialize/bug64146.phpt
++++ b/ext/standard/tests/serialize/bug64146.phpt
+@@ -1,5 +1,7 @@
+ --TEST--
+ Bug #64146 (serialize incorrectly saving objects when they are cloned)
++--XFAIL--
++Bug #66085, fixed in PHP 7 expected to fail for PHP 5.6
+ --FILE--
+ <?php
+ 
+diff --git a/ext/standard/tests/streams/stream_socket_enable_crypto-win32.phpt b/ext/standard/tests/streams/stream_socket_enable_crypto-win32.phpt
+index 919fda8e5c..0f3c6092bf 100644
+--- a/ext/standard/tests/streams/stream_socket_enable_crypto-win32.phpt
++++ b/ext/standard/tests/streams/stream_socket_enable_crypto-win32.phpt
+@@ -42,6 +42,8 @@
+ 
+ Warning: stream_socket_enable_crypto(): When enabling encryption you must specify the crypto type in %s on line %d
+ bool(false)
++
++Warning: stream_socket_enable_crypto(): SSLv2 support is not compiled into the OpenSSL library PHP is linked against in %s on line %d
+ bool(false)
+ 
+ Warning: stream_socket_enable_crypto(): SSL: A request to send or receive data was disallowed because the socket is not connected and (when sending on a datagram socket using a sendto call) no address was supplied.
+diff --git a/ext/standard/tests/strings/bug65769.phpt b/ext/standard/tests/strings/bug65769.phpt
+index 23eeda9fd1..efe5788ce4 100644
+--- a/ext/standard/tests/strings/bug65769.phpt
++++ b/ext/standard/tests/strings/bug65769.phpt
+@@ -5,6 +5,9 @@
+ if (substr(PHP_OS, 0, 3) != 'WIN') {
+     die('skip Windows only');
+ }
++if (PHP_WINDOWS_VERSION_MAJOR < 10) {
++	die("skip for Windows 10 and above");
++}
+ ?>
+ --FILE--
+ <?php
+@@ -23,6 +26,9 @@
+ 		$lconv['mon_decimal_point'],
+ 		$lconv['mon_thousands_sep']
+ 	);
++	if ($locale === 'Swedish_Sweden.1252') {
++		var_dump(in_array($lconv['mon_thousands_sep'], ['.', ' ']));
++	}
+ 	echo '++++++++++++++++++++++', "\n";
+ }
+ 
+@@ -35,7 +41,8 @@
+ string(3) "SEK"
+ string(2) "kr"
+ string(1) ","
+-string(1) "."
++string(1) "%c"
++bool(true)
+ ++++++++++++++++++++++
+ string(18) "French_France.1252"
+ string(1) ","
+@@ -61,7 +68,7 @@
+ string(1) ","
+ string(1) " "
+ ++++++++++++++++++++++
+-string(25) "Czech_Czech Republic.1250"
++string(%d) "Czech_Czech%s.1250"
+ string(1) ","
+ string(1) " "
+ string(3) "CZK"
+diff --git a/ext/xmlreader/tests/bug64230.phpt b/ext/xmlreader/tests/bug64230.phpt
+index 0b070925f3..fb1ab4932f 100644
+--- a/ext/xmlreader/tests/bug64230.phpt
++++ b/ext/xmlreader/tests/bug64230.phpt
+@@ -38,11 +38,11 @@ function show_internal_errors() {
+ --EXPECTF--
+ Test
+ Internal errors TRUE
+-Internal: Specification mandate value for attribute att
++Internal: Specification mandate%A value for attribute att
+ 
+ Internal errors FALSE
+ 
+-Warning: XMLReader::read(): %s: parser error : Specification mandate value for attribute att in %s on line %d
++Warning: XMLReader::read(): %s: parser error : Specification mandate%A value for attribute att in %s on line %d
+ 
+ Warning: XMLReader::read(): <root att/> in %s on line %d
+ 

@@ -1,0 +1,111 @@
+Description: the tests of the PHP security release of 19.11.2026 made to run on the old branch: SKIPIF instead of --EXTENSIONS--, the http ServerClientTestCase.inc
+Origin: remicollet/php-src-security PHP-7.4-security-backports commit 138cbb49a8 (Ondřej Surý, 17.11.2026)
+Via: remicollet/php-src-security PHP-7.4-security-backports 138cbb49a8 (Ondřej Surý, 17.11.2026)
+
+diff --git a/ext/date/tests/GHSA-gr4f-wgx5-jpfv.phpt b/ext/date/tests/GHSA-gr4f-wgx5-jpfv.phpt
+index c76d9bf74b..9ca9866c85 100644
+--- a/ext/date/tests/GHSA-gr4f-wgx5-jpfv.phpt
++++ b/ext/date/tests/GHSA-gr4f-wgx5-jpfv.phpt
+@@ -5,9 +5,11 @@
+ --CGI--
+ --ENV--
+ QUERY_STRING=a=1&b=2
+---EXTENSIONS--
+-session
+-zend_test
++--SKIPIF--
++<?php
++if (!extension_loaded('session')) die('skip session extension not available');
++if (!extension_loaded('zend-test')) die('skip zend-test extension not available');
++?>
+ --INI--
+ error_log="{TMP}/GHSA-gr4f-wgx5-jpfv.log"
+ log_errors=1
+diff --git a/ext/phar/tests/ghsa-68fq-fh7h-f8gr.phpt b/ext/phar/tests/ghsa-68fq-fh7h-f8gr.phpt
+index e03123fcab..68a8915de6 100644
+--- a/ext/phar/tests/ghsa-68fq-fh7h-f8gr.phpt
++++ b/ext/phar/tests/ghsa-68fq-fh7h-f8gr.phpt
+@@ -1,10 +1,9 @@
+ --TEST--
+ GHSA-68fq-fh7h-f8gr (OpenSSL signature bypass by downgrading the algorithm to a keyless one)
+---EXTENSIONS--
+-phar
+-openssl
+ --SKIPIF--
+ <?php
++if (!extension_loaded("phar")) die("skip phar extension not available");
++if (!extension_loaded("openssl")) die("skip openssl extension not available");
+ if (!in_array("OpenSSL", Phar::getSupportedSignatures())) die("skip openssl support required");
+ ?>
+ --INI--
+diff --git a/ext/soap/tests/GHSA-4646-p932-gw34.phpt b/ext/soap/tests/GHSA-4646-p932-gw34.phpt
+index 8e3567d966..7c95060147 100644
+--- a/ext/soap/tests/GHSA-4646-p932-gw34.phpt
++++ b/ext/soap/tests/GHSA-4646-p932-gw34.phpt
+@@ -14,8 +14,8 @@
+     <ns1:echo_><param0 xsi:type="xsd:string">x</param0></ns1:echo_>
+   </SOAP-ENV:Body>
+ </SOAP-ENV:Envelope>
+---EXTENSIONS--
+-soap
++--SKIPIF--
++<?php if (!extension_loaded('soap')) die('skip soap extension not available'); ?>
+ --FILE--
+ <?php
+ function echo_($x) {
+diff --git a/ext/standard/tests/http/ghsa-f6gg-rchx-xw8j.phpt b/ext/standard/tests/http/ghsa-f6gg-rchx-xw8j.phpt
+index 11bfa680a9..461d9a35c5 100644
+--- a/ext/standard/tests/http/ghsa-f6gg-rchx-xw8j.phpt
++++ b/ext/standard/tests/http/ghsa-f6gg-rchx-xw8j.phpt
+@@ -25,16 +25,16 @@
+             }
+         }
+         $request .= stream_get_contents($conn, strlen('opensec-sensitive-body'));
+-        $result = str_contains($request, 'Authorization: Basic ')
+-            && str_contains($request, 'X-Opensec-Request: validation')
+-            && str_contains($request, 'opensec-sensitive-body')
++        $result = strpos($request, 'Authorization: Basic ') !== false
++            && strpos($request, 'X-Opensec-Request: validation') !== false
++            && strpos($request, 'opensec-sensitive-body') !== false
+                 ? 'plaintext credentials and body'
+                 : 'unexpected plaintext request';
+     }
+ 
+     fclose($conn);
+     fclose($server);
+-    phpt_notify(message: $result);
++    phpt_notify(WORKER_DEFAULT_NAME, $result);
+ CODE;
+ 
+ $clientCode = <<<'CODE'
+@@ -53,7 +53,7 @@
+     echo phpt_wait();
+ CODE;
+ 
+-include sprintf('%s/../../../openssl/tests/ServerClientTestCase.inc', __DIR__);
++include sprintf('%s/ServerClientTestCase.inc', __DIR__);
+ ServerClientTestCase::getInstance()->run($clientCode, $serverCode);
+ ?>
+ --EXPECT--
+diff --git a/ext/standard/tests/streams/ghsa-f6gg-rchx-xw8j.phpt b/ext/standard/tests/streams/ghsa-f6gg-rchx-xw8j.phpt
+index 8c7001508c..7c8cc7e4d9 100644
+--- a/ext/standard/tests/streams/ghsa-f6gg-rchx-xw8j.phpt
++++ b/ext/standard/tests/streams/ghsa-f6gg-rchx-xw8j.phpt
+@@ -18,7 +18,7 @@
+ 
+     fclose($conn);
+     fclose($server);
+-    phpt_notify(message: $command);
++    phpt_notify(WORKER_DEFAULT_NAME, $command);
+ CODE;
+ 
+ $clientCode = <<<'CODE'
+@@ -26,7 +26,7 @@
+     echo phpt_wait();
+ CODE;
+ 
+-include sprintf('%s/../../../openssl/tests/ServerClientTestCase.inc', __DIR__);
++include sprintf('%s/../http/ServerClientTestCase.inc', __DIR__);
+ ServerClientTestCase::getInstance()->run($clientCode, $serverCode);
+ ?>
+ --EXPECT--

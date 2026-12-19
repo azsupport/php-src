@@ -1,0 +1,17 @@
+Description: Skip test on PostgreSQL 10
+Origin: php-src commit 15a71fe045a476e864900657fc8d4d3586aafd02 (Anatol Belski, 27.10.2017, PHP-7.0)
+Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 ce64c9cdb0 (Christoph M. Becker, 12.04.2019)
+
+diff --git a/ext/pdo_pgsql/tests/bug48764.phpt b/ext/pdo_pgsql/tests/bug48764.phpt
+index 83fa5655d8..14c1f68b30 100644
+--- a/ext/pdo_pgsql/tests/bug48764.phpt
++++ b/ext/pdo_pgsql/tests/bug48764.phpt
+@@ -12,7 +12,7 @@
+ $client_version = $db->getAttribute(PDO::ATTR_CLIENT_VERSION);
+ $server_version = $db->getAttribute(PDO::ATTR_SERVER_VERSION);
+ 
+-if (version_compare($server_version, '7.4', '<') || version_compare($client_version, '7.4', '<')) {
++if (version_compare($server_version, '7.4', '<') || version_compare($client_version, '7.4', '<') || version_compare($server_version, '10', '>=')) {
+         die('skip');
+ }
+ 

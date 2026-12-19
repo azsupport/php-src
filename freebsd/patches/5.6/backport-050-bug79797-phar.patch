@@ -1,0 +1,17 @@
+Description: bug #79797 (CVE-2020-7068): Use of freed hash key in the phar_parse_zipfile function; left out: bug79797.phar, binary, which a patch cannot carry, and the test that needs it (bug79797.phpt)
+Origin: php-src commit 7355ab81763a3d6a04ac11660e6a16d58838d187 (Christoph M. Becker, 02.08.2020, PHP-7.2), adapted to PHP 5.6 by Christoph M. Becker in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (d7980cd5ef)
+Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 d7980cd5ef (Christoph M. Becker, 03.08.2020)
+
+diff --git a/ext/phar/zip.c b/ext/phar/zip.c
+index ed156a2d00..3ab02ab35a 100644
+--- a/ext/phar/zip.c
++++ b/ext/phar/zip.c
+@@ -682,7 +682,7 @@ int phar_parse_zipfile(php_stream *fp, char *fname, int fname_len, char *alias,
+ 			efree(actual_alias);
+ 		}
+ 
+-		zend_hash_add(&(PHAR_GLOBALS->phar_alias_map), actual_alias, mydata->alias_len, (void*)&mydata, sizeof(phar_archive_data*), NULL);
++		zend_hash_add(&(PHAR_GLOBALS->phar_alias_map), mydata->alias, mydata->alias_len, (void*)&mydata, sizeof(phar_archive_data*), NULL);
+ 	} else {
+ 		phar_archive_data **fd_ptr;
+ 

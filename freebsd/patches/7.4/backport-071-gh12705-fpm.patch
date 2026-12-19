@@ -1,0 +1,17 @@
+Description: GH-12705: Segmentation fault in fpm_status_export_to_zval
+Origin: php-src commit df259f88daaf7df5673fd78a0a1b76a1d831d0a2 (Patrick Prasse, 01.12.2023, PHP-8.1)
+Via: remicollet/php-src-security PHP-7.4-security-backports 0855d6b67e (Ondřej Surý, 02.11.2026)
+
+diff --git a/sapi/fpm/fpm/fpm_status.c b/sapi/fpm/fpm/fpm_status.c
+index 9926ebd6b2..d974b91f78 100644
+--- a/sapi/fpm/fpm/fpm_status.c
++++ b/sapi/fpm/fpm/fpm_status.c
+@@ -56,7 +56,7 @@ int fpm_status_export_to_zval(zval *status)
+ 
+ 	scoreboard_p = fpm_scoreboard_acquire(NULL, 1);
+ 	if (!scoreboard_p) {
+-		zlog(ZLOG_NOTICE, "[pool %s] status: scoreboard already in use.", scoreboard_p->pool);
++		zlog(ZLOG_NOTICE, "[pool (unknown)] status: scoreboard already in use.");
+ 		return -1;
+ 	}
+ 

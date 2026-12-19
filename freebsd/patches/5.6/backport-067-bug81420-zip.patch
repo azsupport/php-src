@@ -1,0 +1,19 @@
+Description: bug #81420 (CVE-2021-21706): ZipArchive::extractTo extracts outside of destination; left out: bug81420.zip, binary, which a patch cannot carry, and the test that needs it (bug81420.phpt)
+Origin: php-src commit df2ceac25a43d72a0c25d3b415ae9eecc1ea195c (Christoph M. Becker, 20.09.2021, PHP-7.3)
+Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 89926ab716 (Remi Collet, 21.10.2021)
+
+diff --git a/ext/zip/php_zip.c b/ext/zip/php_zip.c
+index 52f058c708..f78ecc54fa 100644
+--- a/ext/zip/php_zip.c
++++ b/ext/zip/php_zip.c
+@@ -122,8 +122,8 @@ static char * php_zip_make_relative_path(char *path, int path_len) /* {{{ */
+ 		return NULL;
+ 	}
+ 
+-	if (IS_SLASH(path[0])) {
+-		return path + 1;
++	if (IS_ABSOLUTE_PATH(path, path_len)) {
++		return path + COPY_WHEN_ABSOLUTE(path) + 1;
+ 	}
+ 
+ 	i = path_len;

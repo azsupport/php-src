@@ -1,0 +1,26 @@
+Description: bug #76449 (CVE-2021-21704): SIGSEGV in firebird_handle_doer; left out: bug_76449.data, binary, which a patch cannot carry, and the test that needs it (bug_76449.phpt)
+Origin: php-src commit 08da7c73726f7b86b67d6f0ff87c73c585a7834a (Christoph M. Becker, 20.06.2021, PHP-7.3)
+Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 d5572d9dbc (Remi Collet, 28.06.2021)
+
+diff --git a/ext/pdo_firebird/firebird_driver.c b/ext/pdo_firebird/firebird_driver.c
+index a3f34d554f..fef58cb3b4 100644
+--- a/ext/pdo_firebird/firebird_driver.c
++++ b/ext/pdo_firebird/firebird_driver.c
+@@ -253,8 +253,17 @@ static long firebird_handle_doer(pdo_dbh_t *dbh, const char *sql, long sql_len T
+ 	if (result[0] == isc_info_sql_records) {
+ 		unsigned i = 3, result_size = isc_vax_integer(&result[1],2);
+ 
++		if (result_size > sizeof(result)) {
++			ret = -1;
++			goto free_statement;
++		}
+ 		while (result[i] != isc_info_end && i < result_size) {
+ 			short len = (short)isc_vax_integer(&result[i+1],2);
++			/* bail out on bad len */
++			if (len != 1 && len != 2 && len != 4) {
++				ret = -1;
++				goto free_statement;
++			}
+ 			if (result[i] != isc_info_req_select_count) {
+ 				ret += isc_vax_integer(&result[i+3],len);
+ 			}

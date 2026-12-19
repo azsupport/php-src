@@ -120,8 +120,14 @@ after it take the new version, which no port of ours is.
 
 PHP branches. For the targets that follow the php-src release tags: the end of
 security support of the branch (php.net/releases/branches.php), from 60 days
-before it on, with whether Remi Collet's php-src-security has a
-PHP-X.Y-security-backports branch to switch to.
+before it on: the branch stays on the last release, and the fixes after it come
+as the patches of its numbered series (freebsd/patches/<target>/backport-NNN-*.patch),
+each with its origin, with whether Remi Collet's php-src-security has a
+PHP-X.Y-security-backports branch, one of their sources (a row of
+freebsd/remi.conf, which ends the notice). For the rows of freebsd/remi.conf
+(5.6, 7.4 and 8.1 since 16.12.2026): the commits of Remi's branch after the one
+the series was reviewed up to, to review into patches; his branch is a source of
+patches, not the base of ours.
 
 Every finding is one issue with the labels "upstream" and "release", "ports" or "eol",
 marked in its body, so the next runs update that issue instead of opening
@@ -3172,9 +3178,85 @@ def check_distinfo(git):
     return findings, checked
 
 
-def check_php_eol():
-    """The end of security support of the branches we take from the php-src tags."""
+def series_next(target):
+    """The number of the next patch of the series of a target: freebsd/patches/<target>/backport-NNN-*.patch."""
+    nums = [int(os.path.basename(p)[9:12]) for p in glob.glob(os.path.join(ROOT, "freebsd", "patches", target,
+                                                                          "backport-[0-9][0-9][0-9]-*.patch"))]
+    return "%03d" % (max(nums) + 1 if nums else 1)
+
+
+def check_remi_security(workdir):
+    """The rows of freebsd/remi.conf: the commits of Remi Collet's security branch of an end-of-life version
+    after the one reviewed, a source of the patches of the series of that version (the branch freebsd/<target>
+    is its last php-src release with them): an issue to review them into patches, not to take his branch."""
     findings, checked = [], set()
+    if not os.path.exists(conf_file("remi.conf")):
+        return findings, checked
+    for target, url, branch, reviewed in (r[:4] for r in conf("remi.conf") if len(r) >= 4):
+        web = url[:-4] if url.endswith(".git") else url
+        g = os.path.join(workdir, "remi-security")
+        ref = "refs/remi/%s" % branch
+        try:
+            if not os.path.isdir(g):
+                run(["git", "init", "-q", "--bare", g])
+            # the last commits only, without trees: enough to list what came after the commit reviewed
+            p = subprocess.run(["git", "fetch", "-q", "--no-tags", "--depth=300", "--filter=tree:0", url,
+                                "+refs/heads/%s:%s" % (branch, ref)], cwd=g, capture_output=True, text=True,
+                               env=GIT_ENV, timeout=300)
+            if p.returncode:
+                raise RuntimeError(p.stderr.strip()[-300:])
+        except (RuntimeError, OSError, subprocess.TimeoutExpired) as e:
+            if "couldn't find remote ref" not in str(e):
+                warn("Remi %s %s: %s" % (target, branch, e))  # the source is down: leave its issue alone
+                continue
+            checked.add("remi-security:%s:" % target)
+            findings.append({"key": "remi-security:%s:%s:gone" % (target, reviewed), "kind": "eol",
+                             "title": "Remi: %s, the branch is gone" % branch,
+                             "body": "Remi Collet's branch `%s` of [%s](%s), a source of the fixes of `freebsd/%s` "
+                                     "(`freebsd/remi.conf`), is not there any more. The patches of the series stay "
+                                     "as they are; the row of %s in `freebsd/remi.conf` goes when no new branch "
+                                     "takes its place." % (branch, web[len("https://github.com/"):], web, target,
+                                                           target)})
+            continue
+        checked.add("remi-security:%s:" % target)
+        head = run(["git", "rev-parse", ref], cwd=g).strip()
+        if head.startswith(reviewed):
+            continue
+        known = run(["git", "rev-parse", "--verify", "-q", reviewed + "^{commit}"], cwd=g, check=False).strip()
+        rng = "%s..%s" % (known, ref) if known else ref
+        out = run(["git", "log", "--format=%H%x09%as%x09%an%x09%s", "-n", "100", rng], cwd=g)
+        commits = [l.split("\t", 3) for l in out.splitlines() if l.count("\t") >= 3]
+        nxt = series_next(target)
+        lines = ["Commits of Remi Collet's branch [`%s`](%s/tree/%s) after `%s` (newest first), the one the series of "
+                 "`freebsd/%s` was reviewed up to (`freebsd/remi.conf`):" % (branch, web, branch, reviewed[:12],
+                                                                              target), ""]
+        if not known:
+            lines += ["**`%s` is not among the last 300 commits of the branch** (the branch rewritten, or more "
+                      "commits than that): review the branch against the series whole; its last commits:"
+                      % reviewed[:12], ""]
+        for sha, day, author, subject in commits:
+            lines.append("- [`%s`](%s/commit/%s) %s %s: %s" % (sha[:12], web, sha, day, author,
+                                                                 subject.replace("|", "\\|")))
+        lines += ["", "`freebsd/%s` is the last php-src release of PHP %s with the fixes after it as patches of this "
+                      "fork, `freebsd/patches/%s/backport-NNN-*.patch`, each with its origin; his branch is one of "
+                      "their sources. To review: each commit of code into a patch `backport-%s-*.patch` and on (the "
+                      "php-src commit it ports and who adapted it, or who wrote it, in its `Origin:` line; compared "
+                      "code against code with ours where a patch of ours fixes the same), NEWS and README left out; "
+                      "then the newest commit reviewed into the row of %s in `freebsd/remi.conf`. The next check "
+                      "closes this issue." % (target, target, target, nxt, target)]
+        n = len(commits)
+        findings.append({"key": "remi-security:%s:%s" % (target, reviewed), "kind": "eol",
+                         "title": ("Remi: %s, %d commit%s after %s: review into patches" % (
+                                       branch, n, "" if n == 1 else "s", reviewed[:12]) if known else
+                                   "Remi: %s, %s not found: review the branch into patches" % (branch, reviewed[:12])),
+                         "body": "\n".join(lines)[:BODY_LIMIT]})
+    return findings, checked
+
+
+def check_php_eol(workdir):
+    """The end of security support of the branches we take from the php-src tags, and the commits of Remi
+    Collet's security branches of the end-of-life versions after the one reviewed (check_remi_security)."""
+    findings, checked = check_remi_security(workdir)
     try:
         branches = json.loads(http(PHP_BRANCHES))
         ends = {b["branch"]: b.get("security_support_end") for b in branches}
@@ -3187,11 +3269,12 @@ def check_php_eol():
     except RuntimeError as e:
         warn("remicollet/php-src-security: %s" % e)
         remi = None
+    reviewed = {r[0] for r in conf("remi.conf")} if os.path.exists(conf_file("remi.conf")) else set()
     today = datetime.date.today()
     for target, _url, ref, _port, _portrev in conf("targets.conf"):
         checked.add("php-eol:%s" % target)
-        if not ref.startswith("latest-tag:") or not ends.get(target):
-            continue  # from Remi's backports already, or php.net does not know it
+        if not ref.startswith("latest-tag:") or not ends.get(target) or target in reviewed:
+            continue  # php.net does not know it, or its fixes after the last release are reviewed already
         end = datetime.date.fromisoformat(ends[target][:10])
         left = (end - today).days
         if left > EOL_NOTICE_DAYS:
@@ -3200,20 +3283,24 @@ def check_php_eol():
         when = end.strftime("%d.%m.%Y")
         lines = [
             "PHP %s: security support %s %s ([php.net](https://www.php.net/supported-versions.php)). "
-            "After it php-src has no more %s releases, and `freebsd/targets.conf` takes %s from the php-src tags "
-            "(`%s`)." % (target, "ends on" if left >= 0 else "ended on", when, target, target, ref),
+            "After it php-src has no more %s releases: `freebsd/%s` stays on the last one (`%s` in "
+            "`freebsd/targets.conf`), and the security fixes that come after it go into `freebsd/patches/%s/` as "
+            "the numbered series `backport-NNN-*.patch`, each with its origin (the php-src commit, who adapted it, "
+            "or who wrote it), as for 5.6, 7.4 and 8.1." % (target, "ends on" if left >= 0 else "ended on", when,
+                                                             target, target, ref, target),
             "",
         ]
         if branch:
-            lines.append("Remi Collet's backports have [`%s`](%s/tree/%s); 5.6, 7.4 and 8.1 come from his branches "
-                         "already." % (branch[0], REMI_SECURITY, branch[0]))
+            lines.append("Remi Collet's backports have [`%s`](%s/tree/%s), one of the sources of these fixes: a row "
+                         "`%s %s.git %s <commit>` in `freebsd/remi.conf`, with the last commit of his branch that the "
+                         "series has, makes this check list his commits after it for the review, and closes this "
+                         "issue." % (branch[0], REMI_SECURITY, branch[0], target, REMI_SECURITY, branch[0]))
         elif remi is None:
             lines.append("The branches of %s could not be read this time." % REMI_SECURITY)
         else:
-            lines.append("Remi Collet's backports (%s) have no PHP-%s-security-backports branch yet; this issue "
-                         "says so when one comes." % (REMI_SECURITY, target))
-        lines += ["", "To switch: in `freebsd/targets.conf` the line `%s %s.git refs/heads/PHP-%s-security-backports "
-                  "...` with the same port and portrev; the next check closes this issue." % (target, REMI_SECURITY, target)]
+            lines.append("Remi Collet's backports (%s) have no PHP-%s-security-backports branch yet; this issue says "
+                         "so when one comes (a source of these fixes then: a row in `freebsd/remi.conf`)."
+                         % (REMI_SECURITY, target))
         title = "PHP %s: security support %s %s" % (target, "ends" if left >= 0 else "ended", when)
         if branch:
             title += ", Remi has %s" % branch[0]
@@ -3659,7 +3746,7 @@ def main():
         ("releases", lambda: check_releases(workdir, pins)),
         ("bundles", check_deps_releases),
         ("ports", lambda: check_ports(workdir, args.days)),
-        ("eol", check_php_eol),
+        ("eol", lambda: check_php_eol(workdir)),
         ("trees", lambda: check_trees(workdir)),
         ("github", check_github),
         ("pulls", check_pulls),

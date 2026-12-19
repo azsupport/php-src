@@ -1,0 +1,17 @@
+Description: bug #77950 (CVE-2019-11036): Heap-buffer-overflow in _estrndup via exif_process_IFD_TAG; left out: bug77950.tiff, binary, which a patch cannot carry, and the test that needs it (bug77950.phpt)
+Origin: php-src commit f80ad18afae2230c2c1802c7d829100af646874e (Stanislav Malyshev, 30.04.2019, PHP-7.1)
+Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 7cbf6a0ca9 (Remi Collet, 30.04.2019)
+
+diff --git a/ext/exif/exif.c b/ext/exif/exif.c
+index 81cf438a8e..15e091b6c5 100644
+--- a/ext/exif/exif.c
++++ b/ext/exif/exif.c
+@@ -2901,7 +2901,7 @@ static int exif_process_IFD_TAG(image_info_type *ImageInfo, char *dir_entry, cha
+             offset_base is ImageInfo->file.list[sn].data-dir_offset
+             dir_entry - offset_base is dir_offset+2+i*12
+         */
+-		if (byte_count > IFDlength || offset_val > IFDlength-byte_count || value_ptr < dir_entry || offset_val < (size_t)(dir_entry-offset_base)) {
++		if (byte_count > IFDlength || offset_val > IFDlength-byte_count || value_ptr < dir_entry || offset_val < (size_t)(dir_entry-offset_base) || dir_entry <= offset_base) {
+ 			/* It is important to check for IMAGE_FILETYPE_TIFF
+ 			 * JPEG does not use absolute pointers instead its pointers are
+ 			 * relative to the start of the TIFF header in APP1 section. */

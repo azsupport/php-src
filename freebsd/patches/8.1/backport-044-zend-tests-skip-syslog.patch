@@ -1,0 +1,16 @@
+Description: Zend tests: the arginfo and zpp mismatch test skips syslog() (tests only)
+Origin: php-src commit 8c0cf4079d8ae1f3a638a3f561686cef82f3a46f (Jakub Zelenka, 13.12.2026, PHP-8.2)
+Compared: b3d31dd4d8 of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: equivalent, the php-src commit as it is (the same tree on 8.1)
+
+diff --git a/Zend/tests/arginfo_zpp_mismatch.inc b/Zend/tests/arginfo_zpp_mismatch.inc
+index 27fa165478..070f1bb187 100644
+--- a/Zend/tests/arginfo_zpp_mismatch.inc
++++ b/Zend/tests/arginfo_zpp_mismatch.inc
+@@ -15,6 +15,7 @@ function skipFunction($function): bool {
+      || (is_string($function) && str_starts_with($function, 'ob_'))
+      || $function === 'output_add_rewrite_var'
+      || $function === 'error_log'
++     || $function === 'syslog'
+         /* may spend a lot of time waiting for connection timeouts */
+      || (is_string($function) && str_contains($function, 'connect'))
+      || (is_string($function) && str_starts_with($function, 'snmp'))

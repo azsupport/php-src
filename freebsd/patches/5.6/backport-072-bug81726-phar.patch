@@ -1,0 +1,47 @@
+Description: bug #81726 (CVE-2022-31628): Phar wrapper: DOS when using quine gzip file; left out: bug81726.gz, binary, which a patch cannot carry, and the test that needs it (bug81726.phpt)
+Origin: php-src commits 432bf196d59bcb661fcf9cb7029cea9b43f490af (Christoph M. Becker, 27.09.2022, PHP-7.4), 4ef300ff5ee309394e78bd92d6cb9cd47cf4195a (Christoph M. Becker, 28.09.2022, PHP-8.1.11)
+Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 d8a9f171c0 (Remi Collet, 28.09.2022), 8ba7c1b6db (Remi Collet, 28.09.2022)
+
+diff --git a/ext/phar/phar.c b/ext/phar/phar.c
+index 850a6e6c46..45190e22aa 100644
+--- a/ext/phar/phar.c
++++ b/ext/phar/phar.c
+@@ -1580,6 +1580,7 @@ static int phar_open_from_fp(php_stream* fp, char *fname, int fname_len, char *a
+ 	const char gz_magic[] = "\x1f\x8b\x08";
+ 	const char bz_magic[] = "BZh";
+ 	char *pos, test = '\0';
++	int recursion_count = 3; // arbitrary limit to avoid too deep or even infinite recursion
+ 	const int window_size = 1024;
+ 	char buffer[1024 + sizeof(token)]; /* a 1024 byte window + the size of the halt_compiler token (moving window) */
+ 	const long readsize = sizeof(buffer) - sizeof(token);
+@@ -1607,7 +1608,7 @@ static int phar_open_from_fp(php_stream* fp, char *fname, int fname_len, char *a
+ 			MAPPHAR_ALLOC_FAIL("internal corruption of phar \"%s\" (truncated entry)")
+ 		}
+ 
+-		if (!test) {
++		if (!test && recursion_count) {
+ 			test = '\1';
+ 			pos = buffer+tokenlen;
+ 			if (!memcmp(pos, gz_magic, 3)) {
+@@ -1669,6 +1670,10 @@ static int phar_open_from_fp(php_stream* fp, char *fname, int fname_len, char *a
+ 
+ 				/* now, start over */
+ 				test = '\0';
++				if (!--recursion_count) {
++					MAPPHAR_ALLOC_FAIL("unable to decompress gzipped phar archive \"%s\"");
++					break;
++				}
+ 				continue;
+ 			} else if (!memcmp(pos, bz_magic, 3)) {
+ 				php_stream_filter *filter;
+@@ -1707,6 +1712,10 @@ static int phar_open_from_fp(php_stream* fp, char *fname, int fname_len, char *a
+ 
+ 				/* now, start over */
+ 				test = '\0';
++				if (!--recursion_count) {
++					MAPPHAR_ALLOC_FAIL("unable to decompress bzipped phar archive \"%s\"");
++					break;
++				}
+ 				continue;
+ 			}
+ 

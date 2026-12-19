@@ -1,0 +1,17 @@
+Description: bug #77988 (CVE-2019-11040): Heap-buffer-overflow on php_jpg_get16; left out: bug77988.jpg, binary, which a patch cannot carry, and the test that needs it (bug77988.phpt)
+Origin: php-src commit 73ff4193be24192c894dc0502d06e2b2db35eefb (Stanislav Malyshev, 27.05.2019, PHP-7.1)
+Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 9e0574adfd (Remi Collet, 28.05.2019)
+
+diff --git a/ext/exif/exif.c b/ext/exif/exif.c
+index 15e091b6c5..b6c31773ab 100644
+--- a/ext/exif/exif.c
++++ b/ext/exif/exif.c
+@@ -3536,6 +3536,8 @@ static int exif_scan_thumbnail(image_info_type *ImageInfo TSRMLS_DC)
+ 		if (c == 0xFF)
+ 			return FALSE;
+ 		marker = c;
++		if (pos>=ImageInfo->Thumbnail.size)
++			return FALSE;
+ 		length = php_jpg_get16(data+pos);
+ 		if (length > ImageInfo->Thumbnail.size || pos >= ImageInfo->Thumbnail.size - length) {
+ 			return FALSE;

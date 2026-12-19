@@ -1,0 +1,68 @@
+Description: bug #77423 (CVE-2020-7071): parse_url() will deliver a wrong host to user
+Origin: php-src commits 2d3d72412a6734e19a38ed10f385227a6238e4a6 (Christoph M. Becker, 01.01.2021, PHP-7.2), 4a89e726bd4d0571991dc22a9a1ad4509e8fe347 (Christoph M. Becker, 26.01.2021, PHP-7.3), adapted to PHP 5.6 by Remi Collet in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (b837c01d4c, 7d335cd0e3)
+Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 5aff65ea80 (Remi Collet, 04.01.2021), b837c01d4c (Remi Collet, 29.01.2021), 7d335cd0e3 (Remi Collet, 29.01.2021)
+
+diff --git a/ext/filter/logical_filters.c b/ext/filter/logical_filters.c
+index 39a035f3af..9e1daffaab 100644
+--- a/ext/filter/logical_filters.c
++++ b/ext/filter/logical_filters.c
+@@ -445,6 +445,24 @@ void php_filter_validate_regexp(PHP_INPUT_FILTER_PARAM_DECL) /* {{{ */
+ }
+ /* }}} */
+ 
++static int is_userinfo_valid(char *str)
++{
++	const char *valid = "-._~!$&'()*+,;=:";
++	const char *p = str;
++	size_t len = strlen(str);
++
++	while (p - str < len) {
++		if (isalpha(*p) || isdigit(*p) || strchr(valid, *p)) {
++			p++;
++		} else if (*p == '%' && p - str <= len - 3 && isdigit(*(p+1)) && isxdigit(*(p+2))) {
++			p += 3;
++		} else {
++			return 0;
++		}
++	}
++	return 1;
++}
++
+ void php_filter_validate_url(PHP_INPUT_FILTER_PARAM_DECL) /* {{{ */
+ {
+ 	php_url *url;
+@@ -496,6 +514,13 @@ void php_filter_validate_url(PHP_INPUT_FILTER_PARAM_DECL) /* {{{ */
+ 		php_url_free(url);
+ 		RETURN_VALIDATION_FAILED
+ 	}
++
++	if (url->user != NULL && !is_userinfo_valid(url->user)) {
++		php_url_free(url);
++		RETURN_VALIDATION_FAILED
++
++	}
++
+ 	php_url_free(url);
+ }
+ /* }}} */
+diff --git a/ext/filter/tests/bug77423.phpt b/ext/filter/tests/bug77423.phpt
+new file mode 100644
+index 0000000000..761c7c359a
+--- /dev/null
++++ b/ext/filter/tests/bug77423.phpt
+@@ -0,0 +1,15 @@
++--TEST--
++Bug #77423 (parse_url() will deliver a wrong host to user)
++--FILE--
++<?php
++$urls = array(
++    "http://php.net\@aliyun.com/aaa.do",
++    "https://example.com\uFF03@bing.com",
++);
++foreach ($urls as $url) {
++    var_dump(filter_var($url, FILTER_VALIDATE_URL));
++}
++?>
++--EXPECT--
++bool(false)
++bool(false)

@@ -1,0 +1,66 @@
+Description: Never return private part of the key from openssl_csr_get_public_key
+Origin: php-src commit e840071b7653a205d4d00c769cc48f180a5c16b0 (Jakub Zelenka, 06.11.2016, PHP-7.1), adapted to PHP 5.6 by jamalofski in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (cd601afcc9)
+Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 cd601afcc9 (Remi Collet, 04.12.2026)
+
+diff --git a/ext/openssl/openssl.c b/ext/openssl/openssl.c
+index 3b8e1da137..ce9992b1f2 100644
+--- a/ext/openssl/openssl.c
++++ b/ext/openssl/openssl.c
+@@ -3260,7 +3260,26 @@ PHP_FUNCTION(openssl_csr_get_public_key)
+ 		RETURN_FALSE;
+ 	}
+ 
++#if OPENSSL_VERSION_NUMBER >= 0x10100000L && !defined(LIBRESSL_VERSION_NUMBER)
++	/* Due to changes in OpenSSL 1.1 related to locking when decoding CSR,
++	 * the pub key is not changed after assigning. It means if we pass
++	 * a private key, it will be returned including the private part.
++	 * If we duplicate it, then we get just the public part which is
++	 * the same behavior as for OpenSSL 1.0 */
++	csr = X509_REQ_dup(csr);
++#endif
++	/* Retrieve the public key from the CSR */
+ 	tpubkey=X509_REQ_get_pubkey(csr);
++
++#if OPENSSL_VERSION_NUMBER >= 0x10100000L && !defined(LIBRESSL_VERSION_NUMBER)
++	/* We need to free the CSR as it was duplicated */
++	X509_REQ_free(csr);
++#endif
++
++	if (tpubkey == NULL) {
++		RETURN_FALSE;
++	}
++
+ 	RETVAL_RESOURCE(zend_list_insert(tpubkey, le_key TSRMLS_CC));
+ 	return;
+ }
+diff --git a/ext/openssl/tests/openssl_csr_get_public_key_private.phpt b/ext/openssl/tests/openssl_csr_get_public_key_private.phpt
+new file mode 100644
+index 0000000000..60d0084494
+--- /dev/null
++++ b/ext/openssl/tests/openssl_csr_get_public_key_private.phpt
+@@ -0,0 +1,25 @@
++--TEST--
++openssl_csr_get_public_key() does not return the private key of the request
++--SKIPIF--
++<?php
++if (!extension_loaded("openssl")) die("skip openssl extension not available");
++?>
++--FILE--
++<?php
++$args = array(
++	'config' => __DIR__ . DIRECTORY_SEPARATOR . 'openssl.cnf',
++	'private_key_bits' => 1024,
++	'private_key_type' => OPENSSL_KEYTYPE_RSA,
++);
++$key = openssl_pkey_new($args);
++$details = openssl_pkey_get_details($key);
++var_dump(isset($details['rsa']['d']));
++
++$csr = openssl_csr_new(array('commonName' => 'example.com'), $key, $args);
++$details = openssl_pkey_get_details(openssl_csr_get_public_key($csr));
++var_dump(isset($details['rsa']['n']), isset($details['rsa']['d']));
++?>
++--EXPECT--
++bool(true)
++bool(true)
++bool(false)

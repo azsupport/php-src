@@ -1,0 +1,25 @@
+Description: GHSA-658j-r8rw-q6mx (CVE-2026-115560): session.upload_progress.enabled is off by default
+Origin: php-src commit 548bd27949b00bfe01ff38d692dae99cf904b281 (Arnaud Le Blanc, 19.11.2026, PHP-8.2), adapted to PHP 5.6 by Ondřej Surý in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (913416b2ef)
+Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 913416b2ef (Ondřej Surý, 20.11.2026)
+
+diff --git a/ext/session/session.c b/ext/session/session.c
+index f6255617fd..ff573243aa 100644
+--- a/ext/session/session.c
++++ b/ext/session/session.c
+@@ -820,7 +820,7 @@ PHP_INI_BEGIN()
+ 
+ 	/* Upload progress */
+ 	STD_PHP_INI_BOOLEAN("session.upload_progress.enabled",
+-	                                                "1",     ZEND_INI_PERDIR, OnUpdateBool,        rfc1867_enabled, php_ps_globals, ps_globals)
++	                                                "0",     ZEND_INI_PERDIR, OnUpdateBool,        rfc1867_enabled, php_ps_globals, ps_globals)
+ 	STD_PHP_INI_BOOLEAN("session.upload_progress.cleanup",
+ 	                                                "1",     ZEND_INI_PERDIR, OnUpdateBool,        rfc1867_cleanup, php_ps_globals, ps_globals)
+ 	STD_PHP_INI_ENTRY("session.upload_progress.prefix",
+@@ -2438,6 +2438,7 @@ static PHP_GINIT_FUNCTION(ps) /* {{{ */
+ 	ps_globals->mod = NULL;
+ 	ps_globals->serializer = NULL;
+ 	ps_globals->mod_data = NULL;
++	ps_globals->rfc1867_enabled = 0;
+ 	ps_globals->session_status = php_session_none;
+ 	ps_globals->default_mod = NULL;
+ 	ps_globals->mod_user_implemented = 0;
