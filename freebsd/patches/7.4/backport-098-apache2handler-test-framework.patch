@@ -1,8 +1,6 @@
 Description: the test framework of apache2handler (the tests run a real Apache with the module), which the tests of GHSA-6mvj-rw88-vq2q and GHSA-q3c8-9r63-7m6r use (tests only)
-Origin: php-src commit a6c12ee56389099ba1439d81564f8cee8b51e2c8 (Jakub Zelenka, 17.12.2026, PHP-8.2); its tests adapted to PHP 7.4 by Remi Collet and Ondřej Surý in remicollet/php-src-security (fe134c983d, cdb9eda202)
-Via: remicollet/php-src-security PHP-7.4-security-backports fe134c983d (Remi Collet, 15.12.2026), cdb9eda202 (Remi Collet, 16.12.2026)
-Compared: fe134c983d, cdb9eda202 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: combined: the code of the php-src fix as it is; its tests adapted to PHP 7.4 in his port, kept (28 lines of his own, 27 of php-src not taken)
-
+Origin: php-src commit a6c12ee56389099ba1439d81564f8cee8b51e2c8 (Jakub Zelenka, 17.12.2026, PHP-8.2), its tests adapted to PHP 7.4 by aZBSD.com, aZsupport.com
+Compared: fe134c983d, cdb9eda202 of remicollet/php-src-security PHP-7.4-security-backports (Remi Collet, Ondřej Surý): equivalent: the same adaptation, made apart: the files of php-src with what 7.4 does not parse or have replaced (union types, named arguments, a comma after the last parameter, str_ends_with(), str_contains()) and the module of 7.4 (libphp7.so, php7_module); the two differ in form only (his: strstr() where ours has strpos() === false, NULL for null, other line breaks in post.phpt); ours is made from the files of php-src by a script that counts each replacement, kept with the research of this patch
 diff --git a/sapi/apache2handler/tests/CONFLICTS b/sapi/apache2handler/tests/CONFLICTS
 new file mode 100644
 index 0000000000..59b73ea840
@@ -320,10 +318,10 @@ index 0000000000..8d68f5a651
 +?>
 diff --git a/sapi/apache2handler/tests/post.phpt b/sapi/apache2handler/tests/post.phpt
 new file mode 100644
-index 0000000000..ef1552cb2e
+index 0000000000..6d3e6e126b
 --- /dev/null
 +++ b/sapi/apache2handler/tests/post.phpt
-@@ -0,0 +1,39 @@
+@@ -0,0 +1,41 @@
 +--TEST--
 +Apache: POST request body
 +--SKIPIF--
@@ -345,9 +343,11 @@ index 0000000000..ef1552cb2e
 +$tester->expectLogStartNotices();
 +$tester->request('', $headers, null, null, 'name=length')
 +    ->expectBody('length name=length');
-+$tester->request('',
++$tester->request(
++    '',
 +    $headers + ['Transfer-Encoding' => 'chunked'],
-+    null, null,
++    null,
++    null,
 +    "5\r\nname=\r\n7\r\nchunked\r\n0\r\n\r\n"
 +)->expectBody('chunked name=chunked');
 +$tester->terminate();
@@ -365,7 +365,7 @@ index 0000000000..ef1552cb2e
 +?>
 diff --git a/sapi/apache2handler/tests/response.inc b/sapi/apache2handler/tests/response.inc
 new file mode 100644
-index 0000000000..1ced16b182
+index 0000000000..650b5134ee
 --- /dev/null
 +++ b/sapi/apache2handler/tests/response.inc
 @@ -0,0 +1,323 @@
@@ -456,7 +456,7 @@ index 0000000000..1ced16b182
 +     *
 +     * @return Response
 +     */
-+    public function expectBody( $body): Response
++    public function expectBody($body): Response
 +    {
 +        if ($multiLine = is_array($body)) {
 +            $body = implode("\n", $body);
@@ -649,7 +649,7 @@ index 0000000000..1ced16b182
 +     */
 +    private function processData(bool $noBody): void
 +    {
-+        if (is_null($this->rawData) || ! strstr($this->rawData, self::HEADER_SEPARATOR)) {
++        if (is_null($this->rawData) || strpos($this->rawData, self::HEADER_SEPARATOR) === false) {
 +            return;
 +        }
 +        list ($rawHeaders, $data) = explode(self::HEADER_SEPARATOR, $this->rawData, 2);
@@ -713,7 +713,7 @@ index 0000000000..d75cb6b7a9
 +Apache2Handler\Tester::skipIfNotSupported();
 diff --git a/sapi/apache2handler/tests/tester.inc b/sapi/apache2handler/tests/tester.inc
 new file mode 100644
-index 0000000000..326d9de461
+index 0000000000..ac5306a185
 --- /dev/null
 +++ b/sapi/apache2handler/tests/tester.inc
 @@ -0,0 +1,1029 @@
@@ -1261,7 +1261,7 @@ index 0000000000..326d9de461
 +        int $readTimeout = 30
 +    ): Response {
 +        if ($this->hasError()) {
-+            return $this->createResponse(NULL, true);
++            return $this->createResponse(null, true);
 +        }
 +
 +        $method ??= is_null($body) ? 'GET' : 'POST';
