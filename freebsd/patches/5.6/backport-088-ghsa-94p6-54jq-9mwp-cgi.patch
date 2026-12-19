@@ -3,10 +3,10 @@ Origin: php-src commit c1c14c8a0f1067baac1b22474df19266afe21a4d (Niels Dossche, 
 Compared: 7c4412aa8d of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 5.6 and gives his tree)
 
 diff --git a/sapi/cgi/cgi_main.c b/sapi/cgi/cgi_main.c
-index 60b8e981cc..ccb873aed8 100644
+index a735056e9a..4b991d9f88 100644
 --- a/sapi/cgi/cgi_main.c
 +++ b/sapi/cgi/cgi_main.c
-@@ -1942,18 +1942,17 @@ int main(int argc, char *argv[])
+@@ -1930,18 +1930,17 @@ int main(int argc, char *argv[])
  
  	/* check force_cgi after startup, so we have proper output */
  	if (cgi && CGIG(force_redirect)) {

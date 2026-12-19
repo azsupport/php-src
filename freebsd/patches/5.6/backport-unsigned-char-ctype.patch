@@ -1271,10 +1271,10 @@ index 4a1961fd65..1066222ad3 100644
  	}
  
 diff --git a/sapi/cgi/cgi_main.c b/sapi/cgi/cgi_main.c
-index 276f3074d9..c6501b3812 100644
+index 575e95dc93..34cdffa564 100644
 --- a/sapi/cgi/cgi_main.c
 +++ b/sapi/cgi/cgi_main.c
-@@ -1874,7 +1874,7 @@ int main(int argc, char *argv[])
+@@ -1862,7 +1862,7 @@ int main(int argc, char *argv[])
  
  				if ((val = strchr(php_optarg, '='))) {
  					val++;
