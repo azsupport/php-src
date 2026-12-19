@@ -1,13 +1,45 @@
-Description: GHSA-588p-2r25-9crr (CVE-2026-151083): Heap over-reads in mysqlnd packet parsers
-Origin: php-src commit b2563a1de2c0fccaefa057180ab0646017af4215 (Kamil Tekiela, 17.12.2026, PHP-8.2); its tests adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security (3162a166d6)
+Description: GHSA-588p-2r25-9crr (CVE-2026-151083): Heap over-reads in mysqlnd packet parsers; and the greeting of the server: the 0x0 after the 12 bytes of the second part of the scramble has to be in the packet too. The fix of php-src for GHSA-588p-2r25-9crr (CVE-2026-151083) checks the 12 bytes, which ends the over-read; a greeting that ends right after them, without the 0x0, it takes for one of a 4.1 to 5.1 server and goes on. MySQL and MariaDB always end the scramble with 0x0, so here such a greeting fails as too short, as the bound of php-src pull request 26018 has it. Two tests for the fake MySQL server, their scenarios in ext/mysqli/tests/fake_server.inc: a greeting that ends inside the 12 bytes and one without the 0x0 after them (formerly backport-mysqlnd-greet-scramble.patch)
+Origin: php-src commit b2563a1de2c0fccaefa057180ab0646017af4215 (Kamil Tekiela, 17.12.2026, PHP-8.2); its tests adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security (3162a166d6); azsupport: our bound over it, which counts the 0x0 after the 12 bytes too (our check of PHP 5.6, backport-mysqlnd-overread.patch, 22.10.2026 to 04.12.2026, with its test and scenario; the bound of php-src pull request 26018, Ian Mattas, 02.12.2026, open, not merged); made again over it on 19.12.2026 and checked with patch -F0 on PHP 7.4.33 with the series of this branch up to backport-105
 Via: remicollet/php-src-security PHP-7.4-security-backports 3162a166d6 (Remi Collet, 15.12.2026)
-Compared: 3162a166d6 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: combined: the code of the php-src fix as it is; its tests adapted to PHP 7.4 in his port, kept (17 lines of his own, 13 of php-src not taken)
+Compared: 3162a166d6 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: combined: the code of the php-src fix as it is; its tests adapted to PHP 7.4 in his port, kept (17 lines of his own, 13 of php-src not taken); combined with our bound (+1) and its two tests over it
 
 diff --git a/ext/mysqli/tests/fake_server.inc b/ext/mysqli/tests/fake_server.inc
-index fe5ec2ab8a..dc74a64810 100644
+index fe5ec2ab8a..02553987bc 100644
 --- a/ext/mysqli/tests/fake_server.inc
 +++ b/ext/mysqli/tests/fake_server.inc
-@@ -1409,6 +1409,70 @@ function my_mysqli_test_stmt_response_field_len_premature(my_mysqli_fake_server_
+@@ -1247,6 +1247,31 @@ function my_mysqli_test_greet_scramble_len_over_read(my_mysqli_fake_server_conn
+     $conn->read();
+ }
+ 
++function my_mysqli_test_greet_scramble_part2_over_read(my_mysqli_fake_server_conn $conn): void
++{
++    $p = $conn->packet_generator->server_greetings();
++    // the packet ends 4 bytes into the second part of the scramble, which takes 12
++    $p->packet_length = "3a0000";
++    $p->mariadb_extended_server_capabilities_salt = "6c6b5546";
++    $p->mariadb_extended_server_capabilities_auth_plugin = "";
++
++    $conn->send($p->to_bytes(), "Malicious Server Greeting [second scramble part over-read]");
++    $conn->read();
++}
++
++function my_mysqli_test_greet_scramble_part2_unterminated(my_mysqli_fake_server_conn $conn): void
++{
++    $p = $conn->packet_generator->server_greetings();
++    // the packet ends right after the 12 bytes of the second part of the scramble,
++    // without the 0x0 after them
++    $p->packet_length = "420000";
++    $p->mariadb_extended_server_capabilities_salt = "6c6b55463f49335f686c6431";
++    $p->mariadb_extended_server_capabilities_auth_plugin = "";
++
++    $conn->send($p->to_bytes(), "Malicious Server Greeting [second scramble part unterminated]");
++    $conn->read();
++}
++
+ function my_mysqli_test_greet_over_read_string(my_mysqli_fake_server_conn $conn): void
+ {
+     $p = new my_mysqli_fake_packet();
+@@ -1409,6 +1434,70 @@ function my_mysqli_test_stmt_response_field_len_premature(my_mysqli_fake_server_
  	$conn->read(65536);
  }
  
@@ -251,6 +283,98 @@ index 0000000000..bd4bbbda77
 +Warning: mysqli::query(): Result set field packet shorter than expected in %s on line %d
 +bool(false)
 +done!
+diff --git a/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-greet-scramble-part2-unterminated.phpt b/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-greet-scramble-part2-unterminated.phpt
+new file mode 100644
+index 0000000000..c7bc54533d
+--- /dev/null
++++ b/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-greet-scramble-part2-unterminated.phpt
+@@ -0,0 +1,40 @@
++--TEST--
++GHSA-r6x9-5r99-36j7 (Various packet overreads in mysqlnd_writeprotocol.c - greet packet without the 0x0 after the second part of the scramble)
++--EXTENSIONS--
++mysqli
++--FILE--
++<?php
++require_once 'fake_server.inc';
++
++$servername = "127.0.0.1";
++$username = "root";
++$password = "";
++
++$process = run_fake_server_in_background('greet_scramble_part2_unterminated');
++$process->wait();
++
++try {
++    $conn = new mysqli( $servername, $username, $password, "", 33305 );
++} catch (Exception $e) {
++    echo $e->getMessage() . PHP_EOL;
++}
++
++$process->terminate();
++
++print "done!";
++?>
++--EXPECTF--
++[*] Server started
++[*] Connection established
++[*] Sending - Malicious Server Greeting [second scramble part unterminated]: 420000000a352e352e352d31302e352e31382d4d6172696144420003000000473e3f6047257c6700fef7080200ff81150000000000000f0000006c6b55463f49335f686c6431
++
++Warning: mysqli::__construct(): Premature end of data (mysqlnd_wireprotocol.c:%d) in %s on line %d
++
++Warning: mysqli::__construct(): GREET packet shorter than expected in %s on line %d
++
++Warning: mysqli::__construct(): Error while reading greeting packet. PID=%d in %s on line %d
++
++Warning: mysqli::__construct(): [2002]  (trying to connect via (null)) in %s
++
++Warning: mysqli::__construct(): (HY000/2002):  in %s
++done!
+diff --git a/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-greet-scramble-part2.phpt b/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-greet-scramble-part2.phpt
+new file mode 100644
+index 0000000000..c6bcdbb195
+--- /dev/null
++++ b/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-greet-scramble-part2.phpt
+@@ -0,0 +1,40 @@
++--TEST--
++GHSA-r6x9-5r99-36j7 (Various packet overreads in mysqlnd_writeprotocol.c - greet packet that ends inside the second part of the scramble)
++--EXTENSIONS--
++mysqli
++--FILE--
++<?php
++require_once 'fake_server.inc';
++
++$servername = "127.0.0.1";
++$username = "root";
++$password = "";
++
++$process = run_fake_server_in_background('greet_scramble_part2_over_read');
++$process->wait();
++
++try {
++    $conn = new mysqli( $servername, $username, $password, "", 33305 );
++} catch (Exception $e) {
++    echo $e->getMessage() . PHP_EOL;
++}
++
++$process->terminate();
++
++print "done!";
++?>
++--EXPECTF--
++[*] Server started
++[*] Connection established
++[*] Sending - Malicious Server Greeting [second scramble part over-read]: 3a0000000a352e352e352d31302e352e31382d4d6172696144420003000000473e3f6047257c6700fef7080200ff81150000000000000f0000006c6b5546
++
++Warning: mysqli::__construct(): Premature end of data (mysqlnd_wireprotocol.c:%d) in %s on line %d
++
++Warning: mysqli::__construct(): GREET packet shorter than expected in %s on line %d
++
++Warning: mysqli::__construct(): Error while reading greeting packet. PID=%d in %s on line %d
++
++Warning: mysqli::__construct(): [2002]  (trying to connect via (null)) in %s
++
++Warning: mysqli::__construct(): (HY000/2002):  in %s
++done!
 diff --git a/ext/mysqlnd/mysqlnd_alloc.c b/ext/mysqlnd/mysqlnd_alloc.c
 index e4fe274901..89c8126bdc 100644
 --- a/ext/mysqlnd/mysqlnd_alloc.c
@@ -268,18 +392,21 @@ index e4fe274901..89c8126bdc 100644
  		*dest = '\0';
  	}
 diff --git a/ext/mysqlnd/mysqlnd_wireprotocol.c b/ext/mysqlnd/mysqlnd_wireprotocol.c
-index 066f82ff39..574b1a8cc6 100644
+index 066f82ff39..65a7e32d1a 100644
 --- a/ext/mysqlnd/mysqlnd_wireprotocol.c
 +++ b/ext/mysqlnd/mysqlnd_wireprotocol.c
-@@ -443,6 +443,7 @@ php_mysqlnd_greet_read(MYSQLND_CONN_DATA * conn, void * _packet)
+@@ -443,6 +443,10 @@ php_mysqlnd_greet_read(MYSQLND_CONN_DATA * conn, void * _packet)
  
  	if ((size_t) (p - buf) < packet->header.size) {
  		/* auth_plugin_data is split into two parts */
-+		BAIL_IF_NOT_ENOUGH_DATA_EX(SCRAMBLE_LENGTH - SCRAMBLE_LENGTH_323);
++		/* The 0x0 after the 12 bytes of the second part has to be in the packet too:
++		 * MySQL and MariaDB always send it, so a greeting that ends right after the
++		 * 12 bytes fails here instead of being taken for one of a 4.1 to 5.1 server. */
++		BAIL_IF_NOT_ENOUGH_DATA_EX(SCRAMBLE_LENGTH - SCRAMBLE_LENGTH_323 + 1);
  		memcpy(packet->authentication_plugin_data.s + SCRAMBLE_LENGTH_323, p, SCRAMBLE_LENGTH - SCRAMBLE_LENGTH_323);
  		p+= SCRAMBLE_LENGTH - SCRAMBLE_LENGTH_323;
  		p++; /* 0x0 at the end of the scramble and thus last byte in the packet in 5.1 and previous */
-@@ -1347,12 +1348,14 @@ php_mysqlnd_rset_field_read(MYSQLND_CONN_DATA * conn, void * _packet)
+@@ -1347,12 +1351,14 @@ php_mysqlnd_rset_field_read(MYSQLND_CONN_DATA * conn, void * _packet)
  	READ_RSET_FIELD(org_name);
  
  	/* 1 byte length */

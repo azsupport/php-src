@@ -1,6 +1,6 @@
-Description: GHSA-r6x9-5r99-36j7 (CVE-2025-1218): Various packet overreads in mysqlnd wireprotocol
-Origin: php-src commit 114dbb74368e6a6cd6e48ddb4a76dbe8728b84e2 (Jakub Zelenka, 18.09.2026, PHP-8.2)
-Compared: fc31203997 of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 8.1 and gives his tree)
+Description: GHSA-r6x9-5r99-36j7 (CVE-2025-1218): Various packet overreads in mysqlnd wireprotocol; with the race of the fake MySQL server and the client at the end of its tests fixed (formerly backport-042)
+Origin: php-src commits 114dbb74368e6a6cd6e48ddb4a76dbe8728b84e2 (Jakub Zelenka, 18.09.2026, PHP-8.2), 42f792f4f0f7e2b1e8f080e18074e9445378300b (Ilija Tovilo, 30.11.2026, PHP-8.2)
+Compared: fc31203997, 18b27d993b of remicollet/php-src-security PHP-8.1-security-backports against the fix of php-src: equivalent, the php-src fixes as they are (git applies it onto the tree of 8.1 and gives his tree)
 
 diff --git a/ext/mysqli/tests/fake_server.inc b/ext/mysqli/tests/fake_server.inc
 index d6afbb0497..ff49ae8960 100644
@@ -671,12 +671,25 @@ index d6afbb0497..ff49ae8960 100644
      $command = [PHP_BINARY, '-n', __FILE__, 'mysqli_fake_server', $test_function, $port];
  
      $descriptorspec = array(
+diff --git a/ext/mysqli/tests/ghsa-h35g-vwh6-m678-def.phpt b/ext/mysqli/tests/ghsa-h35g-vwh6-m678-def.phpt
+index 0883962321..dfdd02728d 100644
+--- a/ext/mysqli/tests/ghsa-h35g-vwh6-m678-def.phpt
++++ b/ext/mysqli/tests/ghsa-h35g-vwh6-m678-def.phpt
+@@ -25,8 +25,6 @@ if ($result) {
+     var_dump(get_object_vars($all_fields[0])["def"]);
+ }
+ 
+-$conn->close();
+-
+ $process->terminate();
+ 
+ print "done!";
 diff --git a/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-auth-packet-affected-rows-2-bytes.phpt b/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-auth-packet-affected-rows-2-bytes.phpt
 new file mode 100644
-index 0000000000..45d33cdf7f
+index 0000000000..cbfbf05ca5
 --- /dev/null
 +++ b/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-auth-packet-affected-rows-2-bytes.phpt
-@@ -0,0 +1,32 @@
+@@ -0,0 +1,30 @@
 +--TEST--
 +GHSA-r6x9-5r99-36j7 (Various packet overreads in mysqlnd_writeprotocol.c - auth packet with affected rows on 2 bytes)
 +--EXTENSIONS--
@@ -695,8 +708,6 @@ index 0000000000..45d33cdf7f
 +$conn = new mysqli( $servername, $username, $password, "", $process->getPort() );
 +echo "[*] connect_errno: ", $conn->connect_errno, "\n";
 +
-+$conn->close();
-+
 +$process->terminate();
 +
 +print "done!";
@@ -711,10 +722,10 @@ index 0000000000..45d33cdf7f
 +done!
 diff --git a/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-auth-packet-affected-rows-8-bytes.phpt b/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-auth-packet-affected-rows-8-bytes.phpt
 new file mode 100644
-index 0000000000..63233ad829
+index 0000000000..e6a976db0a
 --- /dev/null
 +++ b/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-auth-packet-affected-rows-8-bytes.phpt
-@@ -0,0 +1,32 @@
+@@ -0,0 +1,30 @@
 +--TEST--
 +GHSA-r6x9-5r99-36j7 (Various packet overreads in mysqlnd_writeprotocol.c - auth packet with affected rows on 8 bytes)
 +--EXTENSIONS--
@@ -733,8 +744,6 @@ index 0000000000..63233ad829
 +$conn = new mysqli( $servername, $username, $password, "", $process->getPort() );
 +echo "[*] connect_errno: ", $conn->connect_errno, "\n";
 +
-+$conn->close();
-+
 +$process->terminate();
 +
 +print "done!";
@@ -749,10 +758,10 @@ index 0000000000..63233ad829
 +done!
 diff --git a/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-auth-packet-affected-rows-null-length.phpt b/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-auth-packet-affected-rows-null-length.phpt
 new file mode 100644
-index 0000000000..6a18f36d37
+index 0000000000..ee3a6a1238
 --- /dev/null
 +++ b/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-auth-packet-affected-rows-null-length.phpt
-@@ -0,0 +1,32 @@
+@@ -0,0 +1,30 @@
 +--TEST--
 +GHSA-r6x9-5r99-36j7 (Various packet overreads in mysqlnd_writeprotocol.c - auth packet with affected rows as NULL length)
 +--EXTENSIONS--
@@ -770,8 +779,6 @@ index 0000000000..6a18f36d37
 +
 +$conn = new mysqli( $servername, $username, $password, "", $process->getPort() );
 +echo "[*] connect_errno: ", $conn->connect_errno, "\n";
-+
-+$conn->close();
 +
 +$process->terminate();
 +
@@ -1151,10 +1158,10 @@ index 0000000000..77b19832cc
 +done!
 diff --git a/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-cached-sha2-switch-unterminated.phpt b/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-cached-sha2-switch-unterminated.phpt
 new file mode 100644
-index 0000000000..2554a46c5a
+index 0000000000..316d9fc0d2
 --- /dev/null
 +++ b/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-cached-sha2-switch-unterminated.phpt
-@@ -0,0 +1,40 @@
+@@ -0,0 +1,38 @@
 +--TEST--
 +GHSA-r6x9-5r99-36j7 (Various packet overreads in mysqlnd_writeprotocol.c - cached sha2 result with an unterminated plugin name)
 +--EXTENSIONS--
@@ -1177,8 +1184,6 @@ index 0000000000..2554a46c5a
 +
 +$conn = new mysqli( $servername, $username, $password, "", $process->getPort() );
 +echo "[*] connect_errno: ", $conn->connect_errno, "\n";
-+$conn->close();
-+
 +$process->terminate();
 +
 +print "done!";
@@ -1715,10 +1720,10 @@ index 0000000000..70ce5b8deb
 +done!
 diff --git a/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-query-row-eof-short.phpt b/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-query-row-eof-short.phpt
 new file mode 100644
-index 0000000000..685af9948b
+index 0000000000..b5446d5dea
 --- /dev/null
 +++ b/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-query-row-eof-short.phpt
-@@ -0,0 +1,47 @@
+@@ -0,0 +1,45 @@
 +--TEST--
 +GHSA-r6x9-5r99-36j7 (Various packet overreads in mysqlnd_writeprotocol.c - row packet with an EOF shorter than the status it announces)
 +--EXTENSIONS--
@@ -1744,8 +1749,6 @@ index 0000000000..685af9948b
 +        var_dump($row);
 +    }
 +}
-+$conn->close();
-+
 +$process->terminate();
 +
 +print "done!";
@@ -2203,10 +2206,10 @@ index 0000000000..d56e69b816
 +done!
 diff --git a/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-stmt-response-field-len-faulty.phpt b/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-stmt-response-field-len-faulty.phpt
 new file mode 100644
-index 0000000000..44d61c2441
+index 0000000000..347ad3f79b
 --- /dev/null
 +++ b/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-stmt-response-field-len-faulty.phpt
-@@ -0,0 +1,38 @@
+@@ -0,0 +1,36 @@
 +--TEST--
 +GHSA-r6x9-5r99-36j7 (Various packet overreads in mysqlnd_writeprotocol.c - stmt field length exceeding the packet)
 +--EXTENSIONS--
@@ -2227,8 +2230,6 @@ index 0000000000..44d61c2441
 +echo "[*] Preparing statement on the fake server...\n";
 +$conn->prepare("SELECT item FROM items");
 +
-+$conn->close();
-+
 +$process->terminate();
 +
 +print "done!";
@@ -2247,10 +2248,10 @@ index 0000000000..44d61c2441
 +done!
 diff --git a/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-stmt-response-field-len-premature.phpt b/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-stmt-response-field-len-premature.phpt
 new file mode 100644
-index 0000000000..69756273b9
+index 0000000000..d0fe8e5349
 --- /dev/null
 +++ b/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-stmt-response-field-len-premature.phpt
-@@ -0,0 +1,42 @@
+@@ -0,0 +1,40 @@
 +--TEST--
 +GHSA-r6x9-5r99-36j7 (Various packet overreads in mysqlnd_writeprotocol.c - stmt field length over-reading into fixed block)
 +--EXTENSIONS--
@@ -2270,8 +2271,6 @@ index 0000000000..69756273b9
 +
 +echo "[*] Preparing statement on the fake server...\n";
 +$conn->prepare("SELECT item FROM items");
-+
-+$conn->close();
 +
 +$process->terminate();
 +
@@ -2295,10 +2294,10 @@ index 0000000000..69756273b9
 +done!
 diff --git a/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-stmt-response-row-status.phpt b/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-stmt-response-row-status.phpt
 new file mode 100644
-index 0000000000..1c71da1cbb
+index 0000000000..4d72e7add5
 --- /dev/null
 +++ b/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-stmt-response-row-status.phpt
-@@ -0,0 +1,40 @@
+@@ -0,0 +1,38 @@
 +--TEST--
 +GHSA-r6x9-5r99-36j7 (Various packet overreads in mysqlnd_writeprotocol.c - stmt response)
 +--EXTENSIONS--
@@ -2318,8 +2317,6 @@ index 0000000000..1c71da1cbb
 +
 +echo "[*] Preparing statement on the fake server...\n";
 +$conn->prepare("SELECT item FROM items");
-+
-+$conn->close();
 +
 +$process->terminate();
 +
@@ -2341,10 +2338,10 @@ index 0000000000..1c71da1cbb
 +done!
 diff --git a/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-stmt-row-short-length-date.phpt b/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-stmt-row-short-length-date.phpt
 new file mode 100644
-index 0000000000..e01dc3ff5c
+index 0000000000..fc26ba0403
 --- /dev/null
 +++ b/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-stmt-row-short-length-date.phpt
-@@ -0,0 +1,45 @@
+@@ -0,0 +1,43 @@
 +--TEST--
 +GHSA-r6x9-5r99-36j7 (Various packet overreads in mysqlnd_writeprotocol.c - stmt row date field length too short for the type)
 +--EXTENSIONS--
@@ -2370,8 +2367,6 @@ index 0000000000..e01dc3ff5c
 +    var_dump($row);
 +}
 +$stmt->close();
-+$conn->close();
-+
 +$process->terminate();
 +
 +print "done!";
@@ -2392,10 +2387,10 @@ index 0000000000..e01dc3ff5c
 +done!
 diff --git a/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-stmt-row-short-length-datetime.phpt b/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-stmt-row-short-length-datetime.phpt
 new file mode 100644
-index 0000000000..8e86d40398
+index 0000000000..66209fe53b
 --- /dev/null
 +++ b/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-stmt-row-short-length-datetime.phpt
-@@ -0,0 +1,45 @@
+@@ -0,0 +1,43 @@
 +--TEST--
 +GHSA-r6x9-5r99-36j7 (Various packet overreads in mysqlnd_writeprotocol.c - stmt row datetime field length too short for the type)
 +--EXTENSIONS--
@@ -2421,8 +2416,6 @@ index 0000000000..8e86d40398
 +    var_dump($row);
 +}
 +$stmt->close();
-+$conn->close();
-+
 +$process->terminate();
 +
 +print "done!";
@@ -2443,10 +2436,10 @@ index 0000000000..8e86d40398
 +done!
 diff --git a/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-stmt-row-short-length-time.phpt b/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-stmt-row-short-length-time.phpt
 new file mode 100644
-index 0000000000..0b9335c42f
+index 0000000000..3d8b7b2051
 --- /dev/null
 +++ b/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-stmt-row-short-length-time.phpt
-@@ -0,0 +1,45 @@
+@@ -0,0 +1,43 @@
 +--TEST--
 +GHSA-r6x9-5r99-36j7 (Various packet overreads in mysqlnd_writeprotocol.c - stmt row time field length too short for the type)
 +--EXTENSIONS--
@@ -2472,8 +2465,6 @@ index 0000000000..0b9335c42f
 +    var_dump($row);
 +}
 +$stmt->close();
-+$conn->close();
-+
 +$process->terminate();
 +
 +print "done!";
@@ -3264,7 +3255,7 @@ index b4a92bb994..b5a9adcae6 100644
  	{
  		DBG_ERR_FMT("Protocol error. Server sent default for unsupported field list");
  		php_error_docref(NULL, E_WARNING,
-@@ -1367,9 +1437,8 @@ php_mysqlnd_rset_field_read(MYSQLND_CONN_DATA * conn, void * _packet)
+@@ -1367,9 +1437,8 @@ faulty_or_fake:
  					 " The server is faulty");
  	DBG_RETURN(FAIL);
  premature_end:
