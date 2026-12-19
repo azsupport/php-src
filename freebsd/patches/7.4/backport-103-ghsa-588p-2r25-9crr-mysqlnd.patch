@@ -4,10 +4,10 @@ Via: remicollet/php-src-security PHP-7.4-security-backports 3162a166d6 (Remi Col
 Compared: 3162a166d6 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: combined: the code of the php-src fix as it is; its tests adapted to PHP 7.4 in his port, kept (17 lines of his own, 13 of php-src not taken); combined with our bound (+1) and its two tests over it
 
 diff --git a/ext/mysqli/tests/fake_server.inc b/ext/mysqli/tests/fake_server.inc
-index fe5ec2ab8a..02553987bc 100644
+index 87ee6eb9d4aa..fc8e0a79291e 100644
 --- a/ext/mysqli/tests/fake_server.inc
 +++ b/ext/mysqli/tests/fake_server.inc
-@@ -1247,6 +1247,31 @@ function my_mysqli_test_greet_scramble_len_over_read(my_mysqli_fake_server_conn
+@@ -1260,6 +1260,31 @@ function my_mysqli_test_greet_scramble_len_over_read(my_mysqli_fake_server_conn
      $conn->read();
  }
  
@@ -39,7 +39,7 @@ index fe5ec2ab8a..02553987bc 100644
  function my_mysqli_test_greet_over_read_string(my_mysqli_fake_server_conn $conn): void
  {
      $p = new my_mysqli_fake_packet();
-@@ -1409,6 +1434,70 @@ function my_mysqli_test_stmt_response_field_len_premature(my_mysqli_fake_server_
+@@ -1407,6 +1432,70 @@ function my_mysqli_test_stmt_response_field_len_premature(my_mysqli_fake_server_
  	$conn->read(65536);
  }
  
@@ -112,7 +112,7 @@ index fe5ec2ab8a..02553987bc 100644
      $address = '127.0.0.1';
 diff --git a/ext/mysqli/tests/ghsa-588p-2r25-9crr-greet-scramble-over-read.phpt b/ext/mysqli/tests/ghsa-588p-2r25-9crr-greet-scramble-over-read.phpt
 new file mode 100644
-index 0000000000..9b0960d0ef
+index 000000000000..9b0960d0efbc
 --- /dev/null
 +++ b/ext/mysqli/tests/ghsa-588p-2r25-9crr-greet-scramble-over-read.phpt
 @@ -0,0 +1,36 @@
@@ -154,7 +154,7 @@ index 0000000000..9b0960d0ef
 +done!
 diff --git a/ext/mysqli/tests/ghsa-588p-2r25-9crr-ok-message-at-packet-end.phpt b/ext/mysqli/tests/ghsa-588p-2r25-9crr-ok-message-at-packet-end.phpt
 new file mode 100644
-index 0000000000..efa8ba840c
+index 000000000000..efa8ba840ce4
 --- /dev/null
 +++ b/ext/mysqli/tests/ghsa-588p-2r25-9crr-ok-message-at-packet-end.phpt
 @@ -0,0 +1,35 @@
@@ -195,7 +195,7 @@ index 0000000000..efa8ba840c
 +done!
 diff --git a/ext/mysqli/tests/ghsa-588p-2r25-9crr-rset-field-fixed-block-over-read.phpt b/ext/mysqli/tests/ghsa-588p-2r25-9crr-rset-field-fixed-block-over-read.phpt
 new file mode 100644
-index 0000000000..114fe0d77a
+index 000000000000..114fe0d77a48
 --- /dev/null
 +++ b/ext/mysqli/tests/ghsa-588p-2r25-9crr-rset-field-fixed-block-over-read.phpt
 @@ -0,0 +1,39 @@
@@ -240,7 +240,7 @@ index 0000000000..114fe0d77a
 +done!
 diff --git a/ext/mysqli/tests/ghsa-588p-2r25-9crr-rset-field-no-fixed-block.phpt b/ext/mysqli/tests/ghsa-588p-2r25-9crr-rset-field-no-fixed-block.phpt
 new file mode 100644
-index 0000000000..bd4bbbda77
+index 000000000000..bd4bbbda77e7
 --- /dev/null
 +++ b/ext/mysqli/tests/ghsa-588p-2r25-9crr-rset-field-no-fixed-block.phpt
 @@ -0,0 +1,39 @@
@@ -285,7 +285,7 @@ index 0000000000..bd4bbbda77
 +done!
 diff --git a/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-greet-scramble-part2-unterminated.phpt b/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-greet-scramble-part2-unterminated.phpt
 new file mode 100644
-index 0000000000..c7bc54533d
+index 000000000000..c7bc54533d64
 --- /dev/null
 +++ b/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-greet-scramble-part2-unterminated.phpt
 @@ -0,0 +1,40 @@
@@ -331,7 +331,7 @@ index 0000000000..c7bc54533d
 +done!
 diff --git a/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-greet-scramble-part2.phpt b/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-greet-scramble-part2.phpt
 new file mode 100644
-index 0000000000..c6bcdbb195
+index 000000000000..c6bcdbb195f3
 --- /dev/null
 +++ b/ext/mysqli/tests/ghsa-r6x9-5r99-36j7-greet-scramble-part2.phpt
 @@ -0,0 +1,40 @@
@@ -376,7 +376,7 @@ index 0000000000..c6bcdbb195
 +Warning: mysqli::__construct(): (HY000/2002):  in %s
 +done!
 diff --git a/ext/mysqlnd/mysqlnd_alloc.c b/ext/mysqlnd/mysqlnd_alloc.c
-index e4fe274901..89c8126bdc 100644
+index e4fe274901bb..89c8126bdc63 100644
 --- a/ext/mysqlnd/mysqlnd_alloc.c
 +++ b/ext/mysqlnd/mysqlnd_alloc.c
 @@ -560,8 +560,10 @@ static char * _mysqlnd_pestrndup(const char * const ptr, size_t length, zend_boo
@@ -392,7 +392,7 @@ index e4fe274901..89c8126bdc 100644
  		*dest = '\0';
  	}
 diff --git a/ext/mysqlnd/mysqlnd_wireprotocol.c b/ext/mysqlnd/mysqlnd_wireprotocol.c
-index 066f82ff39..65a7e32d1a 100644
+index 257ffb2aa497..da44f0e8d534 100644
 --- a/ext/mysqlnd/mysqlnd_wireprotocol.c
 +++ b/ext/mysqlnd/mysqlnd_wireprotocol.c
 @@ -443,6 +443,10 @@ php_mysqlnd_greet_read(MYSQLND_CONN_DATA * conn, void * _packet)
@@ -406,7 +406,7 @@ index 066f82ff39..65a7e32d1a 100644
  		memcpy(packet->authentication_plugin_data.s + SCRAMBLE_LENGTH_323, p, SCRAMBLE_LENGTH - SCRAMBLE_LENGTH_323);
  		p+= SCRAMBLE_LENGTH - SCRAMBLE_LENGTH_323;
  		p++; /* 0x0 at the end of the scramble and thus last byte in the packet in 5.1 and previous */
-@@ -1347,12 +1351,14 @@ php_mysqlnd_rset_field_read(MYSQLND_CONN_DATA * conn, void * _packet)
+@@ -1349,12 +1353,14 @@ php_mysqlnd_rset_field_read(MYSQLND_CONN_DATA * conn, void * _packet)
  	READ_RSET_FIELD(org_name);
  
  	/* 1 byte length */

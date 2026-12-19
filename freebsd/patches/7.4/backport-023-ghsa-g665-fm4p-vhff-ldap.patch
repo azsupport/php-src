@@ -1,21 +1,12 @@
-Description: GHSA-g665-fm4p-vhff (CVE-2024-8932): OOB access in ldap_escape; its tests adapted to PHP 7.4 in the branch of Remi Collet
-Origin: php-src commit f9ecf90070a11dad09ca7671a712f81cc2a7d52f (Niels Dossche, 17.11.2024, PHP-8.1), adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (50e9e72530); and remicollet/php-src-security PHP-7.4-security-backports commit 458a1fd247 (Jamal Tantaoui, 25.10.2026)
-Via: remicollet/php-src-security PHP-7.4-security-backports 50e9e72530 (Remi Collet, 22.11.2024), 458a1fd247 (Remi Collet, 30.10.2026)
-Compared: 50e9e72530, 458a1fd247 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken: his port of the php-src fix to 7.4 (3 lines of code his own, 2 of php-src not as they are, tests adapted); our own port not made in this review
+Description: GHSA-g665-fm4p-vhff (CVE-2024-8932): OOB access in ldap_escape
+Origin: php-src commit f9ecf90070a11dad09ca7671a712f81cc2a7d52f (Niels Dossche, 17.11.2024, PHP-8.1), adapted to PHP 7.4 by aZBSD.com, aZsupport.com
+Compared: 50e9e72530, 458a1fd247 of remicollet/php-src-security PHP-7.4-security-backports (Remi Collet and jamalofski): ours better: the same bounds of php-src; too long a value throws an Error with the message of php-src ("ldap_escape(): Argument #1 ($value) is too long"): ValueError of 8.x extends Error, so code that catches Error works the same on 7.4 and 8.x, and the tests of php-src run with Error for ValueError; his throws an Exception, outside the hierarchy of ValueError
 
 diff --git a/ext/ldap/ldap.c b/ext/ldap/ldap.c
-index 72a39bd93d..75adf1b5df 100644
+index 72a39bd93dfc..31d8e20aead8 100644
 --- a/ext/ldap/ldap.c
 +++ b/ext/ldap/ldap.c
-@@ -49,6 +49,7 @@
- 
- #include "ext/standard/php_string.h"
- #include "ext/standard/info.h"
-+#include "Zend/zend_exceptions.h"
- 
- #ifdef HAVE_LDAP_SASL
- #include <sasl/sasl.h>
-@@ -3836,13 +3837,23 @@ static zend_string* php_ldap_do_escape(const zend_bool *map, const char *value,
+@@ -3836,13 +3836,23 @@ static zend_string* php_ldap_do_escape(const zend_bool *map, const char *value,
  	zend_string *ret;
  
  	for (i = 0; i < valuelen; i++) {
@@ -40,14 +31,14 @@ index 72a39bd93d..75adf1b5df 100644
  		len += 2;
  	}
  
-@@ -3909,7 +3920,13 @@ PHP_FUNCTION(ldap_escape)
+@@ -3909,7 +3919,13 @@ PHP_FUNCTION(ldap_escape)
  		php_ldap_escape_map_set_chars(map, ignores, ignoreslen, 0);
  	}
  
 -	RETURN_NEW_STR(php_ldap_do_escape(map, value, valuelen, flags));
 +	zend_string *result = php_ldap_do_escape(map, value, valuelen, flags);
 +	if (UNEXPECTED(!result)) {
-+		zend_throw_exception(NULL, "Argument #1 ($value) is too long", 0);
++		zend_throw_error(NULL, "ldap_escape(): Argument #1 ($value) is too long");
 +		return;
 +	}
 +
@@ -57,7 +48,7 @@ index 72a39bd93d..75adf1b5df 100644
  #ifdef STR_TRANSLATION
 diff --git a/ext/ldap/tests/GHSA-g665-fm4p-vhff-1.phpt b/ext/ldap/tests/GHSA-g665-fm4p-vhff-1.phpt
 new file mode 100644
-index 0000000000..53844e077b
+index 000000000000..2d996786338b
 --- /dev/null
 +++ b/ext/ldap/tests/GHSA-g665-fm4p-vhff-1.phpt
 @@ -0,0 +1,28 @@
@@ -76,22 +67,22 @@ index 0000000000..53844e077b
 +<?php
 +try {
 +    ldap_escape(' '.str_repeat("#", 1431655758), "", LDAP_ESCAPE_DN);
-+} catch (Exception $e) {
++} catch (Error $e) {
 +    echo $e->getMessage(), "\n";
 +}
 +
 +try {
 +    ldap_escape(str_repeat("#", 1431655758).' ', "", LDAP_ESCAPE_DN);
-+} catch (Exception $e) {
++} catch (Error $e) {
 +    echo $e->getMessage(), "\n";
 +}
 +?>
 +--EXPECT--
-+Argument #1 ($value) is too long
-+Argument #1 ($value) is too long
++ldap_escape(): Argument #1 ($value) is too long
++ldap_escape(): Argument #1 ($value) is too long
 diff --git a/ext/ldap/tests/GHSA-g665-fm4p-vhff-2.phpt b/ext/ldap/tests/GHSA-g665-fm4p-vhff-2.phpt
 new file mode 100644
-index 0000000000..c774cc8b9d
+index 000000000000..68c06b7416e1
 --- /dev/null
 +++ b/ext/ldap/tests/GHSA-g665-fm4p-vhff-2.phpt
 @@ -0,0 +1,29 @@
@@ -110,17 +101,17 @@ index 0000000000..c774cc8b9d
 +<?php
 +try {
 +    ldap_escape(str_repeat("*", 1431655759), "", LDAP_ESCAPE_FILTER);
-+} catch (Exception $e) {
++} catch (Error $e) {
 +    echo $e->getMessage(), "\n";
 +}
 +
 +// would allocate a string of length 2
 +try {
 +    ldap_escape(str_repeat("*", 1431655766), "", LDAP_ESCAPE_FILTER);
-+} catch (Exception $e) {
++} catch (Error $e) {
 +    echo $e->getMessage(), "\n";
 +}
 +?>
 +--EXPECT--
-+Argument #1 ($value) is too long
-+Argument #1 ($value) is too long
++ldap_escape(): Argument #1 ($value) is too long
++ldap_escape(): Argument #1 ($value) is too long

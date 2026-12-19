@@ -1,10 +1,10 @@
 Description: GHSA-7qpv-r5mr-78m4 (CVE-2026-17543): Fix SQL injection in ext-pgsql via E'...' backslash breakout
-Origin: php-src commit ab048bd83b578119cf81b456526d50498421d617 (Ilija Tovilo, 28.07.2026, PHP-8.2), adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (6a80d9d36a)
+Origin: php-src commit ab048bd83b578119cf81b456526d50498421d617 (Ilija Tovilo, 28.07.2026, PHP-8.2), adapted to PHP 7.4 by aZBSD.com, aZsupport.com; its test GHSA-7qpv-r5mr-78m4.phpt adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (6a80d9d36a)
 Via: remicollet/php-src-security PHP-7.4-security-backports 6a80d9d36a (Remi Collet, 30.07.2026)
-Compared: 6a80d9d36a of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken: his port of the php-src fix to 7.4 (4 lines of code his own, 2 of php-src not as they are, tests adapted); our own port not made in this review
+Compared: 6a80d9d36a of remicollet/php-src-security PHP-7.4-security-backports (Remi Collet): combined: the code is ours, the same as his (no E prefix: the smart_str of php_pgsql_add_quotes() of 7.4 without its E; the comment of php-src dropped; the call of 7.4 left on one line); 10pg_convert_9.phpt with the two checks of php-src (his port leaves them out); his GHSA-7qpv-r5mr-78m4.phpt for 7.4 (the results of pg_select() of 7.4) kept
 
 diff --git a/ext/pgsql/pgsql.c b/ext/pgsql/pgsql.c
-index f1540e8f89..0de7ddd147 100644
+index f1540e8f8954..c488b945cade 100644
 --- a/ext/pgsql/pgsql.c
 +++ b/ext/pgsql/pgsql.c
 @@ -5838,7 +5838,6 @@ static int php_pgsql_add_quotes(zval *src, zend_bool should_free)
@@ -15,22 +15,31 @@ index f1540e8f89..0de7ddd147 100644
  	smart_str_appendc(&str, '\'');
  	smart_str_appendl(&str, Z_STRVAL_P(src), Z_STRLEN_P(src));
  	smart_str_appendc(&str, '\'');
-@@ -6124,8 +6123,8 @@ PHP_PGSQL_API int php_pgsql_convert(PGconn *pg_link, const char *table_name, con
+@@ -6124,7 +6123,6 @@ PHP_PGSQL_API int php_pgsql_convert(PGconn *pg_link, const char *table_name, con
  							zend_string *str;
  							/* PostgreSQL ignores \0 */
  							str = zend_string_alloc(Z_STRLEN_P(val) * 2, 0);
 -							/* better to use PGSQLescapeLiteral since PGescapeStringConn does not handle special \ */
--							ZSTR_LEN(str) = PQescapeStringConn(pg_link, ZSTR_VAL(str), Z_STRVAL_P(val), Z_STRLEN_P(val), &escape_err);
-+							ZSTR_LEN(str) = PQescapeStringConn(pg_link, ZSTR_VAL(str),
-+									Z_STRVAL_P(val), Z_STRLEN_P(val), &escape_err);
+ 							ZSTR_LEN(str) = PQescapeStringConn(pg_link, ZSTR_VAL(str), Z_STRVAL_P(val), Z_STRLEN_P(val), &escape_err);
  							if (escape_err) {
  								err = 1;
- 								zend_string_release_ex(str, 0);
 diff --git a/ext/pgsql/tests/10pg_convert_9.phpt b/ext/pgsql/tests/10pg_convert_9.phpt
-index a8395315c6..d956552cdd 100644
+index a8395315c651..036c8c98742f 100644
 --- a/ext/pgsql/tests/10pg_convert_9.phpt
 +++ b/ext/pgsql/tests/10pg_convert_9.phpt
-@@ -24,7 +24,7 @@
+@@ -18,13 +18,27 @@ $fields = array('num'=>'1234', 'str'=>'AAA', 'bin'=>'BBB');
+ $converted = pg_convert($db, $table_name, $fields);
+ 
+ var_dump($converted);
++
++var_dump(pg_convert($db, $table_name, ['str' => "\\' OR 1=1"]));
++
++/* standard_conforming_strings = 1 */
++pg_query($db, "SET standard_conforming_strings = 1");
++var_dump(pg_convert($db, $table_name, ['str' => "\\' OR 1=1"]));
+ ?>
+ --EXPECT--
+ array(3) {
    [""num""]=>
    string(4) "1234"
    [""str""]=>
@@ -39,12 +48,20 @@ index a8395315c6..d956552cdd 100644
    [""bin""]=>
 -  string(12) "E'\\x424242'"
 +  string(11) "'\\x424242'"
++}
++array(1) {
++  [""str""]=>
++  string(13) "'\\'' OR 1=1'"
++}
++array(1) {
++  [""str""]=>
++  string(12) "'\'' OR 1=1'"
  }
 diff --git a/ext/pgsql/tests/10pg_convert_json_array.phpt b/ext/pgsql/tests/10pg_convert_json_array.phpt
-index 960cfd6c99..711d0dff39 100644
+index 960cfd6c99f8..711d0dff39a5 100644
 --- a/ext/pgsql/tests/10pg_convert_json_array.phpt
 +++ b/ext/pgsql/tests/10pg_convert_json_array.phpt
-@@ -30,8 +30,8 @@
+@@ -30,8 +30,8 @@ if (!pg_insert($db, $table_name_92, $fields)) {
  --EXPECT--
  array(2) {
    [""textary""]=>
@@ -56,10 +73,10 @@ index 960cfd6c99..711d0dff39 100644
  }
  OK
 diff --git a/ext/pgsql/tests/12pg_insert_9.phpt b/ext/pgsql/tests/12pg_insert_9.phpt
-index 275afc55e1..c7e7a98a20 100644
+index 275afc55e1df..c7e7a98a204a 100644
 --- a/ext/pgsql/tests/12pg_insert_9.phpt
 +++ b/ext/pgsql/tests/12pg_insert_9.phpt
-@@ -24,7 +24,7 @@
+@@ -24,7 +24,7 @@ var_dump( pg_insert($db, $table_name, $fields, PGSQL_DML_EXEC) ); // Return reso
  echo "Ok\n";
  ?>
  --EXPECTF--
@@ -69,10 +86,10 @@ index 275afc55e1..c7e7a98a20 100644
  resource(%d) of type (pgsql result)
  Ok
 diff --git a/ext/pgsql/tests/14pg_update_9.phpt b/ext/pgsql/tests/14pg_update_9.phpt
-index e3e802b7a2..1e2ae37227 100644
+index e3e802b7a2c1..1e2ae37227eb 100644
 --- a/ext/pgsql/tests/14pg_update_9.phpt
 +++ b/ext/pgsql/tests/14pg_update_9.phpt
-@@ -24,6 +24,6 @@
+@@ -24,6 +24,6 @@ echo pg_update($db, $table_name, $fields, $ids, PGSQL_DML_STRING|PGSQL_DML_ESCAP
  echo "Ok\n";
  ?>
  --EXPECT--
@@ -82,7 +99,7 @@ index e3e802b7a2..1e2ae37227 100644
  Ok
 diff --git a/ext/pgsql/tests/GHSA-7qpv-r5mr-78m4.phpt b/ext/pgsql/tests/GHSA-7qpv-r5mr-78m4.phpt
 new file mode 100644
-index 0000000000..f7f0dc8aea
+index 000000000000..f7f0dc8aeaf2
 --- /dev/null
 +++ b/ext/pgsql/tests/GHSA-7qpv-r5mr-78m4.phpt
 @@ -0,0 +1,48 @@
@@ -135,10 +152,10 @@ index 0000000000..f7f0dc8aea
 +pg_query($db, "DROP TABLE IF EXISTS ghsa_7qpv_r5mr_78m4");
 +?>
 diff --git a/ext/pgsql/tests/bug64609.phpt b/ext/pgsql/tests/bug64609.phpt
-index e31ec8e019..03cee4aeca 100644
+index e31ec8e0191d..03cee4aecafc 100644
 --- a/ext/pgsql/tests/bug64609.phpt
 +++ b/ext/pgsql/tests/bug64609.phpt
-@@ -26,5 +26,5 @@
+@@ -26,5 +26,5 @@ var_dump($converted);
  --EXPECT--
  array(1) {
    [""a""]=>
@@ -146,10 +163,10 @@ index e31ec8e019..03cee4aeca 100644
 +  string(4) "'ok'"
  }
 diff --git a/ext/pgsql/tests/bug68638.phpt b/ext/pgsql/tests/bug68638.phpt
-index e0701a79f5..336438c86b 100644
+index e0701a79f5ac..336438c86b64 100644
 --- a/ext/pgsql/tests/bug68638.phpt
 +++ b/ext/pgsql/tests/bug68638.phpt
-@@ -32,7 +32,7 @@
+@@ -32,7 +32,7 @@ pg_query("DROP TABLE $table");
  
  ?>
  --EXPECT--

@@ -1,19 +1,19 @@
 Description: GHSA-8xr5-qppj-gvwj (CVE-2025-14180): its test only (the code of 7.4 is not affected)
-Origin: php-src commit 727a4ddc39ca9b78131e06b5537fe8b6c3dd6fe7 (Jakub Zelenka, 16.12.2025, PHP-8.1), adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (cfa5b78b80)
-Via: remicollet/php-src-security PHP-7.4-security-backports cfa5b78b80 (Remi Collet, 18.12.2025)
-Compared: cfa5b78b80 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken: his port of the php-src fix to 7.4 (0 lines of code his own, 6 of php-src not as they are, tests adapted); our own port not made in this review
+Origin: php-src commit 727a4ddc39ca9b78131e06b5537fe8b6c3dd6fe7 (Jakub Zelenka, 16.12.2025, PHP-8.1), its test, adapted to PHP 7.4 by aZBSD.com, aZsupport.com (the code of 7.4 is not affected)
+Compared: cfa5b78b80 of remicollet/php-src-security PHP-7.4-security-backports (Remi Collet): equivalent: the same test: that of php-src, its EXTENSIONS as checks of SKIPIF (the code of 7.4 is not affected: its quoter returns a status, which the parser checks)
 
 diff --git a/ext/pdo_pgsql/tests/ghsa-8xr5-qppj-gvwj.phpt b/ext/pdo_pgsql/tests/ghsa-8xr5-qppj-gvwj.phpt
 new file mode 100644
-index 0000000000..019a02c2c1
+index 000000000000..a3eb76af26f2
 --- /dev/null
 +++ b/ext/pdo_pgsql/tests/ghsa-8xr5-qppj-gvwj.phpt
-@@ -0,0 +1,26 @@
+@@ -0,0 +1,27 @@
 +--TEST--
 +#GHSA-8xr5-qppj-gvwj: NULL Pointer Derefernce for failed user input quoting
 +--SKIPIF--
 +<?php
-+if (!extension_loaded('pdo') || !extension_loaded('pdo_pgsql')) die('skip not loaded');
++if (!extension_loaded("pdo")) die("skip pdo not loaded");
++if (!extension_loaded("pdo_pgsql")) die("skip pdo_pgsql not loaded");
 +require_once dirname(__FILE__) . '/../../../ext/pdo/tests/pdo_test.inc';
 +require_once dirname(__FILE__) . '/config.inc';
 +PDOTest::skip();

@@ -1,10 +1,9 @@
 Description: GHSA-3qrf-m4j2-pcrr (CVE-2023-3823): Sanitize libxml2 globals before parsing
-Origin: php-src commit c283c3ab0ba45d21b2b8745c1f9c7cbfe771c975 (Niels Dossche, 31.07.2023, PHP-8.0), adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (b3758bd212); and remicollet/php-src-security PHP-7.4-security-backports commit 24e669e790 (Remi Collet, 01.08.2023)
-Via: remicollet/php-src-security PHP-7.4-security-backports b3758bd212 (Remi Collet, 01.08.2023), 24e669e790 (Remi Collet, 01.08.2023)
-Compared: b3758bd212, 24e669e790 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken: his port of the php-src fix to 7.4 (4 lines of code his own, 14 of php-src not as they are, tests adapted); our own port not made in this review
+Origin: php-src commits c283c3ab0ba45d21b2b8745c1f9c7cbfe771c975 (Niels Dossche, 31.07.2023, PHP-8.0), e8f217dd6c38c7274024e24a3f1a0b621b10974d (Niels Dossche, 01.08.2023, PHP-8.2), adapted to PHP 7.4 by aZBSD.com, aZsupport.com
+Compared: b3758bd212, 24e669e790 of remicollet/php-src-security PHP-7.4-security-backports (Remi Collet): equivalent: the same code (the warning of 7.4 for a null byte, after the globals are restored; zend_test_override_libxml_global_state() in zend_test of 7.4 with its arginfo, not on Windows as php-src e8f217dd6c38, which we take too); the xmlreader test calls open() and xml() on an instance, 7.4 deprecates the static calls (his: @ on the static calls, which hides any warning)
 
 diff --git a/ext/dom/document.c b/ext/dom/document.c
-index e683eb8f70..989b5b3dd2 100644
+index e683eb8f701a..989b5b3dd249 100644
 --- a/ext/dom/document.c
 +++ b/ext/dom/document.c
 @@ -1458,6 +1458,7 @@ static xmlDocPtr dom_document_parser(zval *id, int mode, char *source, size_t so
@@ -106,7 +105,7 @@ index e683eb8f70..989b5b3dd2 100644
  		htmlCtxtUseOptions(ctxt, (int)options);
  	}
 diff --git a/ext/dom/documentfragment.c b/ext/dom/documentfragment.c
-index 9b222586ac..711c42f939 100644
+index 9b222586ac53..711c42f939d2 100644
 --- a/ext/dom/documentfragment.c
 +++ b/ext/dom/documentfragment.c
 @@ -131,7 +131,9 @@ PHP_METHOD(domdocumentfragment, appendXML) {
@@ -121,7 +120,7 @@ index 9b222586ac..711c42f939 100644
  		}
 diff --git a/ext/dom/tests/libxml_global_state_entity_loader_bypass.phpt b/ext/dom/tests/libxml_global_state_entity_loader_bypass.phpt
 new file mode 100644
-index 0000000000..7fc2a249ac
+index 000000000000..7fc2a249ac77
 --- /dev/null
 +++ b/ext/dom/tests/libxml_global_state_entity_loader_bypass.phpt
 @@ -0,0 +1,37 @@
@@ -163,7 +162,7 @@ index 0000000000..7fc2a249ac
 +string(25) "Entity 'bork' not defined"
 +Done
 diff --git a/ext/libxml/php_libxml.h b/ext/libxml/php_libxml.h
-index cf936e95de..92028d5703 100644
+index cf936e95de14..92028d5703ea 100644
 --- a/ext/libxml/php_libxml.h
 +++ b/ext/libxml/php_libxml.h
 @@ -120,6 +120,42 @@ PHP_LIBXML_API void php_libxml_shutdown(void);
@@ -210,7 +209,7 @@ index cf936e95de..92028d5703 100644
  #define libxml_module_ptr NULL
  #endif
 diff --git a/ext/simplexml/simplexml.c b/ext/simplexml/simplexml.c
-index 2cdff0e648..101a9d8fd8 100644
+index 2cdff0e648d7..101a9d8fd8cf 100644
 --- a/ext/simplexml/simplexml.c
 +++ b/ext/simplexml/simplexml.c
 @@ -2194,7 +2194,9 @@ PHP_FUNCTION(simplexml_load_file)
@@ -245,7 +244,7 @@ index 2cdff0e648..101a9d8fd8 100644
  		((php_libxml_node_object *)sxe)->document = NULL;
 diff --git a/ext/simplexml/tests/libxml_global_state_entity_loader_bypass.phpt b/ext/simplexml/tests/libxml_global_state_entity_loader_bypass.phpt
 new file mode 100644
-index 0000000000..54f9d4941e
+index 000000000000..54f9d4941eb7
 --- /dev/null
 +++ b/ext/simplexml/tests/libxml_global_state_entity_loader_bypass.phpt
 @@ -0,0 +1,37 @@
@@ -287,7 +286,7 @@ index 0000000000..54f9d4941e
 +--- File test ---
 +Done
 diff --git a/ext/soap/php_xml.c b/ext/soap/php_xml.c
-index 18a266179b..1bb7fa00a3 100644
+index 18a266179b7d..1bb7fa00a376 100644
 --- a/ext/soap/php_xml.c
 +++ b/ext/soap/php_xml.c
 @@ -93,6 +93,7 @@ xmlDocPtr soap_xmlParseFile(const char *filename)
@@ -307,7 +306,7 @@ index 18a266179b..1bb7fa00a3 100644
  		ctxt->sax->comment = soap_Comment;
  		ctxt->sax->warning = NULL;
 diff --git a/ext/xml/compat.c b/ext/xml/compat.c
-index fc4525650f..57eb00dd42 100644
+index fc4525650fc2..57eb00dd429a 100644
 --- a/ext/xml/compat.c
 +++ b/ext/xml/compat.c
 @@ -19,6 +19,7 @@
@@ -327,7 +326,7 @@ index fc4525650f..57eb00dd42 100644
  
  	parser->parser->replaceEntities = 1;
 diff --git a/ext/xmlreader/php_xmlreader.c b/ext/xmlreader/php_xmlreader.c
-index ecc81ad147..51d6bb9c9f 100644
+index ecc81ad14707..51d6bb9c9f2d 100644
 --- a/ext/xmlreader/php_xmlreader.c
 +++ b/ext/xmlreader/php_xmlreader.c
 @@ -304,6 +304,7 @@ static xmlRelaxNGPtr _xmlreader_get_relaxNG(char *source, size_t source_len, siz
@@ -388,10 +387,10 @@ index ecc81ad147..51d6bb9c9f 100644
  	if (uri) {
 diff --git a/ext/xmlreader/tests/libxml_global_state_entity_loader_bypass.phpt b/ext/xmlreader/tests/libxml_global_state_entity_loader_bypass.phpt
 new file mode 100644
-index 0000000000..b0120b325e
+index 000000000000..d5bb86d0bb96
 --- /dev/null
 +++ b/ext/xmlreader/tests/libxml_global_state_entity_loader_bypass.phpt
-@@ -0,0 +1,36 @@
+@@ -0,0 +1,38 @@
 +--TEST--
 +GHSA-3qrf-m4j2-pcrr (libxml global state entity loader bypass)
 +--SKIPIF--
@@ -410,11 +409,13 @@ index 0000000000..b0120b325e
 +zend_test_override_libxml_global_state();
 +
 +echo "--- String test ---\n";
-+$reader = @XMLReader::xml($xml);
++$reader = new XMLReader();
++$reader->xml($xml);
 +$reader->read();
 +echo "--- File test ---\n";
 +file_put_contents("libxml_global_state_entity_loader_bypass.tmp", $xml);
-+$reader = @XMLReader::open("libxml_global_state_entity_loader_bypass.tmp");
++$reader = new XMLReader();
++$reader->open("libxml_global_state_entity_loader_bypass.tmp");
 +$reader->read();
 +
 +echo "Done\n";
@@ -429,7 +430,7 @@ index 0000000000..b0120b325e
 +--- File test ---
 +Done
 diff --git a/ext/xsl/xsltprocessor.c b/ext/xsl/xsltprocessor.c
-index 079920d0ff..2d95b2ff4b 100644
+index 079920d0ffa8..2d95b2ff4bb7 100644
 --- a/ext/xsl/xsltprocessor.c
 +++ b/ext/xsl/xsltprocessor.c
 @@ -398,7 +398,7 @@ PHP_FUNCTION(xsl_xsltprocessor_import_stylesheet)
@@ -459,7 +460,7 @@ index 079920d0ff..2d95b2ff4b 100644
  	if (!sheetp) {
  		xmlFreeDoc(newdoc);
 diff --git a/ext/zend_test/test.c b/ext/zend_test/test.c
-index 4f81adc6ac..cdfc15571c 100644
+index 4f81adc6ac11..d9b49a0b1ea0 100644
 --- a/ext/zend_test/test.c
 +++ b/ext/zend_test/test.c
 @@ -25,6 +25,11 @@
@@ -474,12 +475,25 @@ index 4f81adc6ac..cdfc15571c 100644
  static zend_class_entry *zend_test_interface;
  static zend_class_entry *zend_test_class;
  static zend_class_entry *zend_test_child_class;
-@@ -48,6 +53,20 @@ ZEND_BEGIN_ARG_INFO_EX(arginfo_zend_leak_variable, 0, 0, 1)
+@@ -48,6 +53,11 @@ ZEND_BEGIN_ARG_INFO_EX(arginfo_zend_leak_variable, 0, 0, 1)
  	ZEND_ARG_INFO(0, variable)
  ZEND_END_ARG_INFO()
  
 +#if defined(HAVE_LIBXML) && !defined(PHP_WIN32)
-+static ZEND_FUNCTION(zend_test_override_libxml_global_state)
++ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO(arginfo_zend_test_override_libxml_global_state, IS_VOID, 0)
++ZEND_END_ARG_INFO()
++#endif
++
+ ZEND_FUNCTION(zend_test_func)
+ {
+ 	/* dummy */
+@@ -133,6 +143,20 @@ ZEND_FUNCTION(zend_leak_variable)
+ 
+ 	Z_ADDREF_P(zv);
+ }
++
++#if defined(HAVE_LIBXML) && !defined(PHP_WIN32)
++ZEND_FUNCTION(zend_test_override_libxml_global_state)
 +{
 +	ZEND_PARSE_PARAMETERS_NONE();
 +
@@ -491,16 +505,15 @@ index 4f81adc6ac..cdfc15571c 100644
 +	(void) xmlKeepBlanksDefault(0);
 +}
 +#endif
-+
- ZEND_FUNCTION(zend_test_func)
- {
- 	/* dummy */
-@@ -297,6 +316,9 @@ static const zend_function_entry zend_test_functions[] = {
+ /* }}} */
+ 
+ static zend_object *zend_test_class_new(zend_class_entry *class_type) /* {{{ */ {
+@@ -297,6 +321,9 @@ static const zend_function_entry zend_test_functions[] = {
  	ZEND_FE(zend_terminate_string, arginfo_zend_terminate_string)
  	ZEND_FE(zend_leak_bytes, NULL)
  	ZEND_FE(zend_leak_variable, arginfo_zend_leak_variable)
 +#if defined(HAVE_LIBXML) && !defined(PHP_WIN32)
-+	ZEND_FE(zend_test_override_libxml_global_state, NULL)
++	ZEND_FE(zend_test_override_libxml_global_state, arginfo_zend_test_override_libxml_global_state)
 +#endif
  	ZEND_FE_END
  };
