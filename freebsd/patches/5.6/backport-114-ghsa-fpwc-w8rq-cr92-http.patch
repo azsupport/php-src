@@ -1,7 +1,7 @@
 Description: GHSA-fpwc-w8rq-cr92 (CVE-2026-91766): Strip credentials from user headers on cross-origin redirects
-Origin: php-src commit 5af9465ca890be679033d5fb0dc89b6ea071326b (Alexandre Daubois, 18.09.2026, PHP-8.2), adapted to PHP 5.6 by aZBSD.com, aZsupport.com; its test adapted to PHP 5.6 by Ondřej Surý and Remi Collet in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (d568b6b737, 69dae3d454, 9d3bff42f8)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 d568b6b737 (Ondřej Surý, 20.11.2026), 69dae3d454 (Ondřej Surý, 20.11.2026), 9d3bff42f8 (Ondřej Surý, 20.11.2026)
-Compared: d568b6b737, 69dae3d454, 9d3bff42f8, cf4f9ebc21 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 (Ondřej Surý, jamalofski and Remi Collet): combined: the code is ours, the same as theirs (strip_header() and next_header_line() of php-src with the declarations at the top of the blocks for C89, as cf4f9ebc21 of jamalofski; the same origin by strcasecmp() on the char fields of the php_url of 5.6 and the default port of the scheme; HTTP_WRAPPER_STRIP_AUTH carried into the redirect; ours differed only in the layout of three declarations and of the same-origin test, whose layout of the branch the later patches of the series take as context, so it is kept); bug61548.phpt of php-src; their adaptation of the test of php-src kept (fixed ports d568b6b737, the server of SKIPIF 69dae3d454, a 307 followed with GET on 5.6 9d3bff42f8), which backport-124 makes run on 5.6 (no scalar types)
+Origin: php-src commit 5af9465ca890be679033d5fb0dc89b6ea071326b (Alexandre Daubois, 18.09.2026, PHP-8.2), adapted to PHP 5.6 by aZBSD.com, aZsupport.com; its test adapted to PHP 5.6 by Ondřej Surý and Remi Collet in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (d568b6b737, 69dae3d454)
+Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 d568b6b737 (Ondřej Surý, 20.11.2026), 69dae3d454 (Ondřej Surý, 20.11.2026)
+Compared: d568b6b737, 69dae3d454, 9d3bff42f8, cf4f9ebc21 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 (Ondřej Surý, jamalofski and Remi Collet): combined: the code is ours, the same as theirs (strip_header() and next_header_line() of php-src with the declarations at the top of the blocks for C89, as cf4f9ebc21 of jamalofski; the same origin by strcasecmp() on the char fields of the php_url of 5.6 and the default port of the scheme; HTTP_WRAPPER_STRIP_AUTH carried into the redirect; ours differed only in the layout of three declarations and of the same-origin test, whose layout of the branch the later patches of the series take as context, so it is kept); bug61548.phpt of php-src; their adaptation of the test of php-src kept (fixed ports d568b6b737, the server of SKIPIF 69dae3d454), which backport-124 makes run on 5.6 (no scalar types); 9d3bff42f8 not taken: a 307 is followed with GET in his branch, but this series keeps the method on 307 and 308 (backport-http-redirects), as php-src, and the test expects what php-src expects (with 9d3bff42f8 it failed, jail.yml 50517732786)
 
 diff --git a/ext/standard/http_fopen_wrapper.c b/ext/standard/http_fopen_wrapper.c
 index 3bcb1bc4a1..046d134a14 100644
@@ -196,10 +196,10 @@ index 38b2bbf086..b4b707947c 100644
  Connection: close
 diff --git a/ext/standard/tests/http/ghsa-fpwc-w8rq-cr92.phpt b/ext/standard/tests/http/ghsa-fpwc-w8rq-cr92.phpt
 new file mode 100644
-index 0000000000..a2fddb0225
+index 0000000000..69b89360ff
 --- /dev/null
 +++ b/ext/standard/tests/http/ghsa-fpwc-w8rq-cr92.phpt
-@@ -0,0 +1,157 @@
+@@ -0,0 +1,159 @@
 +--TEST--
 +GHSA-fpwc-w8rq-cr92: strip credentials from user headers on cross-origin redirect
 +--INI--
@@ -346,12 +346,14 @@ index 0000000000..a2fddb0225
 +  X-Custom: 2
 +string(2) "OK"
 +--- credential header last in the bag (307) ---
-+GET /second HTTP/1.0
++POST /second HTTP/1.0
 +Host: ...
 +Connection: close
++Content-Length: 11
 +X-Custom: keep-me
++Content-Type: application/x-www-form-urlencoded
 +
-+--- malformed header bags ---
++hello=world--- malformed header bags ---
 +  folded value        SECRET leaked: 0, X-Custom kept: 1
 +  folded value (tab)  SECRET leaked: 0, X-Custom kept: 1
 +  lone CR             SECRET leaked: 0, X-Custom kept: 1
