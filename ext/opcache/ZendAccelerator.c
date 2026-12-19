@@ -1519,7 +1519,7 @@ static zend_persistent_script *cache_script_in_shared_memory(zend_persistent_scr
 	 * exclusive lock) */
 	bucket = zend_accel_hash_find_entry(&ZCSG(hash), new_persistent_script->script.filename);
 	if (bucket) {
-		zend_persistent_script *existing_persistent_script = (zend_persistent_script *)bucket->data;
+		zend_persistent_script *existing_persistent_script = zend_accel_hash_entry_data(bucket);
 
 		if (!existing_persistent_script->corrupted) {
 			if (key &&
@@ -2047,7 +2047,7 @@ zend_op_array *persistent_compile_file(zend_file_handle *file_handle, int type)
 				bucket = zend_accel_hash_find_entry(&ZCSG(hash), file_handle->opened_path);
 
 				if (bucket) {
-					persistent_script = (zend_persistent_script *)bucket->data;
+					persistent_script = zend_accel_hash_entry_data(bucket);
 
 					if (key && !persistent_script->corrupted) {
 						HANDLE_BLOCK_INTERRUPTIONS();
@@ -2410,6 +2410,7 @@ static zend_class_entry* zend_accel_inheritance_cache_add(zend_class_entry *ce, 
 	}
 
 	zend_map_ptr_extend(ZCSG(map_ptr_last));
+	zend_accel_pending_ce_cache_begin();
 
 #if ZEND_MM_ALIGNMENT < 8
 	/* Align to 8-byte boundary */
@@ -2456,6 +2457,7 @@ static zend_class_entry* zend_accel_inheritance_cache_add(zend_class_entry *ce, 
 	EG(errors) = NULL;
 
 	ZCSG(map_ptr_last) = CG(map_ptr_last);
+	zend_accel_pending_ce_cache_commit();
 
 	zend_shared_alloc_destroy_xlat_table();
 
@@ -2546,7 +2548,7 @@ static zend_string* persistent_zend_resolve_path(zend_string *filename)
 				if (key) {
 					zend_accel_hash_entry *bucket = zend_accel_hash_find_entry(&ZCSG(hash), key);
 					if (bucket != NULL) {
-						zend_persistent_script *persistent_script = (zend_persistent_script *)bucket->data;
+						zend_persistent_script *persistent_script = zend_accel_hash_entry_data(bucket);
 						if (!persistent_script->corrupted) {
 							ZCG(cache_opline) = EG(current_execute_data) ? EG(current_execute_data)->opline : NULL;
 							ZCG(cache_persistent_script) = persistent_script;
@@ -2567,7 +2569,7 @@ static zend_string* persistent_zend_resolve_path(zend_string *filename)
 				/* lookup by real path */
 				zend_accel_hash_entry *bucket = zend_accel_hash_find_entry(&ZCSG(hash), resolved_path);
 				if (bucket) {
-					zend_persistent_script *persistent_script = (zend_persistent_script *)bucket->data;
+					zend_persistent_script *persistent_script = zend_accel_hash_entry_data(bucket);
 					if (!persistent_script->corrupted) {
 						if (key) {
 							/* add another "key" for the same bucket */
@@ -2779,6 +2781,9 @@ zend_result accel_post_deactivate(void)
 		zend_string_release_ex(ZCG(cwd), 0);
 		ZCG(cwd) = NULL;
 	}
+
+	/* A persist window left through a bailout never published its slots */
+	zend_accel_pending_ce_cache_discard();
 
 	if (!ZCG(enabled) || !accel_startup_ok) {
 		return SUCCESS;
