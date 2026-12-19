@@ -1,5 +1,5 @@
 Description: GHSA-xr7j-rvgx-xq5p (CVE-2026-91767): OOB read in php_openssl_matches_wildcard_name()
-Origin: php-src commit 78cc82b37a340840c6fbff676f513eb4e3d96533 (Jakub Zelenka, 18.09.2026, PHP-8.2)
+Origin: php-src commit 78cc82b37a340840c6fbff676f513eb4e3d96533 (Jakub Zelenka, 18.09.2026, PHP-8.2), adapted to PHP 5.6 by Ondřej Surý in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (c5e0b71fde)
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 c5e0b71fde (Ondřej Surý, 20.11.2026)
 Compared: c5e0b71fde of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (1 lines of code his own, 2 of php-src not as they are, tests adapted); our own port not made in this review
 

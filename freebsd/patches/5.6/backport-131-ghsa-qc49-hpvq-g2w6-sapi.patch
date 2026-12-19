@@ -1,5 +1,5 @@
 Description: GHSA-qc49-hpvq-g2w6 (CVE-2026-129289): Drain unread request bodies; its tests adapted to PHP 5.6 in the branch of Remi Collet
-Origin: php-src commit c7a30157f6593f6e97fa2ebcec2df9ba2c2c4bff (Jakub Zelenka, 19.11.2026, PHP-8.2); and remicollet/php-src-security PHP-5.6-security-backports-openssl11 commit 93e258749e (Ondřej Surý, 17.11.2026)
+Origin: php-src commit c7a30157f6593f6e97fa2ebcec2df9ba2c2c4bff (Jakub Zelenka, 19.11.2026, PHP-8.2), adapted to PHP 5.6 by Ondřej Surý in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (2666934c85); and remicollet/php-src-security PHP-5.6-security-backports-openssl11 commit 93e258749e (Ondřej Surý, 17.11.2026)
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 2666934c85 (Ondřej Surý, 20.11.2026), 93e258749e (Ondřej Surý, 20.11.2026)
 Compared: 2666934c85, 93e258749e of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (5 lines of code his own, 0 of php-src not as they are, tests adapted); our own port not made in this review
 

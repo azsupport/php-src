@@ -1,5 +1,5 @@
 Description: bug #81726 (CVE-2022-31628): Phar wrapper: DOS when using quine gzip file; left out: bug81726.gz, binary, which a patch cannot carry, and the test that needs it (bug81726.phpt)
-Origin: php-src commits 432bf196d59bcb661fcf9cb7029cea9b43f490af (Christoph M. Becker, 27.09.2022, PHP-7.4), 4ef300ff5ee309394e78bd92d6cb9cd47cf4195a (Christoph M. Becker, 28.09.2022, PHP-8.1.11)
+Origin: php-src commits 432bf196d59bcb661fcf9cb7029cea9b43f490af (Christoph M. Becker, 27.09.2022, PHP-7.4), 4ef300ff5ee309394e78bd92d6cb9cd47cf4195a (Christoph M. Becker, 28.09.2022, PHP-8.1.11), adapted to PHP 5.6 by Remi Collet in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (d8a9f171c0, 8ba7c1b6db)
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 d8a9f171c0 (Remi Collet, 28.09.2022), 8ba7c1b6db (Remi Collet, 28.09.2022)
 Compared: d8a9f171c0, 8ba7c1b6db of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (0 lines of code his own, 12 of php-src not as they are); our own port not made in this review
 

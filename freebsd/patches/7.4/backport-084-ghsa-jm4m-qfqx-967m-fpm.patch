@@ -1,5 +1,5 @@
 Description: GHSA-jm4m-qfqx-967m, GH-24046 (CVE-2026-129291): FPM worker stdio pipe fd closed twice; its tests adapted to PHP 7.4 in the branch of Remi Collet
-Origin: php-src commit 13c4db2987098737278ef78849bb791866021c3c (Ian P. Christian, 19.11.2026, PHP-8.2); and remicollet/php-src-security PHP-7.4-security-backports commits 91fa0816e3 (Ondřej Surý, 17.11.2026), c58ddc8d16 (Ondřej Surý, 17.11.2026)
+Origin: php-src commit 13c4db2987098737278ef78849bb791866021c3c (Ian P. Christian, 19.11.2026, PHP-8.2), adapted to PHP 7.4 by Ondřej Surý in remicollet/php-src-security PHP-7.4-security-backports (cd7dda6f6f); and remicollet/php-src-security PHP-7.4-security-backports commits 91fa0816e3 (Ondřej Surý, 17.11.2026), c58ddc8d16 (Ondřej Surý, 17.11.2026)
 Via: remicollet/php-src-security PHP-7.4-security-backports cd7dda6f6f (Ondřej Surý, 17.11.2026), 91fa0816e3 (Ondřej Surý, 17.11.2026), c58ddc8d16 (Ondřej Surý, 17.11.2026)
 Compared: cd7dda6f6f, 91fa0816e3, c58ddc8d16 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken: his port of the php-src fix to 7.4 (0 lines of code his own, 8 of php-src not as they are, tests adapted); our own port not made in this review
 

@@ -1,5 +1,5 @@
 Description: the test framework of apache2handler (the tests run a real Apache with the module), which the tests of GHSA-6mvj-rw88-vq2q and GHSA-q3c8-9r63-7m6r use (tests only)
-Origin: php-src commit a6c12ee56389099ba1439d81564f8cee8b51e2c8 (Jakub Zelenka, 17.12.2026, PHP-8.2); its tests adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security (fe134c983d, cdb9eda202)
+Origin: php-src commit a6c12ee56389099ba1439d81564f8cee8b51e2c8 (Jakub Zelenka, 17.12.2026, PHP-8.2); its tests adapted to PHP 7.4 by Remi Collet and Ondřej Surý in remicollet/php-src-security (fe134c983d, cdb9eda202)
 Via: remicollet/php-src-security PHP-7.4-security-backports fe134c983d (Remi Collet, 15.12.2026), cdb9eda202 (Remi Collet, 16.12.2026)
 Compared: fe134c983d, cdb9eda202 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: combined: the code of the php-src fix as it is; its tests adapted to PHP 7.4 in his port, kept (28 lines of his own, 27 of php-src not taken)
 

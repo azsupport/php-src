@@ -1,7 +1,7 @@
 Description: GHSA-9fcc-425m-g385 (CVE-2024-5585, a bypass of CVE-2024-1874): proc_open() on Windows: a command name with trailing spaces got around the escaping for cmd.exe; its tests marked XFAIL for 7.4 in the branch of Remi Collet; its tests adapted to PHP 7.4 in the branch of Remi Collet
-Origin: php-src commit 4b15f5d4ec750b31ec8911f5eb0915a45f96feca (Niels Dossche, 05.06.2024, PHP-8.1), adapted to PHP 7.4 by Jan Ehrhardt in remicollet/php-src-security PHP-7.4-security-backports (6576038384); and remicollet/php-src-security PHP-7.4-security-backports commit d27a66a9cb (Jan Ehrhardt, 09.06.2024)
+Origin: php-src commit 4b15f5d4ec750b31ec8911f5eb0915a45f96feca (Niels Dossche, 05.06.2024, PHP-8.1), adapted to PHP 7.4 by Jan Ehrhardt and Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (6576038384); and remicollet/php-src-security PHP-7.4-security-backports commit d27a66a9cb (Jan Ehrhardt, 09.06.2024)
 Via: remicollet/php-src-security PHP-7.4-security-backports 6576038384 (Remi Collet, 10.06.2024), d27a66a9cb (Remi Collet, 10.06.2024)
-Compared: 6576038384, d27a66a9cb of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken: his port of the php-src fix to 7.4 (10 lines of code his own, 10 of php-src not as they are, tests adapted); our own port not made in this review
+Compared: 6576038384, d27a66a9cb of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken: their port of the php-src fix to 7.4 (10 lines of code their own, 10 of php-src not as they are, tests adapted); our own port not made in this review
 
 diff --git a/ext/standard/proc_open.c b/ext/standard/proc_open.c
 index 476f6b9afd..fd3bf21460 100644

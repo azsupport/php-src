@@ -1,5 +1,5 @@
 Description: GHSA-hgf5-96fm-v528 (CVE-2025-1736): the http:// stream wrapper: the check of the user headers for CRLF (the Authorization header from the URL left out); with the ServerClientTestCase.inc of PHP 7.4 for its tests; its tests adapted to PHP 5.6 in the branch of Remi Collet
-Origin: php-src commit 41d49abbd99dab06cdae4834db664435f8177174 (Jakub Zelenka, 11.03.2025, PHP-8.1); its tests adapted to PHP 5.6 by Remi Collet in remicollet/php-src-security (c0bc944e8b, 31940d06fa, 16314dc1a2, 963ec05b4f, b20e9f4d26)
+Origin: php-src commit 41d49abbd99dab06cdae4834db664435f8177174 (Jakub Zelenka, 11.03.2025, PHP-8.1); its tests adapted to PHP 5.6 by Ondřej Surý in remicollet/php-src-security (c0bc944e8b, 31940d06fa, 16314dc1a2, 963ec05b4f, b20e9f4d26)
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 c0bc944e8b (Ondřej Surý, 20.11.2026), 31940d06fa (Ondřej Surý, 20.11.2026), 16314dc1a2 (Ondřej Surý, 20.11.2026), 963ec05b4f (Ondřej Surý, 20.11.2026), b20e9f4d26 (Ondřej Surý, 20.11.2026)
 Compared: c0bc944e8b, 31940d06fa, 16314dc1a2, 963ec05b4f, b20e9f4d26 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: combined: the code of the php-src fix as it is; its tests adapted to PHP 5.6 in his port, kept (188 lines of his own, 12 of php-src not taken)
 
