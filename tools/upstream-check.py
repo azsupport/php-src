@@ -143,9 +143,10 @@ Usage: python3 tools/upstream-check.py [--dry-run] [--repo OWNER/NAME]
                                        [--workdir DIR] [--days N] [--ports DIR]
                                        [--only CHECK,...] [--workers N]
   --dry-run   print the findings, do not read or change issues
-  --only      only these checks (releases, bundles, ports, eol, trees, github,
-              upstreams, defaults, debian, launchpad, cves, distgit, slackware,
-              remi, arch, suse); the issues of the others stay as they are
+  --only      only these checks (releases, bundles, ports, eol, trees, github, pulls,
+              git, upstreams, defaults, debian, launchpad, cves, distgit, slackware,
+              remi, arch, suse, support, archives, files); the issues of the others
+              stay as they are
   --repo      repository of the issues (default: $GITHUB_REPOSITORY)
   --workdir   where the git clones go (default: a temporary directory)
   --days      freebsd-ports history to fetch (default 180); a reviewed revision
@@ -205,13 +206,16 @@ BODY_LIMIT = 60000
 
 
 def log(msg):
+    out = getattr(_POLL, "out", None)
+    if out is not None:
+        out.append(msg)  # a worker of prefetch(): printed by prefetched(), in the order of the rows
+        return
     print(msg, file=sys.stderr)
 
 
 def warn(msg):
     # An annotation on the run page when this runs in GitHub Actions.
-    print(("::warning::" if os.environ.get("GITHUB_ACTIONS") else "warning: ") + msg,
-          file=sys.stderr)
+    log(("::warning::" if os.environ.get("GITHUB_ACTIONS") else "warning: ") + msg)
 
 
 def run(cmd, cwd=None, data=None, check=True):
@@ -230,26 +234,31 @@ def ok(cmd, cwd=None):
 # POLL_WORKERS at a time (--workers): prefetch() reads them all at once before the loop of a check, the loop
 # takes each result or error in the order of the rows (prefetched()), so the findings, the warnings and the
 # log come out as when they were read one by one, and a source that fails or does not answer fails alone,
-# with its own timeouts. Nothing prints while the pool runs.
+# with its own timeouts. What a worker logs or warns is kept and printed by prefetched(), in the order of the
+# rows. The trees of the other distributions (a worker a repository: its branches share its clones) and the
+# packages of SUSE are read the same way since 19.12.2026 (the lead, 19:10), the API of the Open Build Service
+# HOST_LIMIT requests at a time.
 POLL_WORKERS = 13
 _PREFETCHED = {}
 _POLL = threading.local()
 
 
-def prefetch(fn, calls, keep=True):
+def prefetch(fn, calls, keep=True, count=False):
     """fn(*args) for each args of calls (unique, in order), POLL_WORKERS at a time; with keep, each result or
-    exception is kept for prefetched(fn, *args), the first one; without, what the calls fetch stays where fn
-    keeps it (the objects of a clone, a cache of the module) and the results are dropped."""
+    exception is kept for prefetched(fn, *args), the first one, with what the call logged; without, what the calls
+    fetch stays where fn keeps it (the objects of a clone, a cache of the module) and the results are dropped.
+    count: the requests of http_bytes() count towards a host being down for the run (HOST_FAILS), as the rows do;
+    else the row that reads a source again counts it."""
     calls = list(dict.fromkeys(calls))
 
     def one(args):
-        _POLL.ahead = True
+        _POLL.ahead, _POLL.out = not count, []
         try:
-            return True, fn(*args)
+            return True, fn(*args), _POLL.out
         except Exception as e:  # noqa: BLE001 - raised again where the check reads it
-            return False, e
+            return False, e, _POLL.out
         finally:
-            _POLL.ahead = False
+            _POLL.ahead, _POLL.out = False, None
 
     if not calls:
         return
@@ -260,12 +269,15 @@ def prefetch(fn, calls, keep=True):
 
 
 def prefetched(fn, *args):
-    """The result of fn(*args) that prefetch() kept (its exception raised again), once; fn(*args) when there is
-    none (not prefetched, or asked again: as the loop of the check asked before the pool)."""
+    """The result of fn(*args) that prefetch() kept (its exception raised again), once, after what it logged;
+    fn(*args) when there is none (not prefetched, or asked again: as the loop of the check asked before the
+    pool)."""
     res = _PREFETCHED.pop((fn.__name__, args), None)
     if res is None:
         return fn(*args)
-    done, value = res
+    done, value, out = res
+    for msg in out:
+        log(msg)
     if not done:
         raise value
     return value
@@ -1575,43 +1587,59 @@ def check_trees(workdir):
     by_repo = {}
     for t in rows:
         by_repo.setdefault(t["repo"], {}).setdefault(t["branch"], []).append(t)
-    for repo, branches in sorted(by_repo.items()):
+
+    def tree_repo(repo):
+        """The rows of one repository, its branches one after the other (they share its clones): a worker of
+        prefetch(), the repositories POLL_WORKERS at a time."""
+        return tree_branches(workdir, repo, by_repo[repo])
+
+    prefetch(tree_repo, [(repo,) for repo in sorted(by_repo)])
+    for repo in sorted(by_repo):
+        more, chk = prefetched(tree_repo, repo)
+        findings += more
+        checked |= chk
+    return findings, checked
+
+
+def tree_branches(workdir, repo, branches):
+    """(findings, checked) of the rows of the branches of one repository (check_trees)."""
+    findings, checked = [], set()
+    try:
+        g = GitTree(workdir, repo)
+    except RuntimeError as e:
+        warn("%s: %s" % (repo, e))
+        return findings, checked
+    for branch, trs in sorted(branches.items()):
+        started = time.time()
         try:
-            g = GitTree(workdir, repo)
-        except RuntimeError as e:
-            warn("%s: %s" % (repo, e))
+            # the history from the oldest point on: the start of the day of a dated row, the time
+            # of the commit of the others (fetched alone first)
+            times = g.point_times([t["point"] for t in trs if not is_day(t["point"])])
+            starts = [day_start(t["point"]) for t in trs if is_day(t["point"])] + [x for x in times.values() if x]
+            since = (datetime.datetime.fromtimestamp(min(starts or [time.time()]), datetime.timezone.utc).date()
+                     - datetime.timedelta(days=TREE_MARGIN)).isoformat()
+            g.fetch(branch, since)
+            gone = g.missing_paths(branch, sorted({t["path"] for t in trs}))
+            for point in sorted({t["point"] for t in trs}):
+                pts = [t for t in trs if t["point"] == point]
+                if is_day(point):
+                    landings, brought, complete, base, on = g.landed(branch, day_start(point) - 1)
+                    findings += tree_findings(g, branch, pts, landings, brought, complete, gone, base, True)
+                    continue
+                full = point if len(point) == 40 else g.resolve(point)
+                when = times.get(full) if full in times else None
+                if full and when is None and full not in times:
+                    when = commit_object(g.cmd(["cat-file", "commit", full]))[1]
+                if not full or when is None:
+                    findings += tree_findings(g, branch, pts, [], {}, True, gone, None, False, missing=point)
+                    continue
+                landings, brought, complete, base, on = g.landed(branch, when, stop=full)
+                findings += tree_findings(g, branch, pts, landings, brought, complete, gone, full, on)
+            log("%s %s: %d rows (%.0f s)" % (repo, branch, len(trs), time.time() - started))
+        except (RuntimeError, OSError, ValueError) as e:  # the source is down: leave its issues alone
+            warn("%s %s: %s" % (repo, branch, e))
             continue
-        for branch, trs in sorted(branches.items()):
-            started = time.time()
-            try:
-                # the history from the oldest point on: the start of the day of a dated row, the time
-                # of the commit of the others (fetched alone first)
-                times = g.point_times([t["point"] for t in trs if not is_day(t["point"])])
-                starts = [day_start(t["point"]) for t in trs if is_day(t["point"])] + [x for x in times.values() if x]
-                since = (datetime.datetime.fromtimestamp(min(starts or [time.time()]), datetime.timezone.utc).date()
-                         - datetime.timedelta(days=TREE_MARGIN)).isoformat()
-                g.fetch(branch, since)
-                gone = g.missing_paths(branch, sorted({t["path"] for t in trs}))
-                for point in sorted({t["point"] for t in trs}):
-                    pts = [t for t in trs if t["point"] == point]
-                    if is_day(point):
-                        landings, brought, complete, base, on = g.landed(branch, day_start(point) - 1)
-                        findings += tree_findings(g, branch, pts, landings, brought, complete, gone, base, True)
-                        continue
-                    full = point if len(point) == 40 else g.resolve(point)
-                    when = times.get(full) if full in times else None
-                    if full and when is None and full not in times:
-                        when = commit_object(g.cmd(["cat-file", "commit", full]))[1]
-                    if not full or when is None:
-                        findings += tree_findings(g, branch, pts, [], {}, True, gone, None, False, missing=point)
-                        continue
-                    landings, brought, complete, base, on = g.landed(branch, when, stop=full)
-                    findings += tree_findings(g, branch, pts, landings, brought, complete, gone, full, on)
-                log("%s %s: %d rows (%.0f s)" % (repo, branch, len(trs), time.time() - started))
-            except (RuntimeError, OSError, ValueError) as e:  # the source is down: leave its issues alone
-                warn("%s %s: %s" % (repo, branch, e))
-                continue
-            checked |= {"%s:%s:" % (t["kind"], t["label"]) for t in trs}
+        checked |= {"%s:%s:" % (t["kind"], t["label"]) for t in trs}
     return findings, checked
 
 
@@ -1788,7 +1816,7 @@ def check_github():
     prefetch(github_commits, [(path,) for *_r, path in rows])
 
     def has_commits(path):
-        done, value = _PREFETCHED.get(("github_commits", (path,)), (False, None))
+        done, value, _out = _PREFETCHED.get(("github_commits", (path,)), (False, None, []))
         return done and bool(value[1])
 
     prefetch(repo_tags, [(repo,) for _s, _b, _w, repo, _br, path in rows if has_commits(path)])
@@ -2714,6 +2742,11 @@ def check_cves():
 
 HOST_FAILS = {}   # host: requests in a row that failed (after their tries)
 HOST_DOWN = 2     # that many: the host is down for this run, its other rows wait for the next
+_HOST_LOCK = threading.Lock()
+# requests at a time to a host whatever the workers of prefetch(): the anonymous API of the Open Build Service
+# answers 503 when it is busy (the runs of 19.12.2026), so its rows go 4 at a time
+HOST_LIMIT = {"api.opensuse.org": 4}
+_HOST_SLOTS = {h: threading.BoundedSemaphore(n) for h, n in HOST_LIMIT.items()}
 
 
 def http_bytes(url, tries=3, timeout=60):
@@ -2728,17 +2761,23 @@ def http_bytes(url, tries=3, timeout=60):
     try:
         body = _http_bytes(url, tries, timeout)
     except RuntimeError:
-        HOST_FAILS[host] = HOST_FAILS.get(host, 0) + 1
+        with _HOST_LOCK:
+            HOST_FAILS[host] = HOST_FAILS.get(host, 0) + 1
         raise
-    HOST_FAILS[host] = 0
+    with _HOST_LOCK:
+        HOST_FAILS[host] = 0
     return body
 
 
 def _http_bytes(url, tries, timeout):
     err = None
+    slots = _HOST_SLOTS.get(urllib.parse.urlsplit(url).netloc)
     for n in range(tries):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "upstream-check (azsupport/php-src)"})
+            if slots:
+                with slots, urllib.request.urlopen(req, timeout=timeout) as r:
+                    return r.read()
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 return r.read()
         except urllib.error.HTTPError as e:
@@ -2994,6 +3033,82 @@ def check_remi(workdir):
     return findings, checked
 
 
+# hosts whose web page of a commit is <repository>/-/commit/<id> (GitLab)
+GITLAB_HOSTS = ("code.videolan.org", "gitlab.com", "gitlab.freedesktop.org", "gitlab.gnome.org", "salsa.debian.org")
+
+
+def git_rows():
+    """The rows "git <url>@<branch> <commit> <ours>" of upstream.conf: (src, url, branch, commit, ours)."""
+    rows = []
+    for r in conf("upstream.conf"):
+        if r[0] != "git" or len(r) < 4:
+            continue
+        url, _, branch = r[1].rpartition("@")
+        if not url or not branch or "/" in branch:
+            warn("upstream.conf: git %s: not <url>@<branch>" % r[1])
+            continue
+        rows.append((r[1], url, branch, r[2], r[3]))
+    return rows
+
+
+def git_fetch(workdir, url, branch):
+    """The commits of a branch of a git repository (commits only) into a clone of its own: its directory."""
+    g = os.path.join(workdir, "git", re.sub(r"[^A-Za-z0-9._-]+", "_", url))
+    if not os.path.isdir(g):
+        os.makedirs(os.path.dirname(g), exist_ok=True)
+        run(["git", "init", "-q", "--bare", g])
+    p = subprocess.run(["git", "fetch", "-q", "--no-tags", "--filter=tree:0", url,
+                        "+refs/heads/%s:refs/heads/%s" % (branch, branch)], cwd=g, capture_output=True, text=True,
+                       env=GIT_ENV, timeout=GIT_TIMEOUT)
+    if p.returncode:
+        raise RuntimeError("git fetch: %s" % p.stderr.strip()[-300:])
+    return g
+
+
+def check_git(workdir):
+    """The rows "git <url>@<branch> <commit> <ours>" of upstream.conf: the commits of a branch of a git repository
+    that is not on GitHub after <commit>, the last one reviewed, read with git (commits only): the "github" rows
+    for other servers (x264 of code.videolan.org, 19.12.2026: no releases, its version is the number of its API
+    and the count of the commits of master)."""
+    findings, checked = [], set()
+    rows = git_rows()
+    prefetch(git_fetch, [(workdir, url, branch) for _s, url, branch, _c, _w in rows])
+    for src, url, branch, base, what in rows:
+        try:
+            g = prefetched(git_fetch, workdir, url, branch)
+        except (RuntimeError, OSError, subprocess.TimeoutExpired) as e:  # the source is down: leave its issue alone
+            warn("git %s: %s" % (src, e))
+            continue
+        checked.add("git:%s:" % src)
+        known = run(["git", "rev-parse", "--verify", "-q", base + "^{commit}"], cwd=g, check=False).strip()
+        rng = "%s..refs/heads/%s" % (known, branch) if known else "refs/heads/%s" % branch
+        out = run(["git", "log", "--format=%H%x09%cs%x09%an%x09%s", "-n", "60", rng], cwd=g)
+        commits = [l.split("\t", 3) for l in out.splitlines() if l.count("\t") >= 3]
+        if known and not commits:
+            continue
+        web = re.sub(r"\.git$", "", url)
+        host = urllib.parse.urlsplit(url).netloc
+        name = re.sub(r"^https?://", "", web)
+        mine = ", ".join(ours(w) for w in what.split(","))
+        lines = ["Commits of the branch `%s` of [%s](%s) after `%s` (newest first, 60 at most), for %s:" % (
+            branch, name, web, base, mine), ""]
+        if not known:
+            lines += ["**`%s` is not on the branch** (rewritten?): review the branch whole; its last commits:" % base, ""]
+        for sha, day, author, subject in commits:
+            ref = "[`%s`](%s/-/commit/%s)" % (sha[:12], web, sha) if host in GITLAB_HOSTS else "`%s`" % sha[:12]
+            lines.append("- %s %s %s: %s" % (ref, day, author, subject.replace("|", "\\|")))
+        lines += ["", "After the review: what %s needs from them (a fix of a vulnerability or of a bug we have) into "
+                      "its patches or the port to a newer commit, then set the commit of `git %s` in "
+                      "`freebsd/upstream.conf` to the newest one reviewed; the next check closes this issue."
+                      % (mine, src)]
+        n = len(commits)
+        findings.append({"key": "git:%s:%s" % (src, base), "kind": "ports",
+                         "title": "%s %s: %s after %s" % (name, branch, ("%d commit%s" % (n, "" if n == 1 else "s"))
+                                                         if known else "%s gone" % base, base[:12]),
+                         "body": "\n".join(lines)[:BODY_LIMIT]})
+    return findings, checked
+
+
 ARCH_GITLAB = "https://gitlab.archlinux.org"
 
 
@@ -3144,42 +3259,57 @@ def check_suse():
     (SUSE:SLE-15-SP<n>:Update, SUSE:SLE-12-SP5:Update, SUSE:SLFO:Main), which backport
     fixes to old versions. A package missing from a maintenance project by its name is
     read from its newest maintenance incident (<package>.<number>)."""
-    findings, checked, projects = [], set(), {}
+    findings, checked = [], set()
+    projects, locks, guard = {}, {}, threading.Lock()
     q = urllib.parse.quote
-    for r in conf("upstream.conf"):
-        if r[0] != "suse" or len(r) < 4:
-            continue
-        src, date, what = r[1], r[2], r[3]
+
+    def suse_fetch(src):
+        """What check_suse reads of a row, a worker of prefetch() (the API HOST_LIMIT requests at a time): (the
+        package read, None when it is not there; its .changes, None when it has none; the text of it)."""
         pkg, _, project = src.partition("@")
-        try:
-            listing = http_bytes("%s/%s/%s?expand=1" % (OBS_PUBLIC, q(project, safe=":"), q(pkg, safe="")))
-            used = pkg
-            if listing is None:
+        listing = http_bytes("%s/%s/%s?expand=1" % (OBS_PUBLIC, q(project, safe=":"), q(pkg, safe="")))
+        used = pkg
+        if listing is None:
+            with guard:
+                lock = locks.setdefault(project, threading.Lock())
+            with lock:  # the list of a project, read once for its rows (a failed read: again by the next row)
                 if project not in projects:
                     raw = http_bytes("%s/%s" % (OBS_PUBLIC, q(project, safe=":")))
                     projects[project] = set() if raw is None else {
                         e.get("name") for e in ET.fromstring(raw).findall("entry")}
-                inc = [n for n in projects[project] if n.startswith(pkg + ".") and n[len(pkg) + 1:].isdigit()]
-                if inc:
-                    used = max(inc, key=lambda n: int(n.rsplit(".", 1)[1]))
-                    listing = http_bytes("%s/%s/%s?expand=1" % (OBS_PUBLIC, q(project, safe=":"), q(used, safe="")))
-            if listing is None:
-                checked.add("suse:%s:" % src)
-                findings.append({"key": "suse:%s:%s" % (src, date), "kind": "ports",
-                                 "title": "SUSE: %s, not in the Open Build Service" % src,
-                                 "body": "**`%s` has no package `%s`** (nor a maintenance incident of it): renamed or "
-                                         "dropped? Set the row to its new place or take it out." % (project, pkg)})
-                continue
-            names = [e.get("name") for e in ET.fromstring(listing).findall("entry")]
-            changes = [n for n in names if n and n.endswith(".changes")]
-            pick = "%s.changes" % pkg if "%s.changes" % pkg in changes else (sorted(changes) or [None])[0]
-            if pick is None:
-                warn("SUSE %s: no .changes in %s/%s" % (src, project, used))
-                continue
-            raw = http_bytes("%s/%s/%s/%s?expand=1" % (OBS_PUBLIC, q(project, safe=":"), q(used, safe=""),
-                                                      q(pick, safe="")))
+            inc = [n for n in projects[project] if n.startswith(pkg + ".") and n[len(pkg) + 1:].isdigit()]
+            if inc:
+                used = max(inc, key=lambda n: int(n.rsplit(".", 1)[1]))
+                listing = http_bytes("%s/%s/%s?expand=1" % (OBS_PUBLIC, q(project, safe=":"), q(used, safe="")))
+        if listing is None:
+            return None, None, None
+        names = [e.get("name") for e in ET.fromstring(listing).findall("entry")]
+        changes = [n for n in names if n and n.endswith(".changes")]
+        pick = "%s.changes" % pkg if "%s.changes" % pkg in changes else (sorted(changes) or [None])[0]
+        if pick is None:
+            return used, None, None
+        return used, pick, http_bytes("%s/%s/%s/%s?expand=1" % (OBS_PUBLIC, q(project, safe=":"), q(used, safe=""),
+                                                                q(pick, safe="")))
+
+    rows = [r for r in conf("upstream.conf") if r[0] == "suse" and len(r) >= 4]
+    prefetch(suse_fetch, [(r[1],) for r in rows], count=True)
+    for r in rows:
+        src, date, what = r[1], r[2], r[3]
+        pkg, _, project = src.partition("@")
+        try:
+            used, pick, raw = prefetched(suse_fetch, src)
         except (RuntimeError, ET.ParseError) as e:  # the source is down: leave its issue alone
             warn("SUSE %s: %s" % (src, e))
+            continue
+        if used is None:
+            checked.add("suse:%s:" % src)
+            findings.append({"key": "suse:%s:%s" % (src, date), "kind": "ports",
+                             "title": "SUSE: %s, not in the Open Build Service" % src,
+                             "body": "**`%s` has no package `%s`** (nor a maintenance incident of it): renamed or "
+                                     "dropped? Set the row to its new place or take it out." % (project, pkg)})
+            continue
+        if pick is None:
+            warn("SUSE %s: no .changes in %s/%s" % (src, project, used))
             continue
         if raw is None:
             warn("SUSE %s: %s/%s/%s is not there" % (src, project, used, pick))
@@ -3873,7 +4003,7 @@ def main():
     ap.add_argument("--days", type=int, default=180)
     ap.add_argument("--only", default="",
                     help="only these checks, separated by commas (%s)" % ", ".join(
-                        ("releases", "bundles", "ports", "eol", "trees", "github", "pulls", "upstreams", "defaults",
+                        ("releases", "bundles", "ports", "eol", "trees", "github", "pulls", "git", "upstreams", "defaults",
                          "debian", "launchpad", "cves", "distgit", "slackware", "remi", "arch", "suse", "support",
                          "archives")))
     ap.add_argument("--ports", default=PORTS_DIR,
@@ -3920,6 +4050,7 @@ def main():
         ("trees", lambda: check_trees(workdir)),
         ("github", check_github),
         ("pulls", check_pulls),
+        ("git", lambda: check_git(workdir)),
         ("upstreams", check_release_rows),
         ("defaults", check_defaults),
         ("debian", check_debian),
