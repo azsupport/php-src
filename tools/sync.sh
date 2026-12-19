@@ -371,10 +371,9 @@ curl_notes() {   # $1: line prefix
         cpatch="$curl_dir/curl-$v.patch"
         extra=""
         if [ -f "$cpatch" ]; then extra="; patch \`${cpatch##*/}\` (freebsd-ports): $(sed -n 's/^Description: //p' "$cpatch" | head -1)"; fi
-        libs="$(awk '!/^#/ && NF >= 7 && $1 != "psl-list" { printf "%s%s %s", (n++ ? ", " : ""), $1, $2 }' "$curl_deps_conf")"
-        psl="$(awk '!/^#/ && $1 == "psl-list" { print substr($2, 7, 2) "." substr($2, 5, 2) "." substr($2, 1, 4) }' "$curl_deps_conf")"
-        printf '%s- curl %s ([release tarball](%s), SHA-256 `%s`) in `ext/curl/libcurl`%s, and the libraries it needs in `ext/curl/deps`: %s, with the public suffix list of %s (their upstream release files, [`freebsd/curl-deps.conf`](https://github.com/%s/blob/HEAD/freebsd/curl-deps.conf)). `--with-curl=bundled` builds all of it into PHP, static, with the OpenSSL of the build (3.0 or later, so not FreeBSD 13.x base): no package needed. c-ares resolves names (a lookup that runs into the timeout ends at once); left out: IMAP, POP3, SMTP, WebSocket, NTLM, DICT, Gopher, IPFS, MQTT, RTSP, Telnet, TFTP, LDAP, GSSAPI; SCP and SFTP with libssh2. Plain `--with-curl` still takes the libcurl of the system.\n' \
-            "$1" "$v" "$u" "$(short "$s" 16)" "$extra" "$libs" "$psl" "$gh_repo"
+        libs="$(awk '!/^#/ && NF >= 7 { printf "%s%s %s", (n++ ? ", " : ""), $1, $2 }' "$curl_deps_conf")"
+        printf '%s- curl %s ([release tarball](%s), SHA-256 `%s`) in `ext/curl/libcurl`%s, and the libraries it needs in `ext/curl/deps`: %s (their upstream release files, [`freebsd/curl-deps.conf`](https://github.com/%s/blob/HEAD/freebsd/curl-deps.conf)). `--with-curl=bundled` builds all of it into PHP, static, with the OpenSSL of the build (3.0 or later, so not FreeBSD 13.x base): no package needed but `public_suffix_list`, the Public Suffix List libpsl reads at run time (`/usr/local/share/public_suffix_list/public_suffix_list.dat`; none built in). c-ares resolves names (a lookup that runs into the timeout ends at once); left out: IMAP, POP3, SMTP, WebSocket, NTLM, DICT, Gopher, IPFS, MQTT, RTSP, Telnet, TFTP, LDAP, GSSAPI; SCP and SFTP with libssh2. Plain `--with-curl` still takes the libcurl of the system.\n' \
+            "$1" "$v" "$u" "$(short "$s" 16)" "$extra" "$libs" "$gh_repo"
     done
 }
 # The curl release and the libraries it needs into ext/curl of the worktree
@@ -680,8 +679,8 @@ make_commits() {
             printf '%s\n' "ext/curl/deps: the libraries curl needs, their upstream release files"
             printf '%s\n' "(freebsd/curl-deps.conf, with their SHA-256):"
             awk '!/^#/ && NF >= 7 { printf "  %s %s (%s): %s\n", $1, $2, $3, $7 }' "$curl_deps_conf"
-            printf '%s\n' "libpsl/src/suffixes_dafsa.h is made from psl-list (its built-in list, no"
-            printf '%s\n' "file looked for at run time), libpsl/fuzz is left out (tools/curl-sources.sh)."
+            printf '%s\n' "libpsl has no list built in: it reads that of the package public_suffix_list"
+            printf '%s\n' "at run time; libpsl/fuzz is left out (tools/curl-sources.sh)."
             printf '\n'
             printf '%s\n' "ext/curl/build-libcurl.sh builds them and curl static and position"
             printf '%s\n' "independent, with only cc and make, curl with the OpenSSL of the PHP build;"

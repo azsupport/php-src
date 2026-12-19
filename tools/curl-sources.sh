@@ -15,20 +15,16 @@
 # (azsupport/ports has a copy, tools/azsupport-curl-sources.sh, for the curl of the
 # package azsupport).
 #
-# Two changes to the releases, both for a build with only cc and make:
-#   - libpsl gets src/suffixes_dafsa.h, the built-in list, made here with its
-#     psl-make-dafsa (python3) from the list of psl-list (freebsd-ports
-#     dns/public_suffix_list, newer than the one of the release); the name of a
-#     file to look for at run time is left empty, so that libpsl uses the built-in
-#     list only (psl-make-dafsa writes the base name of its input, which
-#     psl_latest() would look for in the current directory);
-#   - libpsl/fuzz (46 MB of fuzzing data) and brotli/tests (its test scripts) are
-#     left out.
+# One change to the releases: libpsl/fuzz (46 MB of fuzzing data) and brotli/tests
+# (its test scripts) are left out. libpsl gets no list built in (aZ, 19.12.2026: «не
+# надо вшивать»): ext/curl/build-libcurl.sh builds it to read the file of the package
+# public_suffix_list at run time, so no src/suffixes_dafsa.h is made here (until then
+# its psl-make-dafsa made it from the list of a line psl-list of curl-deps.conf).
 #
 # Downloads are kept in CURL_DISTFILES (default ${TMPDIR:-/tmp}/curl-distfiles);
 # a release file that cannot be downloaded is taken from the distfile cache of
 # FreeBSD (distcache.freebsd.org). Needs curl, tar (bsdtar, or GNU tar with xz,
-# gzip, zstd and lzip), patch and python3.
+# gzip, zstd and lzip) and patch.
 
 set -eu
 main_dir="$(cd "$(dirname "$0")/.." && pwd)"
@@ -113,20 +109,12 @@ awk '!/^#/ && NF >= 7 { print $1, $2, $5, $6, $7 }' "$deps_conf" | while read -r
     patch_in "$dir/deps/$n" "$patches/$n-$v.patch"
     printf '%s %s %s %s\n' "$n" "$v" "$s" "$df" >> "$dir/deps/VERSIONS"
 done
-for n in c-ares nghttp2 brotli zstd libidn2 libpsl libssh2 psl-list; do
+for n in c-ares nghttp2 brotli zstd libidn2 libpsl libssh2; do
     [ -d "$dir/deps/$n" ] || { echo "curl-sources: $n is not in $deps_conf" >&2; exit 1; }
 done
 
-# libpsl: the built-in list from psl-list, no file looked for at run time
-rm -rf "$dir/deps/brotli/tests"
-psl="$dir/deps/libpsl"
-rm -rf "$psl/fuzz"
-python3 -I "$psl/src/psl-make-dafsa" --output-format=cxx+ \
-    "$dir/deps/psl-list/public_suffix_list.dat" "$psl/src/suffixes_dafsa.h.new"
-sed 's/^static const char _psl_filename\[\] = ".*";$/static const char _psl_filename[] = "";/' \
-    "$psl/src/suffixes_dafsa.h.new" > "$psl/src/suffixes_dafsa.h"
-rm -f "$psl/src/suffixes_dafsa.h.new"
-grep -q '^static const char _psl_filename\[\] = "";$' "$psl/src/suffixes_dafsa.h" ||
-    { echo "curl-sources: no _psl_filename in the output of psl-make-dafsa" >&2; exit 1; }
+# brotli: its test scripts out; libpsl: its fuzzing data out, no built-in list
+# (build-libcurl.sh: PSL_DISTFILE)
+rm -rf "$dir/deps/brotli/tests" "$dir/deps/libpsl/fuzz"
 
 echo "curl-sources: curl $cv and $(awk '{ printf "%s%s %s", (NR > 1 ? ", " : ""), $1, $2 }' "$dir/deps/VERSIONS") in $dir"

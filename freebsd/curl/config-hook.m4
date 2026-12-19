@@ -2,7 +2,10 @@
   dnl static and position independent, with the OpenSSL of this PHP build) and
   dnl the libraries it needs (ext/curl/deps: c-ares, nghttp2, brotli, zstd,
   dnl libidn2, libpsl) with ext/curl/build-libcurl.sh and links it into PHP
-  dnl instead of a system libcurl: no package needed. Its curl_* symbols are not
+  dnl instead of a system libcurl: no package needed but public_suffix_list, the
+  dnl Public Suffix List its libpsl reads at run time (psl_dist of
+  dnl build-libcurl.sh; none built in: without it curl takes no cookie for a
+  dnl domain, so configure warns when it is not there). Its curl_* symbols are not
   dnl exported (those of its libraries are local in libcurl.a), so a libcurl.so
   dnl that another module loads into the same process stays separate.
   if test "$PHP_CURL" = "bundled"; then
@@ -16,6 +19,9 @@
         > "$php_curl_bundled.log" 2>&1; then
       php_curl_bundled_version=`cat "$php_curl_bundled/VERSION"`
       AC_MSG_RESULT([curl $php_curl_bundled_version, static, in ext/curl/libcurl-build])
+      if test ! -f /usr/local/share/public_suffix_list/public_suffix_list.dat; then
+        AC_MSG_WARN([no /usr/local/share/public_suffix_list/public_suffix_list.dat: the libpsl of the bundled curl reads that Public Suffix List at run time, pkg install public_suffix_list; without it curl takes no cookie for a domain])
+      fi
     else
       AC_MSG_RESULT([failed])
       tail -n 15 "$php_curl_bundled.log"

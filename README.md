@@ -973,7 +973,7 @@ what FreeBSD needs ([`freebsd/curl.conf`](freebsd/curl.conf),
 | zstd | 1.6.0 | `archivers/zstd` | `zstd` responses (`CURLOPT_ENCODING`); 1.6.0, before the port, fixes CVE-2026-124851, uninitialized memory given out by the streaming decoder |
 | libidn2 | 2.3.8 | `dns/libidn2` | international domain names (IDN) |
 | libpsl | 0.23.3 | `dns/libpsl` | the public suffix list: no cookies for a whole public suffix, such as `co.uk` |
-| public suffix list | 30.11.2026 | `dns/public_suffix_list` | built into libpsl |
+| public suffix list | at run time | `dns/public_suffix_list` | not built in since 19.12.2026 (until then the list of 30.11.2026): libpsl reads `/usr/local/share/public_suffix_list/public_suffix_list.dat` of the package `public_suffix_list` at run time, so a new list needs no new PHP; without that file curl takes no cookie for a domain, and `configure` warns |
 | libssh2 | 1.11.1 | `security/libssh2` | SCP and SFTP (`scp://`, `sftp://`), with the OpenSSL of curl, the patches of its port and the security fixes of 2025 and 2026 after 1.11.1 ([`freebsd/curl/libssh2-1.11.1.patch`](freebsd/curl/libssh2-1.11.1.patch)); without the old algorithms of SSH: the MACs on MD5, 3DES, RC4, Blowfish, CAST (a server that offers only those is not reached; the MD5 of the host key fingerprint stays) |
 
 How it is built and used:
@@ -981,8 +981,8 @@ How it is built and used:
 | What | How |
 |---|---|
 | Build | `--with-curl=bundled` builds all of it during `configure` (two or three minutes, log in `ext/curl/libcurl-build.log`) with only cc and make, and links it into PHP, static, against the OpenSSL that PHP itself takes |
-| Packages | none: with `--with-curl=bundled` PHP depends neither on the curl package nor on its libraries, and its curl is as new as the tarball |
-| Not among them | libunistring (libidn2 builds the part of it that it needs) and an IDN library for libpsl (curl gives it the host names in punycode, so its built-in list is enough) |
+| Packages | `public_suffix_list` only (the list of libpsl, above): with `--with-curl=bundled` PHP depends neither on the curl package nor on its libraries, and its curl is as new as the tarball |
+| Not among them | libunistring (libidn2 builds the part of it that it needs) and an IDN library for libpsl (curl gives it the host names in punycode, and libpsl turns the rules of the list in UTF-8 into punycode itself) |
 | Symbols | those of curl are not exported from `php` and `libphp.so`, those of its libraries are local in `libcurl.a`, so a module that loads the libcurl of the system, or carries a copy of nghttp2 (swoole), does not mix with them |
 | The system libcurl | plain `--with-curl` still takes it |
 | OpenSSL | curl 8.18.0 and later need OpenSSL 3.0 or later. FreeBSD 13.x has OpenSSL 1.1.1 in its base system, so there `config-check.sh` keeps `--with-curl` (the curl package) and says why; on FreeBSD 14 and 15 it writes `--with-curl=bundled` |

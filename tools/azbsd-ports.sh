@@ -275,7 +275,7 @@ menu_data() {
 5.6	I	ext	076	XSL	0	--with-xsl=/usr/local	-	XSL support (Implies DOM)	package libxslt
 5.6	I	ext	077	ZIP	0	--enable-zip	-	ZIP support	libzip built in
 5.6	I	ext	078	ZLIB	0	--with-zlib=/usr	-	ZLIB support	zlib of the base system
-*	I	curl	000	CURL.BUNDLED	1	--with-curl=bundled	-	curl bundled in the fork, built into PHP	static, with the OpenSSL of the build (3.0 or later: FreeBSD 14 and later) and its own c-ares, nghttp2, brotli, zstd, libidn2, libpsl: nothing from pkg
+*	I	curl	000	CURL.BUNDLED	1	--with-curl=bundled	-	curl bundled in the fork, built into PHP	static, with the OpenSSL of the build (3.0 or later: FreeBSD 14 and later) and its own c-ares, nghttp2, brotli, zstd, libidn2, libpsl; of pkg only public_suffix_list, the Public Suffix List libpsl reads at run time (none built in)
 *	I	curl	001	CURL.SYSTEM	0	--with-curl=/usr/local	-	libcurl of ftp/curl, as the ports	package curl; for FreeBSD 13 with OpenSSL 1.1.1 in base
 *	I	openssl	000	OPENSSL.LEGACY	1	--with-openssl-legacy-provider	-	Load the OpenSSL legacy provider	RC4, Blowfish, DES, CAST5, MD4 with OpenSSL 3 (sites that encrypt with RC4)
 *	I	openssl	001	OPENSSL.SYSCIPHERS	0	--with-system-ciphers	-	Use the system default cipher list	instead of the list hardcoded in PHP
@@ -1885,10 +1885,12 @@ package_php() {
     deps=""
     # imagemagick7: ImageMagick7 when installed from a repository of before 17.12.2026 (before the ports of
     # azsupport/ports took their names in lower case)
-    for d in azbsd imagemagick7 ImageMagick7; do
+    for d in azbsd imagemagick7 ImageMagick7 public_suffix_list; do
         pkg info -e "$d" || continue
         case "$d" in
             azbsd) grep -q -- "^PKG_CONFIG='$AZS/bin/pkg-config'" "$out_abs" || continue ;;
+            # the list the libpsl of the bundled curl reads at run time
+            public_suffix_list) grep -q -- "^'--with-curl=bundled'" "$out_abs" || continue ;;
             imagemagick7|ImageMagick7) grep -q -- "^'--with-imagick=$AZS'" "$out_abs" || continue ;;
         esac
         deps="$deps $d=$(pkg query %o "$d")=$(pkg query %v "$d")"
@@ -2887,13 +2889,15 @@ build_here() {
     im7_=imagemagick7
     [ -n "$(pkg rquery -r azbsd '%n' imagemagick7 2>/dev/null)" ] || im7_=ImageMagick7
     is_on IMAGICK && need="$need $im7_"
+    # the bundled curl: the Public Suffix List its libpsl reads at run time (none built in)
+    is_on CURL.BUNDLED && need="$need public_suffix_list"
     missing=""
     # azbsd (with the curl of PHP; its static tree $AZS) and imagemagick7 of the
     # repository azbsd (ImageMagick7 before 17.12.2026; its static libraries and
     # static/bin/MagickWand-config are in $AZS); the package curl is not needed.
     for d in $need; do
-        if [ "$d" = azbsd ]; then
-            pkg info -e azbsd || missing="$missing azbsd"
+        if [ "$d" = azbsd ] || [ "$d" = public_suffix_list ]; then
+            pkg info -e "$d" || missing="$missing $d"
         elif [ ! -f "$AZ/share/doc/azbsd/VERSIONS" ]; then missing="$missing $d"
         else
             [ -e "$AZS/bin/MagickWand-config" ] || missing="$missing $d"

@@ -31,8 +31,11 @@
 #   zstd      Content-Encoding zstd (the whole library, as its Makefile builds it)
 #   libidn2   IDN host names, with the part of libunistring it carries
 #             (--with-included-libunistring), so no libunistring
-#   libpsl    the Public Suffix List for cookies, built-in only (no IDN library:
-#             curl gives it the names in punycode)
+#   libpsl    the Public Suffix List for cookies, with no list built in: it reads
+#             psl_dist at run time, the file of the package public_suffix_list
+#             (aZ, 19.12.2026), which a server needs then; without it curl takes
+#             no cookie for a domain (no IDN library: curl gives it the names in
+#             punycode, and it turns the rules of the list into punycode itself)
 #   libssh2   SCP and SFTP (aZ, 10.11.2026), with the OpenSSL of curl and the zlib
 #             of the base system
 # curl gets the OpenSSL of the PHP build (the base system one unless PHP is given
@@ -62,6 +65,9 @@ ncpu="$(sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 2)"
 notools="ACLOCAL=: AUTOCONF=: AUTOMAKE=: AUTOHEADER=: MAKEINFO=:"
 # The libraries in link order, as libcurl.a takes them in.
 deplibs="ssh2 psl idn2 nghttp2 cares brotlidec brotlicommon zstd"
+# The Public Suffix List libpsl reads at run time (PSL_DISTFILE, its psl_dist_filename()):
+# the file of the package public_suffix_list (dns/public_suffix_list), no list built in
+psl_dist=/usr/local/share/public_suffix_list/public_suffix_list.dat
 # libssh2 without the old algorithms of SSH (aZ, 12.11.2026): the MACs on MD5
 # (hmac-md5, hmac-md5-96; LIBSSH2_NO_HMAC_MD5 is of freebsd/curl/libssh2-1.11.1.patch,
 # which keeps the MD5 of the host key fingerprint: ssh2_fingerprint() of PHP), the
@@ -195,7 +201,9 @@ lib_libidn2() {
 }
 
 lib_libpsl() {
-    # src/suffixes_dafsa.h is the built-in list of tools/curl-sources.sh
+    # no ENABLE_BUILTIN (no src/suffixes_dafsa.h: psl_builtin() is NULL), PSL_DISTFILE
+    # psl_dist: psl_latest() of curl loads that file (its psl_file of meson is only the
+    # source of a built-in list, which there is not)
     s="$1" o="$obj/libpsl"
     rm -rf "$o"
     mkdir -p "$o/include"
@@ -212,7 +220,7 @@ EOF
     sed -e "s/@LIBPSL_VERSION@/$v/" -e "s/@LIBPSL_VERSION_MAJOR@/$a/" -e "s/@LIBPSL_VERSION_MINOR@/$b/" \
         -e "s/@LIBPSL_VERSION_PATCH@/$c/" -e "s/@LIBPSL_VERSION_NUMBER@/$(printf '0x%02x%02x%02x' "$a" "$b" "$c")/" \
         -e "s/@COPYRIGHT_YEAR@/$y/" "$s/include/libpsl.h.in" > "$o/include/libpsl.h"
-    printf '%s\n' '#define ENABLE_BUILTIN 1' '#define HAVE_NL_LANGINFO 1' "#define PACKAGE_VERSION \"$v\"" > "$o/config.h"
+    printf '%s\n' '#define HAVE_NL_LANGINFO 1' "#define PACKAGE_VERSION \"$v\"" "#define PSL_DISTFILE \"$psl_dist\"" > "$o/config.h"
     cc_all "$o" $dcflags -fvisibility=hidden -DHAVE_CONFIG_H -DBUILDING_PSL "-I$o" "-I$o/include" -- \
         "$s/src/psl.c" "$s/src/lookup_string_in_fixed_set.c"
     mkdir -p "$2/lib" "$2/include"
@@ -420,4 +428,4 @@ build_curl "$src" "$prefix" "$deps"
 echo "$ver" > "$prefix/VERSION"
 cp "$here/deps/VERSIONS" "$prefix/DEPS"
 echo "$stamp" > "$prefix/.stamp"
-echo "libcurl $ver built: $prefix ($ossl_opt; $libs; with $(awk '$1 != "psl-list" { printf "%s%s %s", (n++ ? ", " : ""), $1, $2 }' "$here/deps/VERSIONS"))"
+echo "libcurl $ver built: $prefix ($ossl_opt; $libs; with $(awk '{ printf "%s%s %s", (n++ ? ", " : ""), $1, $2 }' "$here/deps/VERSIONS"); the Public Suffix List of $psl_dist at run time)"
