@@ -1,10 +1,9 @@
-Description: bug #79971 (CVE-2021-21707): Special character is breaking the path in xml function; its tests adapted to PHP 5.6 in the branch of Remi Collet
-Origin: php-src commit f15f8fc573eb38c3c73e23e0930063a6f6409ed4 (Christoph M. Becker, 14.11.2021, PHP-7.3), adapted to PHP 5.6 by Remi Collet in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (a9a1eb2383); and remicollet/php-src-security PHP-5.6-security-backports-openssl11 commits 85cc53b8d2 (Remi Collet, 15.11.2021), cfad01ddc6 (Remi Collet, 15.11.2021)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 a9a1eb2383 (Remi Collet, 15.11.2021), 85cc53b8d2 (Remi Collet, 15.11.2021), cfad01ddc6 (Remi Collet, 15.11.2021)
-Compared: a9a1eb2383, 85cc53b8d2, cfad01ddc6 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (4 lines of code his own, 3 of php-src not as they are, tests adapted); our own port not made in this review
+Description: bug #79971 (CVE-2021-21707): Special character is breaking the path in xml function
+Origin: php-src commit f15f8fc573eb38c3c73e23e0930063a6f6409ed4 (Christoph M. Becker, 14.11.2021, PHP-7.3), adapted to PHP 5.6 by aZBSD.com, aZsupport.com
+Compared: a9a1eb2383, 85cc53b8d2, cfad01ddc6 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 (Remi Collet): equivalent: the same code (php_error_docref() with TSRMLS_CC); TSRMLS_FETCH() in php_libxml_output_buffer_create_filename() only where the warning is given (his: at the top of the function, on every call); the tests check for Windows with PHP_OS, as the tests of 5.6 do (his: DIRECTORY_SEPARATOR)
 
 diff --git a/ext/dom/domimplementation.c b/ext/dom/domimplementation.c
-index d79430b660..5f2b4e6776 100644
+index d79430b6607c..5f2b4e677692 100644
 --- a/ext/dom/domimplementation.c
 +++ b/ext/dom/domimplementation.c
 @@ -111,6 +111,11 @@ PHP_METHOD(domimplementation, createDocumentType)
@@ -21,7 +20,7 @@ index d79430b660..5f2b4e6776 100644
  		localname = xmlStrdup(uri->opaque);
 diff --git a/ext/dom/tests/bug79971_2.phpt b/ext/dom/tests/bug79971_2.phpt
 new file mode 100644
-index 0000000000..01cd123541
+index 000000000000..4d6a346eab66
 --- /dev/null
 +++ b/ext/dom/tests/bug79971_2.phpt
 @@ -0,0 +1,20 @@
@@ -34,7 +33,7 @@ index 0000000000..01cd123541
 +--FILE--
 +<?php
 +$imp = new DOMImplementation;
-+if (DIRECTORY_SEPARATOR !== '/') {
++if (substr(PHP_OS, 0, 3) == 'WIN') {
 +    $path = '/' . str_replace('\\', '/', __DIR__);
 +} else {
 +    $path = __DIR__;
@@ -46,7 +45,7 @@ index 0000000000..01cd123541
 +Warning: DOMImplementation::createDocumentType(): URI must not contain percent-encoded NUL bytes in %s on line %d
 +bool(false)
 diff --git a/ext/libxml/libxml.c b/ext/libxml/libxml.c
-index b463b13b8b..9335c519c0 100644
+index b463b13b8bf3..ecb606254671 100644
 --- a/ext/libxml/libxml.c
 +++ b/ext/libxml/libxml.c
 @@ -301,6 +301,11 @@ static void *php_libxml_streams_IO_open_wrapper(const char *filename, const char
@@ -61,16 +60,12 @@ index b463b13b8b..9335c519c0 100644
  	uri = xmlParseURI(filename);
  	if (uri && (uri->scheme == NULL ||
  			(xmlStrncmp(BAD_CAST uri->scheme, BAD_CAST "file", 4) == 0))) {
-@@ -428,9 +433,16 @@ php_libxml_output_buffer_create_filename(const char *URI,
- 	void *context = NULL;
- 	char *unescaped = NULL;
- 
-+	TSRMLS_FETCH();
-+
+@@ -431,6 +436,12 @@ php_libxml_output_buffer_create_filename(const char *URI,
  	if (URI == NULL)
  		return(NULL);
  
 +	if (strstr(URI, "%00")) {
++		TSRMLS_FETCH();
 +		php_error_docref(NULL TSRMLS_CC, E_WARNING, "URI must not contain percent-encoded NUL bytes");
 +		return NULL;
 +	}
@@ -80,7 +75,7 @@ index b463b13b8b..9335c519c0 100644
  		if (puri->scheme != NULL)
 diff --git a/ext/simplexml/tests/bug79971_1.phpt b/ext/simplexml/tests/bug79971_1.phpt
 new file mode 100644
-index 0000000000..464112c99e
+index 000000000000..058fdc3f71e3
 --- /dev/null
 +++ b/ext/simplexml/tests/bug79971_1.phpt
 @@ -0,0 +1,27 @@
@@ -92,7 +87,7 @@ index 0000000000..464112c99e
 +?>
 +--FILE--
 +<?php
-+if (DIRECTORY_SEPARATOR !== '/') {
++if (substr(PHP_OS, 0, 3) == 'WIN') {
 +    $path = '/' . str_replace('\\', '/', __DIR__);
 +} else {
 +    $path = __DIR__;
@@ -113,7 +108,7 @@ index 0000000000..464112c99e
 +bool(false)
 diff --git a/ext/simplexml/tests/bug79971_1.xml b/ext/simplexml/tests/bug79971_1.xml
 new file mode 100644
-index 0000000000..912bb76d9d
+index 000000000000..912bb76d9d7e
 --- /dev/null
 +++ b/ext/simplexml/tests/bug79971_1.xml
 @@ -0,0 +1,2 @@

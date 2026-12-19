@@ -1,18 +1,17 @@
 Description: GHSA-96wq-48vp-hh57 (CVE-2026-7568): its test only (the code of 5.6 is not affected)
-Origin: remicollet/php-src-security PHP-5.6-security-backports-openssl11 commit 633fdb3265 (Remi Collet, 15.05.2026)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 633fdb3265 (Remi Collet, 15.05.2026)
-Compared: 633fdb3265 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (0 lines of code his own, 6 of php-src not as they are, tests adapted); our own port not made in this review
+Origin: php-src commit 47def8ce1db1fdbffcfc1f5bb11877a0e22d4b32 (Tim Düsterhus, 06.05.2026, PHP-8.2), its test, adapted to PHP 5.6 by aZBSD.com, aZsupport.com (the code of 5.6 is not affected)
+Compared: 633fdb3265 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 (Remi Collet): equivalent: the same test: that of php-src, with the result of 5.6, where the 2 GB string cannot be made (String size overflow; the code of 5.6 is not affected); the credit line of php-src as it is (his: the name of the reporter)
 
 diff --git a/ext/standard/tests/GHSA-96wq-48vp-hh57.phpt b/ext/standard/tests/GHSA-96wq-48vp-hh57.phpt
 new file mode 100644
-index 0000000000..28f1183d50
+index 000000000000..e750de334a4f
 --- /dev/null
 +++ b/ext/standard/tests/GHSA-96wq-48vp-hh57.phpt
 @@ -0,0 +1,22 @@
 +--TEST--
 +GHSA-96wq-48vp-hh57: signed integer overflow of char array offset
 +--CREDITS--
-+Aleksey Solovev (Positive Technologies)
++012git012
 +--INI--
 +memory_limit=3G
 +--SKIPIF--

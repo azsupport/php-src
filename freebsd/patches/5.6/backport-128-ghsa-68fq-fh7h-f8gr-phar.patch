@@ -1,11 +1,11 @@
-Description: GHSA-68fq-fh7h-f8gr (CVE-2026-128090): Refuse keyless phar signature when .pubkey exists; its tests adapted to PHP 5.6 in the branch of Remi Collet
-Origin: php-src commit db90b7ba0db7f6568c61c4eb1c4c22968bfab575 (Alexandre Daubois, 19.11.2026, PHP-8.2), adapted to PHP 5.6 by Ondřej Surý in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (766c0fd72e); and remicollet/php-src-security PHP-5.6-security-backports-openssl11 commit 01a2cdbf98 (Ondřej Surý, 17.11.2026)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 766c0fd72e (Ondřej Surý, 20.11.2026), 01a2cdbf98 (Ondřej Surý, 20.11.2026)
-Compared: 766c0fd72e, 01a2cdbf98 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (2 lines of code his own, 2 of php-src not as they are, tests adapted); our own port not made in this review
+Description: GHSA-68fq-fh7h-f8gr (CVE-2026-128090): Refuse keyless phar signature when .pubkey exists
+Origin: php-src commit db90b7ba0db7f6568c61c4eb1c4c22968bfab575 (Alexandre Daubois, 19.11.2026, PHP-8.2), adapted to PHP 5.6 by aZBSD.com, aZsupport.com; its skip where phar has no SHA-256 signatures by Ondřej Surý in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (01a2cdbf98)
+Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 01a2cdbf98 (Ondřej Surý, 20.11.2026)
+Compared: 766c0fd72e, 01a2cdbf98 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 (Ondřej Surý): combined: the code is ours, the same as his (PHAR_SIG_OPENSSL, the only OpenSSL signature of 5.6; zend_bool); the test of php-src without scalar and return types (5.6), as his; his skip where phar has no SHA-256 signatures (01a2cdbf98) kept
 
 diff --git a/ext/phar/tests/ghsa-68fq-fh7h-f8gr.phpt b/ext/phar/tests/ghsa-68fq-fh7h-f8gr.phpt
 new file mode 100644
-index 0000000000..a2d05c7bf6
+index 000000000000..a2d05c7bf6da
 --- /dev/null
 +++ b/ext/phar/tests/ghsa-68fq-fh7h-f8gr.phpt
 @@ -0,0 +1,123 @@
@@ -133,7 +133,7 @@ index 0000000000..a2d05c7bf6
 +phar error: signature cannot be verified: openssl public key found, but the signature does not use openssl in zip-based phar "%stampered.phar.zip"
 +SHA-256
 diff --git a/ext/phar/util.c b/ext/phar/util.c
-index 0db8110d03..8becf20d69 100644
+index 0db8110d03d5..8becf20d6920 100644
 --- a/ext/phar/util.c
 +++ b/ext/phar/util.c
 @@ -1554,6 +1554,23 @@ int phar_verify_signature(php_stream *fp, size_t end_of_phar, php_uint32 sig_typ

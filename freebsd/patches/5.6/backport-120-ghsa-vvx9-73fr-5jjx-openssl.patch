@@ -1,11 +1,10 @@
 Description: GHSA-vvx9-73fr-5jjx (CVE-2026-91769): Do not fall back to CN if the cert has a service ID
-Origin: php-src commit 0bb308eb4cf699e707efbcf97ffb70e46a176be7 (Jakub Zelenka, 18.09.2026, PHP-8.2), adapted to PHP 5.6 by Ondřej Surý in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (95c7c5c929)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 95c7c5c929 (Ondřej Surý, 20.11.2026)
-Compared: 95c7c5c929 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (11 lines of code his own, 11 of php-src not as they are, tests adapted); our own port not made in this review
+Origin: php-src commit 0bb308eb4cf699e707efbcf97ffb70e46a176be7 (Jakub Zelenka, 18.09.2026, PHP-8.2), adapted to PHP 5.6 by aZBSD.com, aZsupport.com
+Compared: 95c7c5c929 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 (Ondřej Surý): equivalent: the same code (zend_bool, 1 and 0, TSRMLS_CC of 5.6; the fold marker of 5.6 kept) and the same tests (on the ServerClientTestCase.inc of 5.6: SKIPIF, port 64321, phpt_notify() and phpt_wait(), "unable to connect")
 
 diff --git a/ext/openssl/tests/san_absent_cn_fallback.phpt b/ext/openssl/tests/san_absent_cn_fallback.phpt
 new file mode 100644
-index 0000000000..fd17d86bf7
+index 000000000000..fd17d86bf7ca
 --- /dev/null
 +++ b/ext/openssl/tests/san_absent_cn_fallback.phpt
 @@ -0,0 +1,62 @@
@@ -73,7 +72,7 @@ index 0000000000..fd17d86bf7
 +bool(false)
 diff --git a/ext/openssl/tests/san_no_cn_fallback.phpt b/ext/openssl/tests/san_no_cn_fallback.phpt
 new file mode 100644
-index 0000000000..c28980aa84
+index 000000000000..c28980aa84ac
 --- /dev/null
 +++ b/ext/openssl/tests/san_no_cn_fallback.phpt
 @@ -0,0 +1,65 @@
@@ -143,7 +142,7 @@ index 0000000000..c28980aa84
 +Warning: stream_socket_client(): unable to connect to ssl://127.0.0.1:%d (Unknown error) in %s on line %d
 +bool(false)
 diff --git a/ext/openssl/tests/san_peer_matching.phpt b/ext/openssl/tests/san_peer_matching.phpt
-index e5d49582db..3ae554e20f 100644
+index e5d49582db81..3ae554e20f3b 100644
 --- a/ext/openssl/tests/san_peer_matching.phpt
 +++ b/ext/openssl/tests/san_peer_matching.phpt
 @@ -54,7 +54,7 @@ ServerClientTestCase::getInstance()->run($clientCode, $serverCode);
@@ -157,7 +156,7 @@ index e5d49582db..3ae554e20f 100644
  
 diff --git a/ext/openssl/tests/san_srv_no_cn_fallback.phpt b/ext/openssl/tests/san_srv_no_cn_fallback.phpt
 new file mode 100644
-index 0000000000..40529a64e5
+index 000000000000..40529a64e5be
 --- /dev/null
 +++ b/ext/openssl/tests/san_srv_no_cn_fallback.phpt
 @@ -0,0 +1,58 @@
@@ -221,7 +220,7 @@ index 0000000000..40529a64e5
 +bool(false)
 diff --git a/ext/openssl/tests/san_uri_no_cn_fallback.phpt b/ext/openssl/tests/san_uri_no_cn_fallback.phpt
 new file mode 100644
-index 0000000000..c409246809
+index 000000000000..c4092468093c
 --- /dev/null
 +++ b/ext/openssl/tests/san_uri_no_cn_fallback.phpt
 @@ -0,0 +1,58 @@
@@ -284,20 +283,19 @@ index 0000000000..c409246809
 +Warning: stream_socket_client(): unable to connect to ssl://127.0.0.1:%d (Unknown error) in %s on line %d
 +bool(false)
 diff --git a/ext/openssl/xp_ssl.c b/ext/openssl/xp_ssl.c
-index fe3374d7c3..eda4eb4d28 100644
+index fe3374d7c37c..8f47397518d9 100644
 --- a/ext/openssl/xp_ssl.c
 +++ b/ext/openssl/xp_ssl.c
-@@ -375,7 +375,8 @@ static zend_bool matches_wildcard_name(const char *subjectname, const char *cert
+@@ -375,7 +375,7 @@ static zend_bool matches_wildcard_name(const char *subjectname, const char *cert
  }
  /* }}} */
  
 -static zend_bool matches_san_list(X509 *peer, const char *subject_name) /* {{{ */
-+static zend_bool matches_san_list(
-+		X509 *peer, const char *subject_name, zend_bool *has_service_id)
++static zend_bool matches_san_list(X509 *peer, const char *subject_name, zend_bool *has_service_id) /* {{{ */
  {
  	int i, len;
  	unsigned char *cert_name = NULL;
-@@ -384,10 +385,14 @@ static zend_bool matches_san_list(X509 *peer, const char *subject_name) /* {{{ *
+@@ -384,10 +384,14 @@ static zend_bool matches_san_list(X509 *peer, const char *subject_name) /* {{{ *
  	GENERAL_NAMES *alt_names = X509_get_ext_d2i(peer, NID_subject_alt_name, 0, 0);
  	int alt_name_count = sk_GENERAL_NAME_num(alt_names);
  
@@ -312,7 +310,7 @@ index fe3374d7c3..eda4eb4d28 100644
  			ASN1_STRING_to_UTF8(&cert_name, san->d.dNSName);
  			if (ASN1_STRING_length(san->d.dNSName) != strlen((const char*)cert_name)) {
  				OPENSSL_free(cert_name);
-@@ -422,12 +427,21 @@ static zend_bool matches_san_list(X509 *peer, const char *subject_name) /* {{{ *
+@@ -422,6 +426,16 @@ static zend_bool matches_san_list(X509 *peer, const char *subject_name) /* {{{ *
  			 * Because IP SAN names are officially deprecated and are
  			 * not allowed by CAs starting in 2015. Deal with it.
  			 */
@@ -329,12 +327,6 @@ index fe3374d7c3..eda4eb4d28 100644
  		}
  	}
  
- 	return 0;
- }
--/* }}} */
- 
- static zend_bool matches_common_name(X509 *peer, const char *subject_name TSRMLS_DC) /* {{{ */
- {
 @@ -537,8 +551,16 @@ static int apply_peer_verification_policy(SSL *ssl, X509 *peer, php_stream *stre
  		}
  

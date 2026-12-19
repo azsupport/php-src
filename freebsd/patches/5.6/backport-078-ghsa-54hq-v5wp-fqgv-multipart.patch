@@ -1,10 +1,9 @@
 Description: GHSA-54hq-v5wp-fqgv (CVE-2023-0662): Introduce max_multipart_body_parts INI
-Origin: php-src commit 716de0cff539f46294ef70fe75d548cd66766370 (Jakub Zelenka, 14.02.2023, PHP-8.0), adapted to PHP 5.6 by Remi Collet in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (21a325252a); and remicollet/php-src-security PHP-5.6-security-backports-openssl11 commit 0328cd4c38 (Jan Ehrhardt, 05.04.2023)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 21a325252a (Remi Collet, 15.02.2023), 0328cd4c38 (Remi Collet, 07.04.2023)
-Compared: 21a325252a, 0328cd4c38 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (3 lines of code his own, 2 of php-src not as they are); our own port not made in this review
+Origin: php-src commit 716de0cff539f46294ef70fe75d548cd66766370 (Jakub Zelenka, 14.02.2023, PHP-8.0), adapted to PHP 5.6 by aZBSD.com, aZsupport.com
+Compared: 21a325252a, 0328cd4c38 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 (Remi Collet and Jan Ehrhardt): equivalent: the same code (body_parts_limit declared at the top, C89 for the MSVC build of 5.6, as in the commit of Jan Ehrhardt; TSRMLS_CC); the FPM tests of php-src left out, as in his port: 5.6 has no FPM tester
 
 diff --git a/main/main.c b/main/main.c
-index ab55b5b831..66da1881d4 100644
+index ab55b5b8316a..66da1881d4c8 100644
 --- a/main/main.c
 +++ b/main/main.c
 @@ -628,6 +628,7 @@ PHP_INI_BEGIN()
@@ -16,23 +15,18 @@ index ab55b5b831..66da1881d4 100644
  	STD_PHP_INI_BOOLEAN("allow_url_fopen",		"1",		PHP_INI_SYSTEM,		OnUpdateBool,		allow_url_fopen,		php_core_globals,		core_globals)
  	STD_PHP_INI_BOOLEAN("allow_url_include",	"0",		PHP_INI_SYSTEM,		OnUpdateBool,		allow_url_include,		php_core_globals,		core_globals)
 diff --git a/main/rfc1867.c b/main/rfc1867.c
-index c7ddb89f05..e8e494af7b 100644
+index c7ddb89f05a0..c1aed65f044d 100644
 --- a/main/rfc1867.c
 +++ b/main/rfc1867.c
-@@ -713,11 +713,13 @@ SAPI_API SAPI_POST_HANDLER_FUNC(rfc1867_post_handler) /* {{{ */
+@@ -713,6 +713,8 @@ SAPI_API SAPI_POST_HANDLER_FUNC(rfc1867_post_handler) /* {{{ */
  	void *event_extra_data = NULL;
  	unsigned int llen = 0;
  	int upload_cnt = INI_INT("max_file_uploads");
 +	int body_parts_cnt = INI_INT("max_multipart_body_parts");
++	int body_parts_limit;
  	const zend_encoding *internal_encoding = zend_multibyte_get_internal_encoding(TSRMLS_C);
  	php_rfc1867_getword_t getword;
  	php_rfc1867_getword_conf_t getword_conf;
- 	php_rfc1867_basename_t _basename;
- 	long count = 0;
-+	int body_parts_limit;
- 
- 	if (php_rfc1867_encoding_translation(TSRMLS_C) && internal_encoding) {
- 		getword = php_rfc1867_getword;
 @@ -734,6 +736,11 @@ SAPI_API SAPI_POST_HANDLER_FUNC(rfc1867_post_handler) /* {{{ */
  		return;
  	}

@@ -1,13 +1,12 @@
 Description: GHSA-5hqh-c84r-qjcv (CVE-2024-11236): Integer overflow in the firebird quoter causing OOB writes
-Origin: php-src commit 69c5f68fdc3deed9ebce2cc44b4bf5e0c47cd28f (Niels Dossche, 17.11.2024, PHP-8.1), adapted to PHP 5.6 by Ondřej Surý in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (2e408f2654)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 2e408f2654 (Ondřej Surý, 20.11.2026)
-Compared: 2e408f2654 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (2 lines of code his own, 2 of php-src not as they are); our own port not made in this review
+Origin: php-src commit 69c5f68fdc3deed9ebce2cc44b4bf5e0c47cd28f (Niels Dossche, 17.11.2024, PHP-8.1), adapted to PHP 5.6 by aZBSD.com, aZsupport.com
+Compared: 2e408f2654 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 (Ondřej Surý): ours better: size_t qcount and the bound of php-src on the int lengths of 5.6 (the quoter of 5.6 returns 0); our bound keeps *quotedlen below INT_MAX, so that emalloc(*quotedlen + 1), an int sum, cannot overflow; his lets *quotedlen reach INT_MAX
 
 diff --git a/ext/pdo_firebird/firebird_driver.c b/ext/pdo_firebird/firebird_driver.c
-index 84de8affd6..8c6d1a0606 100644
+index 84de8affd6e7..3e54ea6741a3 100644
 --- a/ext/pdo_firebird/firebird_driver.c
 +++ b/ext/pdo_firebird/firebird_driver.c
-@@ -292,7 +292,7 @@ static long firebird_handle_doer(pdo_dbh_t *dbh, const char *sql, long sql_len T
+@@ -292,7 +292,7 @@ free_statement:
  static int firebird_handle_quoter(pdo_dbh_t *dbh, const char *unquoted, int unquotedlen, /* {{{ */
  	char **quoted, int *quotedlen, enum pdo_param_type paramtype TSRMLS_DC)
  {
@@ -20,10 +19,10 @@ index 84de8affd6..8c6d1a0606 100644
  	/* count the number of ' characters */
  	for (co = unquoted; (co = strchr(co,'\'')); qcount++, co++);
  	
-+	if (UNEXPECTED((size_t)unquotedlen + 2 > INT_MAX - qcount)) {
++	if (UNEXPECTED((size_t)unquotedlen + qcount + 2 >= INT_MAX)) {
 +		return 0;
 +	}
-+
++	
  	*quotedlen = unquotedlen + qcount + 2;
  	*quoted = c = emalloc(*quotedlen+1);		
  	*c++ = '\'';
