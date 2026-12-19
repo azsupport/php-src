@@ -1,10 +1,9 @@
 Description: GHSA-3qrf-m4j2-pcrr (CVE-2023-3823): Sanitize libxml2 globals before parsing
-Origin: php-src commit c283c3ab0ba45d21b2b8745c1f9c7cbfe771c975 (Niels Dossche, 31.07.2023, PHP-8.0), adapted to PHP 5.6 by Remi Collet in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (f021862f7d, 06f3c8f6fb); and remicollet/php-src-security PHP-5.6-security-backports-openssl11 commit 01da163ff5 (Jan Ehrhardt, 05.08.2023)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 f021862f7d (Remi Collet, 02.08.2023), 06f3c8f6fb (Remi Collet, 02.08.2023), 01da163ff5 (Remi Collet, 06.08.2023)
-Compared: f021862f7d, 06f3c8f6fb, 01da163ff5 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (46 lines of code his own, 34 of php-src not as they are); our own port not made in this review
+Origin: php-src commit c283c3ab0ba45d21b2b8745c1f9c7cbfe771c975 (Niels Dossche, 31.07.2023, PHP-8.0), adapted to PHP 5.6 by aZBSD.com, aZsupport.com
+Compared: f021862f7d, 06f3c8f6fb, 01da163ff5 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 (Remi Collet and Jan Ehrhardt): equivalent: the same code (the sanitize macros split into declarations and assignments for C89, the options of the context sanitized before htmlCtxtUseOptions(), where 5.6 sets them); ours declares at the top of each function (theirs: at the top of a block, and the validation of a schema moved into if (vptr), which is always true there, as a NULL context ends with E_ERROR before); the tests of php-src left out as in theirs: they need zend_test, which 5.6 does not have
 
 diff --git a/ext/dom/document.c b/ext/dom/document.c
-index 7cf4464cec..74f6ad0de3 100644
+index 7cf4464cec..cd18ac38a2 100644
 --- a/ext/dom/document.c
 +++ b/ext/dom/document.c
 @@ -1577,6 +1577,7 @@ static xmlDocPtr dom_document_parser(zval *id, int mode, char *source, int sourc
@@ -57,15 +56,16 @@ index 7cf4464cec..74f6ad0de3 100644
  
  	xmlFreeValidCtxt(cvp);
  
-@@ -1929,6 +1936,7 @@ static void _dom_document_schema_validate(INTERNAL_FUNCTION_PARAMETERS, int type
+@@ -1929,6 +1936,8 @@ static void _dom_document_schema_validate(INTERNAL_FUNCTION_PARAMETERS, int type
  	xmlSchemaValidCtxtPtr   vptr;
  	int                     is_valid;
  	char resolved_path[MAXPATHLEN + 1];
 +	PHP_LIBXML_SANITIZE_GLOBALS_DECL(new_parser_ctxt);
++	PHP_LIBXML_SANITIZE_GLOBALS_DECL(validate);
  
  	if (zend_parse_method_parameters(ZEND_NUM_ARGS() TSRMLS_CC, getThis(), "Os|l", &id, dom_document_class_entry, &source, &source_len, &flags) == FAILURE) {
  		return;
-@@ -1941,14 +1949,18 @@ static void _dom_document_schema_validate(INTERNAL_FUNCTION_PARAMETERS, int type
+@@ -1941,14 +1950,18 @@ static void _dom_document_schema_validate(INTERNAL_FUNCTION_PARAMETERS, int type
  
  	DOM_GET_OBJ(docp, id, xmlDocPtr, intern);
  
@@ -84,7 +84,7 @@ index 7cf4464cec..74f6ad0de3 100644
  			php_error_docref(NULL TSRMLS_CC, E_WARNING, "Invalid Schema file source");
  			RETURN_FALSE;
  		}
-@@ -1969,6 +1981,7 @@ static void _dom_document_schema_validate(INTERNAL_FUNCTION_PARAMETERS, int type
+@@ -1969,6 +1982,7 @@ static void _dom_document_schema_validate(INTERNAL_FUNCTION_PARAMETERS, int type
  		parser);
  	sptr = xmlSchemaParse(parser);
  	xmlSchemaFreeParserCtxt(parser);
@@ -92,38 +92,21 @@ index 7cf4464cec..74f6ad0de3 100644
  	if (!sptr) {
  		php_error_docref(NULL TSRMLS_CC, E_WARNING, "Invalid Schema");
  		RETURN_FALSE;
-@@ -1989,16 +2002,21 @@ static void _dom_document_schema_validate(INTERNAL_FUNCTION_PARAMETERS, int type
+@@ -1989,11 +2003,13 @@ static void _dom_document_schema_validate(INTERNAL_FUNCTION_PARAMETERS, int type
  	}
  #endif
  
--	xmlSchemaSetValidOptions(vptr, valid_opts);
--	xmlSchemaSetValidErrors(vptr, php_libxml_error_handler, php_libxml_error_handler, vptr);
--	is_valid = xmlSchemaValidateDoc(vptr, docp);
--	xmlSchemaFree(sptr);
--	xmlSchemaFreeValidCtxt(vptr);
-+	if (vptr) {
-+		PHP_LIBXML_SANITIZE_GLOBALS_DECL(validate);
-+		PHP_LIBXML_SANITIZE_GLOBALS(validate);
-+		xmlSchemaSetValidOptions(vptr, valid_opts);
-+		xmlSchemaSetValidErrors(vptr, php_libxml_error_handler, php_libxml_error_handler, vptr);
-+		is_valid = xmlSchemaValidateDoc(vptr, docp);
-+		xmlSchemaFree(sptr);
-+		xmlSchemaFreeValidCtxt(vptr);
-+		PHP_LIBXML_RESTORE_GLOBALS(validate);
++	PHP_LIBXML_SANITIZE_GLOBALS(validate);
+ 	xmlSchemaSetValidOptions(vptr, valid_opts);
+ 	xmlSchemaSetValidErrors(vptr, php_libxml_error_handler, php_libxml_error_handler, vptr);
+ 	is_valid = xmlSchemaValidateDoc(vptr, docp);
+ 	xmlSchemaFree(sptr);
+ 	xmlSchemaFreeValidCtxt(vptr);
++	PHP_LIBXML_RESTORE_GLOBALS(validate);
  
--	if (is_valid == 0) {
--		RETURN_TRUE;
--	} else {
--		RETURN_FALSE;
-+		if (is_valid == 0) {
-+			RETURN_TRUE;
-+		} else {
-+			RETURN_FALSE;
-+		}
- 	}
- }
- /* }}} */
-@@ -2029,6 +2047,7 @@ static void _dom_document_relaxNG_validate(INTERNAL_FUNCTION_PARAMETERS, int typ
+ 	if (is_valid == 0) {
+ 		RETURN_TRUE;
+@@ -2029,6 +2045,7 @@ static void _dom_document_relaxNG_validate(INTERNAL_FUNCTION_PARAMETERS, int typ
  	xmlRelaxNGValidCtxtPtr  vptr;
  	int                     is_valid;
  	char resolved_path[MAXPATHLEN + 1];
@@ -131,7 +114,7 @@ index 7cf4464cec..74f6ad0de3 100644
  
  	if (zend_parse_method_parameters(ZEND_NUM_ARGS() TSRMLS_CC, getThis(), "Os", &id, dom_document_class_entry, &source, &source_len) == FAILURE) {
  		return;
-@@ -2063,12 +2082,14 @@ static void _dom_document_relaxNG_validate(INTERNAL_FUNCTION_PARAMETERS, int typ
+@@ -2063,12 +2080,14 @@ static void _dom_document_relaxNG_validate(INTERNAL_FUNCTION_PARAMETERS, int typ
  		return;
  	}
  
@@ -146,7 +129,7 @@ index 7cf4464cec..74f6ad0de3 100644
  	if (!sptr) {
  		php_error_docref(NULL TSRMLS_CC, E_WARNING, "Invalid RelaxNG");
  		RETURN_FALSE;
-@@ -2151,6 +2172,7 @@ static void dom_load_html(INTERNAL_FUNCTION_PARAMETERS, int mode) /* {{{ */
+@@ -2151,6 +2170,7 @@ static void dom_load_html(INTERNAL_FUNCTION_PARAMETERS, int mode) /* {{{ */
  		RETURN_FALSE;
  	}
  
@@ -155,14 +138,21 @@ index 7cf4464cec..74f6ad0de3 100644
  		htmlCtxtUseOptions(ctxt, options);
  	}
 diff --git a/ext/dom/documentfragment.c b/ext/dom/documentfragment.c
-index 5ce1e3994c..131b150e39 100644
+index 5ce1e3994c..b16e9ec04c 100644
 --- a/ext/dom/documentfragment.c
 +++ b/ext/dom/documentfragment.c
-@@ -140,7 +140,10 @@ PHP_METHOD(domdocumentfragment, appendXML) {
+@@ -127,6 +127,7 @@ PHP_METHOD(domdocumentfragment, appendXML) {
+ 	int data_len = 0;
+ 	int err;
+ 	xmlNodePtr lst;
++	PHP_LIBXML_SANITIZE_GLOBALS_DECL(parse);
+ 
+ 	if (zend_parse_method_parameters(ZEND_NUM_ARGS() TSRMLS_CC, getThis(), "Os", &id, dom_documentfragment_class_entry, &data, &data_len) == FAILURE) {
+ 		return;
+@@ -140,7 +141,9 @@ PHP_METHOD(domdocumentfragment, appendXML) {
  	}
  
  	if (data) {
-+		PHP_LIBXML_SANITIZE_GLOBALS_DECL(parse);
 +		PHP_LIBXML_SANITIZE_GLOBALS(parse);
  		err = xmlParseBalancedChunkMemory(nodep->doc, NULL, NULL, 0, data, &lst);
 +		PHP_LIBXML_RESTORE_GLOBALS(parse);
@@ -319,7 +309,7 @@ index a6d08ded5d..30181a109e 100644
  	xmlCtxtUseOptions(parser->parser, XML_PARSE_OLDSAX);
  #endif
 diff --git a/ext/xmlreader/php_xmlreader.c b/ext/xmlreader/php_xmlreader.c
-index 7948b4ca89..d99845e3fd 100644
+index 7948b4ca89..8c82ccffe2 100644
 --- a/ext/xmlreader/php_xmlreader.c
 +++ b/ext/xmlreader/php_xmlreader.c
 @@ -283,6 +283,7 @@ static xmlRelaxNGPtr _xmlreader_get_relaxNG(char *source, int source_len, int ty
@@ -346,36 +336,50 @@ index 7948b4ca89..d99845e3fd 100644
  
  	return sptr;
  }
-@@ -886,7 +889,10 @@ PHP_METHOD(xmlreader, open)
+@@ -863,6 +866,7 @@ PHP_METHOD(xmlreader, open)
+ 	char *encoding = NULL;
+ 	char resolved_path[MAXPATHLEN + 1];
+ 	xmlTextReaderPtr reader = NULL;
++	PHP_LIBXML_SANITIZE_GLOBALS_DECL(reader_for_file);
+ 
+ 	if (zend_parse_parameters(ZEND_NUM_ARGS() TSRMLS_CC, "p|s!l", &source, &source_len, &encoding, &encoding_len, &options) == FAILURE) {
+ 		return;
+@@ -886,7 +890,9 @@ PHP_METHOD(xmlreader, open)
  	valid_file = _xmlreader_get_valid_file_path(source, resolved_path, MAXPATHLEN  TSRMLS_CC);
  
  	if (valid_file) {
-+		PHP_LIBXML_SANITIZE_GLOBALS_DECL(reader_for_file);
 +		PHP_LIBXML_SANITIZE_GLOBALS(reader_for_file);
  		reader = xmlReaderForFile(valid_file, encoding, options);
 +		PHP_LIBXML_RESTORE_GLOBALS(reader_for_file);
  	}
  
  	if (reader == NULL) {
-@@ -963,7 +969,10 @@ PHP_METHOD(xmlreader, setSchema)
+@@ -949,6 +955,7 @@ PHP_METHOD(xmlreader, setSchema)
+ 	int source_len = 0, retval = -1;
+ 	xmlreader_object *intern;
+ 	char *source;
++	PHP_LIBXML_SANITIZE_GLOBALS_DECL(schema);
+ 
+ 	if (zend_parse_parameters(ZEND_NUM_ARGS() TSRMLS_CC, "p!", &source, &source_len) == FAILURE) {
+ 		return;
+@@ -963,7 +970,9 @@ PHP_METHOD(xmlreader, setSchema)
  
  	intern = (xmlreader_object *)zend_object_store_get_object(id TSRMLS_CC);
  	if (intern && intern->ptr) {
-+		PHP_LIBXML_SANITIZE_GLOBALS_DECL(schema);
 +		PHP_LIBXML_SANITIZE_GLOBALS(schema);
  		retval = xmlTextReaderSchemaValidate(intern->ptr, source);
 +		PHP_LIBXML_RESTORE_GLOBALS(schema);
  
  		if (retval == 0) {
  			RETURN_TRUE;
-@@ -1069,6 +1078,7 @@ PHP_METHOD(xmlreader, XML)
- 	inputbfr = xmlParserInputBufferCreateMem(source, source_len, XML_CHAR_ENCODING_NONE);
+@@ -1047,6 +1056,7 @@ PHP_METHOD(xmlreader, XML)
+ 	char *directory=NULL, resolved_path[MAXPATHLEN + 1];
+ 	xmlParserInputBufferPtr inputbfr;
+ 	xmlTextReaderPtr reader;
++	PHP_LIBXML_SANITIZE_GLOBALS_DECL(text_reader);
  
-     if (inputbfr != NULL) {
-+		PHP_LIBXML_SANITIZE_GLOBALS_DECL(text_reader);
- /* Get the URI of the current script so that we can set the base directory in libxml */
- #if HAVE_GETCWD
- 		directory = VCWD_GETCWD(resolved_path, MAXPATHLEN);
+ 	if (zend_parse_parameters(ZEND_NUM_ARGS() TSRMLS_CC, "s|s!l", &source, &source_len, &encoding, &encoding_len, &options) == FAILURE) {
+ 		return;
 @@ -1083,6 +1093,7 @@ PHP_METHOD(xmlreader, XML)
  			}
  			uri = (char *) xmlCanonicPath((const xmlChar *) resolved_path);

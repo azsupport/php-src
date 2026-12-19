@@ -1,7 +1,6 @@
 Description: bug #79265: Improper injection of Host header when using fopen for http requests
-Origin: php-src commits 3d9c02364db62a6d8e27947ffe47dbfaad644efe (Nikita Popov, 24.02.2020, PHP-7.3), d0d60503b54b528d42546acf1ca34914fb8aea55 (Miguel Xavier Penha Neto, 24.02.2020, PHP-7.3), adapted to PHP 5.6 by Ondřej Surý in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (c81786ba04, 41a7477bb6)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 c81786ba04 (Ondřej Surý, 20.11.2026), 41a7477bb6 (Ondřej Surý, 20.11.2026)
-Compared: c81786ba04, 41a7477bb6 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (21 lines of code his own, 131 of php-src not as they are); our own port not made in this review
+Origin: php-src commits 3d9c02364db62a6d8e27947ffe47dbfaad644efe (Nikita Popov, 24.02.2020, PHP-7.3), d0d60503b54b528d42546acf1ca34914fb8aea55 (Miguel Xavier Penha Neto, 24.02.2020, PHP-7.3), adapted to PHP 5.6 by aZBSD.com, aZsupport.com
+Compared: c81786ba04, 41a7477bb6 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 (Ondřej Surý): equivalent: the same code (check_has_header() of php-src on tmp, the lower-cased headers of 5.6) and the same test (php-src as it is)
 
 diff --git a/ext/standard/http_fopen_wrapper.c b/ext/standard/http_fopen_wrapper.c
 index 157ffd718f..cc17c6036e 100644
@@ -25,7 +24,7 @@ index 157ffd718f..cc17c6036e 100644
  php_stream *php_stream_url_wrap_http_ex(php_stream_wrapper *wrapper, 
  		const char *path, const char *mode, int options, char **opened_path, 
  		php_stream_context *context, int redirect_max, int flags STREAMS_DC TSRMLS_DC) /* {{{ */
-@@ -473,41 +484,28 @@ php_stream *php_stream_url_wrap_http_ex(php_stream_wrapper *wrapper,
+@@ -473,41 +484,28 @@ finish:
  				strip_header(user_headers, tmp, "content-type:");
  			}
  

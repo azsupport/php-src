@@ -3,10 +3,10 @@ Origin: php-src commit b2563a1de2c0fccaefa057180ab0646017af4215 (Kamil Tekiela, 
 Compared: remicollet/php-src-security has no port of it for 5.6 (04.12.2026); against the fix of php-src and its port to 7.4 (backport-103 of 7.4): ours, the length checked first in _mysqlnd_pestrndup(), as the commit; the field packet: 5.6 checks the length byte and the 12 bytes after it since backport-144 (the port of GHSA-r6x9-5r99-36j7 by jamalofski, stricter than php-src then); the greeting: backport-mysqlnd-overread-ours.patch checks the 12 bytes of the scramble and the 0x0 after them, stricter than the commit, so its line is not taken; the four tests of the commit for the fake MySQL server of 5.6 (port 33305, warnings, no exceptions)
 
 diff --git a/ext/mysqli/tests/fake_server.inc b/ext/mysqli/tests/fake_server.inc
-index 5c363b0c43..a50cbc0e4b 100644
+index 00fcd86249..5a612615ee 100644
 --- a/ext/mysqli/tests/fake_server.inc
 +++ b/ext/mysqli/tests/fake_server.inc
-@@ -1380,6 +1380,70 @@ function run_fake_server($test_function, $port = 33305)
+@@ -1378,6 +1378,70 @@ function run_fake_server($test_function, $port = 33305)
  }
  
  

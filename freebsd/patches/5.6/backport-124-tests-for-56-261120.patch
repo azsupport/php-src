@@ -1,4 +1,4 @@
-Description: the tests of the PHP security releases of 2026 made to run on 5.6: no scalar or return types, no keyed list syntax
+Description: the tests of the PHP security releases of 2026 made to run on 5.6: no scalar or return types, no keyed list syntax; its part for GHSA-cj93-vc83-wgqv.phpt is in backport-116 since 19.12.2026, with our port of that fix
 Origin: remicollet/php-src-security PHP-5.6-security-backports-openssl11 commit 55bb0730d9 (Ondřej Surý, 21.10.2026)
 Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 55bb0730d9 (Ondřej Surý, 20.11.2026)
 Compared: 55bb0730d9 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken, his own commit: no php-src commit to set it against
@@ -90,21 +90,6 @@ index f3213962b4..98f398bfe6 100644
  {
      return '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><test>'
          . str_repeat('<a>', $depth) . 'leaf' . str_repeat('</a>', $depth)
-diff --git a/ext/soap/tests/bugs/GHSA-cj93-vc83-wgqv.phpt b/ext/soap/tests/bugs/GHSA-cj93-vc83-wgqv.phpt
-index e6a3277070..145f8713c3 100644
---- a/ext/soap/tests/bugs/GHSA-cj93-vc83-wgqv.phpt
-+++ b/ext/soap/tests/bugs/GHSA-cj93-vc83-wgqv.phpt
-@@ -134,7 +134,9 @@ function heavy_soap_server($wsdl, $headers)
-     exit(0);
- }
- 
--['pid' => $pid, 'uri' => $uri] = heavy_soap_server($wsdl, $headers);
-+$server = heavy_soap_server($wsdl, $headers);
-+$pid = $server['pid'];
-+$uri = $server['uri'];
- 
- $options = [
-     'trace' => false,
 diff --git a/ext/soap/tests/soap_qname_crash.phpt b/ext/soap/tests/soap_qname_crash.phpt
 index 85ab9049c2..a61c1c2819 100644
 --- a/ext/soap/tests/soap_qname_crash.phpt

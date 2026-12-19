@@ -1,18 +1,18 @@
-Description: GHSA-cj93-vc83-wgqv (CVE-2025-14181): SOAP client: the sizes of a chunked HTTP response and of the location of a redirect computed without integer overflow and bounded (heap buffer overflow); its tests adapted to PHP 5.6 in the branch of Remi Collet
-Origin: php-src commits 3aedde06bc329f139de811dc66244ec26c96820c (Jakub Zelenka, 18.09.2026, PHP-8.2), b11bd1d9390bb203684e3d4aa5e1104ea842de6f (Nora Dossche, 18.09.2026, PHP-8.2), adapted to PHP 5.6 by Ondřej Surý in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (7ced5acacd, a6e912cbf3); and remicollet/php-src-security PHP-5.6-security-backports-openssl11 commits 6e66ab0a0e (Ondřej Surý, 21.10.2026), 8b538086d7 (Ondřej Surý, 21.10.2026)
-Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 7ced5acacd (Ondřej Surý, 20.11.2026), a6e912cbf3 (Ondřej Surý, 20.11.2026), 6e66ab0a0e (Ondřej Surý, 20.11.2026), 8b538086d7 (Ondřej Surý, 20.11.2026)
-Compared: 7ced5acacd, a6e912cbf3, 6e66ab0a0e, 8b538086d7 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 against the fix of php-src: taken: his port of the php-src fix to 5.6 (14 lines of code his own, 15 of php-src not as they are, tests adapted); our own port not made in this review
+Description: GHSA-cj93-vc83-wgqv (CVE-2025-14181): SOAP client: the sizes of a chunked HTTP response and of the location of a redirect computed without integer overflow and bounded (heap buffer overflow)
+Origin: php-src commits 3aedde06bc329f139de811dc66244ec26c96820c (Jakub Zelenka, 18.09.2026, PHP-8.2), b11bd1d9390bb203684e3d4aa5e1104ea842de6f (Nora Dossche, 18.09.2026, PHP-8.2), adapted to PHP 5.6 by aZBSD.com, aZsupport.com; its test changes for 5.6 (Transfer-Encoding without whitespace, 127.0.0.1) by Ondřej Surý in remicollet/php-src-security PHP-5.6-security-backports-openssl11 (8b538086d7)
+Via: remicollet/php-src-security PHP-5.6-security-backports-openssl11 8b538086d7 (Ondřej Surý, 20.11.2026)
+Compared: 7ced5acacd, a6e912cbf3, 6e66ab0a0e, 8b538086d7 of remicollet/php-src-security PHP-5.6-security-backports-openssl11 (Ondřej Surý): combined: the same code (safe_emalloc() for the path of a redirect; the chunk size unsigned, bounded by INT_MAX less the size read, the int body of 5.6, and safe_erealloc(); the read until close bounded the same way); the test of php-src made to run on 5.6 here: the server argument of http_server_skipif() of 5.6 (his 6e66ab0a0e the same) and plain assignments for the array destructuring of PHP 7.1 (his series: later, in 55bb0730d9, backport-124, whose part for this test is now here); his changes of it for 5.6 kept (8b538086d7: Transfer-Encoding without the whitespace that 5.6 does not trim, 127.0.0.1 for a socket name without brackets)
 
 diff --git a/ext/soap/php_http.c b/ext/soap/php_http.c
-index f3935cb1b7..ca37c28e92 100644
+index f3935cb1b7..6d3d339b3f 100644
 --- a/ext/soap/php_http.c
 +++ b/ext/soap/php_http.c
-@@ -1111,7 +1111,7 @@ int make_http_soap_request(zval  *this_ptr,
+@@ -1111,7 +1111,7 @@ try_again:
  							char *t = phpurl->path;
  							char *p = strrchr(t, '/');
  							if (p) {
 -								char *s = emalloc((p - t) + strlen(new_url->path) + 2);
-+								char *s = safe_emalloc(1, p - t, strlen(new_url->path) + 2);
++								char *s = safe_emalloc(1, (p - t), strlen(new_url->path) + 2);
  								strncpy(s, t, (p - t) + 1);
  								s[(p - t) + 1] = 0;
  								strcat(s, new_url->path);
@@ -56,10 +56,10 @@ index f3935cb1b7..ca37c28e92 100644
  			if (len_read > 0) {
 diff --git a/ext/soap/tests/bugs/GHSA-cj93-vc83-wgqv.phpt b/ext/soap/tests/bugs/GHSA-cj93-vc83-wgqv.phpt
 new file mode 100644
-index 0000000000..e6a3277070
+index 0000000000..944933cbe6
 --- /dev/null
 +++ b/ext/soap/tests/bugs/GHSA-cj93-vc83-wgqv.phpt
-@@ -0,0 +1,155 @@
+@@ -0,0 +1,157 @@
 +--TEST--
 +GHSA-cj93-vc83-wgqv
 +--INI--
@@ -72,7 +72,7 @@ index 0000000000..e6a3277070
 +--SKIPIF--
 +<?php
 +require __DIR__.'/../../../standard/tests/http/server.inc';
-+http_server_skipif("tcp://127.0.0.1:12342");
++http_server_skipif('tcp://127.0.0.1:12342');
 +if (getenv("SKIP_SLOW_TESTS")) die('skip slow test');
 +if (!getenv("SOAP_RUN_RESOURCE_HEAVY_TESTS")) die("skip SOAP resource-heavy test");
 +if (PHP_INT_SIZE == 4) die('skip not for 32-bit systems due to memory constraints');
@@ -196,7 +196,9 @@ index 0000000000..e6a3277070
 +    exit(0);
 +}
 +
-+['pid' => $pid, 'uri' => $uri] = heavy_soap_server($wsdl, $headers);
++$server = heavy_soap_server($wsdl, $headers);
++$pid = $server['pid'];
++$uri = $server['uri'];
 +
 +$options = [
 +    'trace' => false,
@@ -214,4 +216,4 @@ index 0000000000..e6a3277070
 +Stack trace:
 +#0 [internal function]: SoapClient->__doRequest('<?xml version="...', '%s', 'http://testuri....', 1, 0)
 +%A
-+  thrown in %s on line %d%A
++  thrown in %s on line %d

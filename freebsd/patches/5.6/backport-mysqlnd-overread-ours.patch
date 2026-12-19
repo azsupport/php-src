@@ -2,10 +2,10 @@ Description: mysqlnd of PHP 5.6, on top of the GHSA-r6x9-5r99-36j7 fix of backpo
 Origin: azsupport, from our port of the mysqlnd fixes for 5.6 (backport-mysqlnd-overread.patch, 22.10.2026 to 04.12.2026); the patch audit of 04.12.2026
 
 diff --git a/ext/mysqli/tests/fake_server.inc b/ext/mysqli/tests/fake_server.inc
-index a50cbc0e4b..7baef68107 100644
+index 5a612615ee..53f66dddc2 100644
 --- a/ext/mysqli/tests/fake_server.inc
 +++ b/ext/mysqli/tests/fake_server.inc
-@@ -1355,6 +1355,35 @@ function my_mysqli_test_stmt_response_field_len_premature(my_mysqli_fake_server_
+@@ -1353,6 +1353,35 @@ function my_mysqli_test_stmt_response_field_len_premature(my_mysqli_fake_server_
  	$conn->read(65536);
  }
  
@@ -139,7 +139,7 @@ index 0000000000..55b7f90901
 +[*] Server finished
 +done!%A
 diff --git a/ext/mysqlnd/mysqlnd_wireprotocol.c b/ext/mysqlnd/mysqlnd_wireprotocol.c
-index 788cb14f62..f1c40b291c 100644
+index 0827d3f49d..60c788ee21 100644
 --- a/ext/mysqlnd/mysqlnd_wireprotocol.c
 +++ b/ext/mysqlnd/mysqlnd_wireprotocol.c
 @@ -434,6 +434,10 @@ php_mysqlnd_greet_read(void * _packet, MYSQLND_CONN_DATA * conn TSRMLS_DC)
@@ -153,7 +153,7 @@ index 788cb14f62..f1c40b291c 100644
  		/* auth_plugin_data is split into two parts */
  		memcpy(packet->auth_plugin_data + SCRAMBLE_LENGTH_323, p, SCRAMBLE_LENGTH - SCRAMBLE_LENGTH_323);
  		p+= SCRAMBLE_LENGTH - SCRAMBLE_LENGTH_323;
-@@ -1729,6 +1733,39 @@ php_mysqlnd_rowp_read_binary_protocol(MYSQLND_MEMORY_POOL_CHUNK * row_buffer, zv
+@@ -1731,6 +1735,39 @@ php_mysqlnd_rowp_read_binary_protocol(MYSQLND_MEMORY_POOL_CHUNK * row_buffer, zv
  }
  /* }}} */
  
@@ -193,7 +193,7 @@ index 788cb14f62..f1c40b291c 100644
  /* {{{ php_mysqlnd_rowp_read_text_protocol */
  enum_func_status
  php_mysqlnd_rowp_read_text_protocol_aux(MYSQLND_MEMORY_POOL_CHUNK * row_buffer, zval ** fields,
-@@ -1897,6 +1934,29 @@ php_mysqlnd_rowp_read_text_protocol_aux(MYSQLND_MEMORY_POOL_CHUNK * row_buffer,
+@@ -1899,6 +1936,29 @@ php_mysqlnd_rowp_read_text_protocol_aux(MYSQLND_MEMORY_POOL_CHUNK * row_buffer,
  				  later in this function there will be an advancement.
  				*/
  				p -= len;
