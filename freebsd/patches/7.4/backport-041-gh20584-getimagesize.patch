@@ -1,46 +1,131 @@
-Description: GH-20584 (GHSA-3237-qqm7-mfv7, CVE-2025-14177): Information Leak of Memory
-Origin: php-src commit c5f28c7cf0a052f48e47877c7aa5c5bcc54f1cfc (Niels Dossche, 16.12.2025, PHP-8.1), adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (6cf0fb3c48)
-Via: remicollet/php-src-security PHP-7.4-security-backports 6cf0fb3c48 (Remi Collet, 18.12.2025)
-Compared: 6cf0fb3c48 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken: his port of the php-src fix to 7.4 (17 lines of code his own, 0 of php-src not as they are); our own port not made in this review
-
+Description: GH-20584 (GHSA-3237-qqm7-mfv7, CVE-2025-14177): getimagesize() returned uninitialised memory in an APP segment that a stream gave in several reads; 7.4.33 has no such read (an APP segment longer than a chunk of a stream that is not a plain file makes getimagesize() fail there, bug #75708): the read comes here, written whole, so the flaw has no place in it
+Origin: php-src commits 52aa0d9ecc7ab8b0b74f142e7c1020caa281fbba (Jakub Zelenka, 22.10.2023, PHP-8.1; bug #75708, the read over several chunks) and c5f28c7cf0a052f48e47877c7aa5c5bcc54f1cfc (Niels Dossche, 16.12.2025, PHP-8.1; GH-20584, the place in the buffer moved after each read), adapted to PHP 7.4 by aZBSD.com, aZsupport.com
+Compared: 6cf0fb3c48 of remicollet/php-src-security PHP-7.4-security-backports (Remi Collet): ours better: his port puts php_read_stream_all_chunks() of php-src into 7.4 as it is; ours reads until the whole length is there and ends with 0 on the first read that gives nothing or fails: a read shorter than a chunk (a socket, a user wrapper) goes on instead of failing the image (php-src and his port give up on any read shorter than a chunk that does not end the segment), and a failed read (-1) is not added to an unsigned count nor does it move the buffer back by one; the tests: that of php-src, and a test of our own of bug #75708 (his port has none) with a user wrapper, whole chunks and short reads, and a file cut inside the segment, whose segment must not be returned; the JPEG is made by the test (php-src: a binary file)
 diff --git a/ext/standard/image.c b/ext/standard/image.c
-index 4f2c5a505b..800c5de8da 100644
+index 4f2c5a505b..b9d3c38396 100644
 --- a/ext/standard/image.c
 +++ b/ext/standard/image.c
-@@ -434,8 +434,22 @@ static int php_skip_variable(php_stream * stream)
+@@ -434,6 +434,27 @@ static int php_skip_variable(php_stream * stream)
  }
  /* }}} */
  
--/* {{{ php_read_APP
-- */
++/* {{{ php_read_stream_all_chunks
++ * Reads exactly length bytes: a stream that is not a plain file gives one chunk
++ * at most for one read. Returns length, or 0 when the stream ends or fails
++ * before that; what the buffer then holds must not be used. */
 +static size_t php_read_stream_all_chunks(php_stream *stream, char *buffer, size_t length)
 +{
 +	size_t read_total = 0;
-+	do {
-+		ssize_t read_now = php_stream_read(stream, buffer, length - read_total);
-+		read_total += read_now;
-+		if (read_now < stream->chunk_size && read_total != length) {
++
++	while (read_total < length) {
++		ssize_t read_now = php_stream_read(stream, buffer + read_total, length - read_total);
++
++		if (read_now <= 0) {
 +			return 0;
 +		}
-+		buffer += read_now;
-+	} while (read_total < length);
++		read_total += (size_t) read_now;
++	}
 +
 +	return read_total;
 +}
++/* }}} */
 +
-+/* {{{ php_read_APP */
+ /* {{{ php_read_APP
+  */
  static int php_read_APP(php_stream * stream, unsigned int marker, zval *info)
- {
- 	unsigned short length;
-@@ -451,7 +465,7 @@ static int php_read_APP(php_stream * stream, unsigned int marker, zval *info)
+@@ -451,7 +472,7 @@ static int php_read_APP(php_stream * stream, unsigned int marker, zval *info)
  
  	buffer = emalloc((size_t)length);
  
 -	if (php_stream_read(stream, buffer, (size_t) length) != length) {
-+	if (php_read_stream_all_chunks(stream, buffer, length) != length) {
++	if (php_read_stream_all_chunks(stream, buffer, (size_t) length) != length) {
  		efree(buffer);
  		return 0;
  	}
+diff --git a/ext/standard/tests/image/bug75708.phpt b/ext/standard/tests/image/bug75708.phpt
+new file mode 100644
+index 0000000000..94e520d4ab
+--- /dev/null
++++ b/ext/standard/tests/image/bug75708.phpt
+@@ -0,0 +1,78 @@
++--TEST--
++Bug #75708 (getimagesize with "&$imageinfo" fails on StreamWrappers)
++--FILE--
++<?php
++
++class FSStreamWrapper {
++    public static $max = 8192;
++    public $handle;
++
++    function stream_open($file, $mode) {
++        $this->handle = fopen(str_replace('fs://', __DIR__ . '/', $file), $mode);
++        return true;
++    }
++    function stream_read($count) {
++        return fread($this->handle, min($count, self::$max));
++    }
++    function stream_eof() {
++        return feof($this->handle);
++    }
++    function stream_seek($offset, $whence) {
++        return fseek($this->handle, $offset, $whence) === 0;
++    }
++    function stream_stat() {
++        return fstat($this->handle);
++    }
++    function url_stat($file) {
++        return stat(str_replace('fs://', '', $file));
++    }
++    function stream_tell() {
++        return ftell($this->handle);
++    }
++    function stream_close() {
++        fclose($this->handle);
++    }
++}
++
++stream_register_wrapper('fs', 'FSStreamWrapper');
++
++// SOI, an APP1 segment longer than two chunks of a stream, SOF0 (1x1), EOI
++$payload = str_repeat('A', 8192) . str_repeat('B', 8192) . str_repeat('Z', 123);
++$sof = "\xFF\xC0" . pack('n', 11) . "\x08" . pack('n', 1) . pack('n', 1) . "\x01\x11\x00";
++$jpeg = "\xFF\xD8" . "\xFF\xE1" . pack('n', 2 + strlen($payload)) . $payload . $sof . "\xFF\xD9";
++file_put_contents(__DIR__ . '/bug75708.jpg', $jpeg);
++// the same file cut inside the segment
++file_put_contents(__DIR__ . '/bug75708-cut.jpg', substr($jpeg, 0, 6 + 8192 + 100));
++
++// a wrapper that reads whole chunks, and one whose reads are shorter than a chunk
++foreach ([8192, 1000] as $max) {
++    FSStreamWrapper::$max = $max;
++
++    $info = null;
++    $size = getimagesize('fs://bug75708.jpg', $info);
++    var_dump($size[0], $size[1], $size['mime'], $info['APP1'] === $payload);
++
++    // a segment that the stream ends in is not returned
++    $info = null;
++    var_dump(@getimagesize('fs://bug75708-cut.jpg', $info), isset($info['APP1']));
++}
++
++?>
++--CLEAN--
++<?php
++@unlink(__DIR__ . '/bug75708.jpg');
++@unlink(__DIR__ . '/bug75708-cut.jpg');
++?>
++--EXPECT--
++int(1)
++int(1)
++string(10) "image/jpeg"
++bool(true)
++bool(false)
++bool(false)
++int(1)
++int(1)
++string(10) "image/jpeg"
++bool(true)
++bool(false)
++bool(false)
 diff --git a/ext/standard/tests/image/gh20584.phpt b/ext/standard/tests/image/gh20584.phpt
 new file mode 100644
 index 0000000000..d117f21820
