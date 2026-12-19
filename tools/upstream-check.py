@@ -577,16 +577,30 @@ def docker_tags(image):
     return names
 
 
+def pypi_versions(project):
+    """The releases of a project of PyPI, from its JSON API (https://pypi.org/pypi/<project>/json): the versions
+    that have files, not all of them yanked (a release pulled back). 19.12.2026: the Python ports whose
+    repositories have no tags of their releases (PySocks 1.7.1, pyspf after 2.0.12) or no repository on GitHub
+    (authres, spf-engine of Launchpad)."""
+    data = json.loads(http("https://pypi.org/pypi/%s/json" % urllib.parse.quote(project, safe="")))
+    return [v for v, files in sorted((data.get("releases") or {}).items())
+            if files and not all(f.get("yanked") for f in files)]
+
+
 def deps_versions(source, pattern, series):
     """The final releases of a library of phpdeps or FFmpeg: the tags of a git repository, the
     names in a directory listing (a source ending in "/"), the tags of an image of Docker Hub
     (docker://<namespace>/<image>) or what the pattern finds in the text of a page
     (text:<url>, its tags dropped, its spaces one: the news of ionCube, "Loader 15.5.1 Release";
-    08.12.2026, it has no listing of its loaders and no repository), that match the pattern
-    (group 1 the version, or a group "patch", a patch level of the series)."""
+    08.12.2026, it has no listing of its loaders and no repository) or the releases of a project
+    of PyPI (pypi:<project>, pypi_versions), that match the pattern (group 1 the version, or a
+    group "patch", a patch level of the series; a group "level", a patch level after the version:
+    sudo 1.9.17p2 as 1.9.17.2)."""
     rx = re.compile(pattern) if pattern else None
     if source.startswith("docker://"):
         names = docker_tags(source[len("docker://"):])
+    elif source.startswith("pypi:"):
+        names = pypi_versions(source[len("pypi:"):])
     elif source.startswith("text:"):
         if not rx:
             raise RuntimeError("a text: source needs a pattern")
@@ -608,6 +622,8 @@ def deps_versions(source, pattern, series):
                 v = "%s.%d" % (series, int(m.group("patch")))
             else:
                 v = norm_version(m.group(1))
+                if "level" in rx.groupindex and m.group("level"):
+                    v = "%s.%s" % (v, m.group("level"))
         else:
             v = tag_version(name)
             if not v:
@@ -1869,6 +1885,15 @@ def check_pulls():
     return findings, checked
 
 
+def row_series(pattern, line):
+    """The series of a release row whose pattern has a group "patch" (the patches of bash 5.3 in their
+    listing, bash53-021: 5.3.21): its line; None for the others."""
+    try:
+        return line if pattern and "patch" in re.compile(pattern).groupindex else None
+    except re.error:
+        return None  # deps_versions says why
+
+
 def release_line(v, depth):
     """The first <depth> numbers of a version: its line."""
     return ".".join(v.split(".")[:depth])
@@ -1880,9 +1905,12 @@ def check_release_rows():
     (Manticore Search has no FreeBSD port; it fixes no older line, a release is a tag of
     its master), from the tags of its git repository, the names of a download listing
     (a source ending in "/"), the tags of an image of Docker Hub (docker://<namespace>/<image>:
-    YouTrack Server of JetBrains, only an image since 2025.2) or the text of a page (text:<url>:
-    the news of ionCube), as deps_versions() reads them. <pattern>: a regular
-    expression the whole tag or file name matches, its group 1 the version; "-": the tag
+    YouTrack Server of JetBrains, only an image since 2025.2), the text of a page (text:<url>:
+    the news of ionCube, the latest release of a distribution of CPAN) or the releases of a project
+    of PyPI (pypi:<project>), as deps_versions() reads them. <pattern>: a regular
+    expression the whole tag or file name matches, its group 1 the version (a group "level": a
+    patch level after it, sudo 1.9.17p2 as 1.9.17.2; a group "patch": the patch of the line of
+    the row, bash53-021 as 5.3.21); "-": the tag
     itself (v1.2.3 too); a pattern of one line alone keeps a row to it. <version>: ours,
     "<line>:<version>" when its line is more than its first number (1.31:1.31.9), "*:" for
     an upstream whose every release is of one line (yt-dlp, a date). <ours>: the ports,
@@ -1908,15 +1936,17 @@ def check_release_rows():
             newest[name] = version
     cache = {}
     # the sources POLL_WORKERS at a time; the rows below in their order, as before
-    prefetch(deps_versions, [(source, pattern, None) for _n, _l, _v, source, pattern, _w in rows])
+    prefetch(deps_versions, [(source, pattern, row_series(pattern, line))
+                             for _n, line, _v, source, pattern, _w in rows])
     for name, line, version, source, pattern, what in rows:
-        if (source, pattern) not in cache:
+        series = row_series(pattern, line)
+        if (source, pattern, series) not in cache:
             try:
-                cache[(source, pattern)] = prefetched(deps_versions, source, pattern, None)
+                cache[(source, pattern, series)] = prefetched(deps_versions, source, pattern, series)
             except Exception as e:  # noqa: BLE001 - the source is down: leave its issues alone
                 warn("release %s: no releases from %s: %s" % (name, source, e))
-                cache[(source, pattern)] = None
-        found = cache[(source, pattern)]
+                cache[(source, pattern, series)] = None
+        found = cache[(source, pattern, series)]
         if found is None:
             continue
         if not found:
@@ -1937,6 +1967,8 @@ def check_release_rows():
         def link(v):
             if base:
                 return "[`%s`](%s/releases/tag/%s)" % (found[v], base, found[v])
+            if source.startswith("pypi:"):
+                return "[`%s`](https://pypi.org/project/%s/%s/)" % (found[v], source[len("pypi:"):], found[v])
             if hub:
                 return "[`%s`](%s/tags?name=%s)" % (found[v], hub, found[v])
             return "`%s`" % found[v]
