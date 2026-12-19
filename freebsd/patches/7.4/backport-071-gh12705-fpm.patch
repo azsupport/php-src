@@ -3,10 +3,10 @@ Origin: php-src commit df259f88daaf7df5673fd78a0a1b76a1d831d0a2 (Patrick Prasse,
 Compared: 0855d6b67e of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: equivalent, the php-src fix as it is (git applies it onto the tree of 7.4 and gives his tree)
 
 diff --git a/sapi/fpm/fpm/fpm_status.c b/sapi/fpm/fpm/fpm_status.c
-index 9926ebd6b2..d974b91f78 100644
+index 5809e3d74e..67fff6e7ef 100644
 --- a/sapi/fpm/fpm/fpm_status.c
 +++ b/sapi/fpm/fpm/fpm_status.c
-@@ -56,7 +56,7 @@ int fpm_status_export_to_zval(zval *status)
+@@ -160,7 +160,7 @@ int fpm_status_export_to_zval(zval *status)
  
  	scoreboard_p = fpm_scoreboard_acquire(NULL, 1);
  	if (!scoreboard_p) {

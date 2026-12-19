@@ -1,56 +1,200 @@
-Description: GHSA-7qg2-v9fj-4mwv (CVE-2026-6735): [fpm] XSS within status endpoint
-Origin: php-src commit 99a5ad7441de9914246c7863adb6997396008b9d (Jakub Zelenka, 06.05.2026, PHP-8.2), adapted to PHP 7.4 by Remi Collet in remicollet/php-src-security PHP-7.4-security-backports (aeaf48ca0b)
-Via: remicollet/php-src-security PHP-7.4-security-backports aeaf48ca0b (Remi Collet, 12.05.2026)
-Compared: aeaf48ca0b of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken: his port of the php-src fix to 7.4 (12 lines of code his own, 18 of php-src not as they are); our own port not made in this review
-
+Description: GHSA-7qg2-v9fj-4mwv (CVE-2026-6735): [fpm] XSS within status endpoint: the request URI and the query string of the full status are escaped for the format asked for, HTML, XML or JSON
+Origin: php-src commits 99a5ad7441de9914246c7863adb6997396008b9d (Jakub Zelenka, 06.05.2026, PHP-8.2), 5e64ead64ab5eaba5d62847483c847c1836171d7 (Jakub Zelenka, 13.05.2023, PHP-8.1; bug #64539, the JSON escaping of the status that the fix builds on), adapted to PHP 7.4 by aZBSD.com, aZsupport.com
+Compared: aeaf48ca0b of remicollet/php-src-security PHP-7.4-security-backports (Remi Collet): ours better: his port escapes the request URI for HTML and XML only; the JSON status of 7.4 escapes nothing, so with his port a quote in the URI or the query string still ends the JSON string and adds members to what monitoring reads; ours escapes both for JSON too, as php-src does, with an escaper of its own in fpm_status.c (php-src calls php_json_encode_string(), which 7.4 does not have, and ext/json can be a shared module or left out of a build of 7.4), which also writes <, >, & and ' as \u escapes; a byte sequence that is not UTF-8 becomes U+FFFD in every format (ENT_SUBSTITUTE; with the flags of php-src and of his port the whole URI comes out empty, and the scoreboard cuts a long URI at 127 bytes, in the middle of a character too); one helper for the two values, fpm_status_escape() with the signature php-src gave it later (37abd0a7f7); the test: his is the test of php-src as it is, whose request names the script by its URI and waits before the status by a 'delay' that the tester of 7.4 does not know, and it only looks for a script element in the HTML; ours sends the request to both children, so that one of them still shows it when the status is answered, and checks the escaped value in HTML, XML and JSON and the plain text
 diff --git a/sapi/fpm/fpm/fpm_status.c b/sapi/fpm/fpm/fpm_status.c
-index de8db9d61a..9926ebd6b2 100644
+index de8db9d61a..5809e3d74e 100644
 --- a/sapi/fpm/fpm/fpm_status.c
 +++ b/sapi/fpm/fpm/fpm_status.c
-@@ -483,8 +483,8 @@ int fpm_status_handle_request(void) /* {{{ */
+@@ -14,11 +14,115 @@
+ #include "fpm_conf.h"
+ #include "fpm_php.h"
+ #include <ext/standard/html.h>
++#include "zend_smart_str.h"
+ 
+ static char *fpm_status_uri = NULL;
+ static char *fpm_status_ping_uri = NULL;
+ static char *fpm_status_ping_response = NULL;
+ 
++#define FPM_STATUS_JSON_U(buf, u) do { \
++		smart_str_appendl((buf), "\\u", 2); \
++		smart_str_appendc((buf), hex[((u) >> 12) & 0xf]); \
++		smart_str_appendc((buf), hex[((u) >> 8) & 0xf]); \
++		smart_str_appendc((buf), hex[((u) >> 4) & 0xf]); \
++		smart_str_appendc((buf), hex[(u) & 0xf]); \
++	} while (0)
++
++/* {{{ fpm_status_json_escape
++ A string that is not empty as the content of a JSON string, with no quotes
++ around it. ext/json is not used: it can be a shared module or left out of the
++ build. A byte sequence that is not UTF-8 becomes U+FFFD; the characters special
++ in HTML are written as \u escapes, as with JSON_HEX_TAG, JSON_HEX_AMP and
++ JSON_HEX_APOS. */
++static zend_string *fpm_status_json_escape(const char *str)
++{
++	static const char hex[] = "0123456789abcdef";
++	size_t len = strlen(str), pos = 0;
++	smart_str buf = {0};
++
++	while (pos < len) {
++		int status;
++		unsigned int c = php_next_utf8_char((const unsigned char *) str, len, &pos, &status);
++
++		if (status != SUCCESS) {
++			c = 0xfffd;
++		}
++		if (c >= 0x10000) {
++			/* a surrogate pair */
++			c -= 0x10000;
++			FPM_STATUS_JSON_U(&buf, 0xd800 | (c >> 10));
++			FPM_STATUS_JSON_U(&buf, 0xdc00 | (c & 0x3ff));
++			continue;
++		}
++		switch (c) {
++			case '"':
++				smart_str_appendl(&buf, "\\\"", 2);
++				break;
++			case '\\':
++				smart_str_appendl(&buf, "\\\\", 2);
++				break;
++			case '/':
++				smart_str_appendl(&buf, "\\/", 2);
++				break;
++			case '\b':
++				smart_str_appendl(&buf, "\\b", 2);
++				break;
++			case '\f':
++				smart_str_appendl(&buf, "\\f", 2);
++				break;
++			case '\n':
++				smart_str_appendl(&buf, "\\n", 2);
++				break;
++			case '\r':
++				smart_str_appendl(&buf, "\\r", 2);
++				break;
++			case '\t':
++				smart_str_appendl(&buf, "\\t", 2);
++				break;
++			case '<':
++			case '>':
++			case '&':
++			case '\'':
++				FPM_STATUS_JSON_U(&buf, c);
++				break;
++			default:
++				if (c >= 0x20 && c < 0x80) {
++					smart_str_appendc(&buf, (char) c);
++				} else {
++					FPM_STATUS_JSON_U(&buf, c);
++				}
++				break;
++		}
++	}
++	smart_str_0(&buf);
++
++	return buf.s;
++}
++/* }}} */
++
++/* {{{ fpm_status_escape
++ A value of the full status in the format of the output: NULL when it is empty,
++ the value itself for plain text, else the content of a new string in *tmp for
++ the caller to free */
++static char *fpm_status_escape(char *str, int encode_html, int encode_json, zend_string **tmp)
++{
++	*tmp = NULL;
++	if (str[0] == '\0') {
++		return NULL;
++	}
++	if (encode_html) {
++		*tmp = php_escape_html_entities_ex((unsigned char *) str, strlen(str), 1,
++				ENT_SUBSTITUTE | ENT_DISALLOWED | ENT_XML1 | ENT_COMPAT, NULL, /* double_encode */ 1);
++		return ZSTR_VAL(*tmp);
++	}
++	if (encode_json) {
++		*tmp = fpm_status_json_escape(str);
++		return ZSTR_VAL(*tmp);
++	}
++	return str;
++}
++/* }}} */
++
+ 
+ int fpm_status_init_child(struct fpm_worker_pool_s *wp) /* {{{ */
+ {
+@@ -147,7 +251,7 @@ int fpm_status_handle_request(void) /* {{{ */
+ 	struct fpm_scoreboard_proc_s proc;
+ 	char *buffer, *time_format, time_buffer[64];
+ 	time_t now_epoch;
+-	int full, encode;
++	int full, encode_html, encode_json;
+ 	char *short_syntax, *short_post;
+ 	char *full_pre, *full_syntax, *full_post, *full_separator;
+ 	zend_string *_GET_str;
+@@ -226,13 +330,14 @@ int fpm_status_handle_request(void) /* {{{ */
+ 		full = (fpm_php_get_string_from_table(_GET_str, "full") != NULL);
+ 		short_syntax = short_post = NULL;
+ 		full_separator = full_pre = full_syntax = full_post = NULL;
+-		encode = 0;
++		encode_html = 0;
++		encode_json = 0;
+ 
+ 		/* HTML */
+ 		if (fpm_php_get_string_from_table(_GET_str, "html")) {
+ 			sapi_add_header_ex(ZEND_STRL("Content-Type: text/html"), 1, 1);
+ 			time_format = "%d/%b/%Y:%H:%M:%S %z";
+-			encode = 1;
++			encode_html = 1;
+ 
+ 			short_syntax =
+ 				"<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\">\n"
+@@ -307,7 +412,7 @@ int fpm_status_handle_request(void) /* {{{ */
+ 		} else if (fpm_php_get_string_from_table(_GET_str, "xml")) {
+ 			sapi_add_header_ex(ZEND_STRL("Content-Type: text/xml"), 1, 1);
+ 			time_format = "%s";
+-			encode = 1;
++			encode_html = 1;
+ 
+ 			short_syntax =
+ 				"<?xml version=\"1.0\" ?>\n"
+@@ -359,6 +464,7 @@ int fpm_status_handle_request(void) /* {{{ */
+ 		} else if (fpm_php_get_string_from_table(_GET_str, "json")) {
+ 			sapi_add_header_ex(ZEND_STRL("Content-Type: application/json"), 1, 1);
+ 			time_format = "%s";
++			encode_json = 1;
+ 
+ 			short_syntax =
+ 				"{"
+@@ -483,8 +589,8 @@ int fpm_status_handle_request(void) /* {{{ */
  		if (full_syntax) {
  			unsigned int i;
  			int first;
 -			zend_string *tmp_query_string;
 -			char *query_string;
-+			zend_string *tmp_query_string, *tmp_request_uri_string;
-+			char *query_string, *request_uri_string;
++			zend_string *tmp_request_uri_string, *tmp_query_string;
++			char *request_uri_string, *query_string;
  			struct timeval duration, now;
  #ifdef HAVE_FPM_LQ
  			float cpu;
-@@ -511,13 +511,30 @@ int fpm_status_handle_request(void) /* {{{ */
+@@ -511,16 +617,8 @@ int fpm_status_handle_request(void) /* {{{ */
  					}
  				}
  
-+				request_uri_string = NULL;
-+				tmp_request_uri_string = NULL;
-+				if (proc.request_uri[0] != '\0') {
-+					if (encode) {
-+						tmp_request_uri_string = php_escape_html_entities_ex(
-+								(unsigned char*)proc.request_uri,
-+								strlen(proc.request_uri), 1, ENT_DISALLOWED | ENT_HTML_DOC_XML1 | ENT_COMPAT,
-+								NULL, /* double_encode */ 1);
-+						request_uri_string = ZSTR_VAL(tmp_request_uri_string);
-+					} else {
-+						request_uri_string = proc.request_uri;
-+					}
-+				}
-+
- 				query_string = NULL;
- 				tmp_query_string = NULL;
- 				if (proc.query_string[0] != '\0') {
- 					if (!encode) {
- 						query_string = proc.query_string;
- 					} else {
+-				query_string = NULL;
+-				tmp_query_string = NULL;
+-				if (proc.query_string[0] != '\0') {
+-					if (!encode) {
+-						query_string = proc.query_string;
+-					} else {
 -						tmp_query_string = php_escape_html_entities_ex((unsigned char *)proc.query_string, strlen(proc.query_string), 1, ENT_HTML_IGNORE_ERRORS & ENT_COMPAT, NULL, 1);
-+						tmp_query_string = php_escape_html_entities_ex(
-+								(unsigned char*)proc.query_string,
-+								strlen(proc.query_string), 1, ENT_DISALLOWED | ENT_HTML_DOC_XML1 | ENT_COMPAT,
-+								NULL, /* double_encode */ 1);
- 						query_string = ZSTR_VAL(tmp_query_string);
- 					}
- 				}
-@@ -545,7 +562,7 @@ int fpm_status_handle_request(void) /* {{{ */
+-						query_string = ZSTR_VAL(tmp_query_string);
+-					}
+-				}
++				request_uri_string = fpm_status_escape(proc.request_uri, encode_html, encode_json, &tmp_request_uri_string);
++				query_string = fpm_status_escape(proc.query_string, encode_html, encode_json, &tmp_query_string);
+ 
+ #ifdef HAVE_FPM_LQ
+ 				/* prevent NaN */
+@@ -545,7 +643,7 @@ int fpm_status_handle_request(void) /* {{{ */
  					proc.requests,
  					duration.tv_sec * 1000000UL + duration.tv_usec,
  					proc.request_method[0] != '\0' ? proc.request_method : "-",
@@ -59,7 +203,7 @@ index de8db9d61a..9926ebd6b2 100644
  					query_string ? "?" : "",
  					query_string ? query_string : "",
  					proc.content_length,
-@@ -558,6 +575,9 @@ int fpm_status_handle_request(void) /* {{{ */
+@@ -558,6 +656,9 @@ int fpm_status_handle_request(void) /* {{{ */
  				PUTS(buffer);
  				efree(buffer);
  
@@ -71,10 +215,10 @@ index de8db9d61a..9926ebd6b2 100644
  				}
 diff --git a/sapi/fpm/tests/ghsa-7qg2-v9fj-4mwv-status-xss.phpt b/sapi/fpm/tests/ghsa-7qg2-v9fj-4mwv-status-xss.phpt
 new file mode 100644
-index 0000000000..475bc130a4
+index 0000000000..612ede51a2
 --- /dev/null
 +++ b/sapi/fpm/tests/ghsa-7qg2-v9fj-4mwv-status-xss.phpt
-@@ -0,0 +1,48 @@
+@@ -0,0 +1,79 @@
 +--TEST--
 +FPM: GHSA-7qg2-v9fj-4mwv - status xss
 +--SKIPIF--
@@ -103,12 +247,38 @@ index 0000000000..475bc130a4
 +$tester = new FPM\Tester($cfg, $code);
 +$tester->start();
 +$tester->expectLogStartNotices();
-+$responses = $tester
-+        ->multiRequest([
-+                ['uri' => '/<script>alert(1)</script>', 'query' => '<script>alert(2)</script>'],
-+                ['uri' => '/status', 'query' => 'full&html', 'delay' => 100000],
-+        ]);
-+var_dump(strpos($responses[1]->getBody(), '<script>'));
++
++$uri = '/<script>alert(1)</script>';
++$query = '<script>alert(2)</script>&a="b';
++$request = [
++    'query' => $query,
++    'headers' => ['SCRIPT_NAME' => $uri, 'DOCUMENT_URI' => $uri, 'REQUEST_URI' => $uri . '?' . $query],
++];
++
++/* Both children take one of the two requests, so whichever of them answers the
++   status request after that, the other one still has its request in the scoreboard */
++function status($tester, $request, $format, $contentType)
++{
++    $tester->multiRequest([$request, $request]);
++    return $tester->request('full' . $format, [], '/status')->getBody($contentType);
++}
++
++$html = status($tester, $request, '&html', 'text/html');
++var_dump(strpos($html, '<script>'));
++var_dump(strpos($html, '<td>/&lt;script&gt;alert(1)&lt;/script&gt;?&lt;script&gt;alert(2)&lt;/script&gt;&amp;a=&quot;b</td>') !== false);
++
++/* <script> is an element of the XML status: the request URI is looked at alone */
++$xml = status($tester, $request, '&xml', 'text/xml');
++var_dump(strpos($xml, '<request-uri>/&lt;script&gt;alert(1)&lt;/script&gt;?&lt;script&gt;alert(2)&lt;/script&gt;&amp;a=&quot;b</request-uri>') !== false);
++
++$json = status($tester, $request, '&json', 'application/json');
++var_dump(strpos($json, '<script>'));
++var_dump(strpos($json, '"request uri":"\\/\\u003cscript\\u003ealert(1)\\u003c\\/script\\u003e?\\u003cscript\\u003ealert(2)\\u003c\\/script\\u003e\\u0026a=\\"b"') !== false);
++
++/* plain text is left as it is */
++$text = status($tester, $request, '', 'text/plain');
++var_dump(strpos($text, 'request URI:          /<script>alert(1)</script>?<script>alert(2)</script>&a="b') !== false);
++
 +$tester->terminate();
 +$tester->expectLogTerminatingNotices();
 +$tester->close();
@@ -117,6 +287,11 @@ index 0000000000..475bc130a4
 +Done
 +--EXPECT--
 +bool(false)
++bool(true)
++bool(true)
++bool(false)
++bool(true)
++bool(true)
 +Done
 +--CLEAN--
 +<?php
