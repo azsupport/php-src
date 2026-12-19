@@ -1,8 +1,6 @@
-Description: the SOAP tests of 2026 with a SKIPIF section for the extension
-Origin: remicollet/php-src-security PHP-7.4-security-backports commit c9410b00d4 (Remi Collet, 04.12.2026)
-Via: remicollet/php-src-security PHP-7.4-security-backports c9410b00d4 (Remi Collet, 04.12.2026)
-Compared: c9410b00d4 of remicollet/php-src-security PHP-7.4-security-backports against the fix of php-src: taken, his own commit: no php-src commit to set it against
-
+Description: the SOAP tests skip by a SKIPIF section, not by an EXTENSIONS section: the run-tests.php of 7.4 does not skip a test by that section, it adds an extension= line for a module file that may not exist, and for a test that runs under php-cgi it adds the line even when the extension is loaded
+Origin: remicollet/php-src-security PHP-7.4-security-backports commit c9410b00d4 (Remi Collet, 04.12.2026), with additions by aZBSD.com, aZsupport.com; no php-src commit: the tests are those of php-src 8.x, whose run-tests.php skips by the EXTENSIONS section
+Compared: c9410b00d4 of remicollet/php-src-security PHP-7.4-security-backports (Remi Collet): combined: from his commit the EXTENSIONS section replaced by a SKIPIF with skipif.inc in 16 tests, and the XFAIL mark taken off dtd_named_like_root_request_input.phpt (a test with a POST section: run-tests.php of 7.4 asks php-cgi with -r which extensions are loaded, gets no list and adds extension=soap, so the test failed by its own section); our own patch, made before his was read, had added the SKIPIF and kept the EXTENSIONS sections, which leaves the load error in front of the word skip: his way is the right one and is taken; from ours what his commit does not have: a SKIPIF for bug79357.phpt, which had none, the check of the extension in the SKIPIF of bug68996.phpt and of bugs/GHSA-cj93-vc83-wgqv.phpt (and its EXTENSIONS section removed), and the check of session in GHSA-m33r-qmcv-p97q.phpt, which needs it
 diff --git a/ext/soap/tests/GHSA-85c2-q967-79q5.phpt b/ext/soap/tests/GHSA-85c2-q967-79q5.phpt
 index 8bcac26ad1..4ce36a4066 100644
 --- a/ext/soap/tests/GHSA-85c2-q967-79q5.phpt
@@ -34,10 +32,10 @@ index e46ab2e460..ac995b9163 100644
  <?php
  
 diff --git a/ext/soap/tests/GHSA-m33r-qmcv-p97q.phpt b/ext/soap/tests/GHSA-m33r-qmcv-p97q.phpt
-index bcf441ccd1..6ac56ac6c4 100644
+index bcf441ccd1..fda3d1b0cf 100644
 --- a/ext/soap/tests/GHSA-m33r-qmcv-p97q.phpt
 +++ b/ext/soap/tests/GHSA-m33r-qmcv-p97q.phpt
-@@ -2,9 +2,8 @@
+@@ -2,9 +2,11 @@
  GHSA-m33r-qmcv-p97q: Use-after-free after header parsing failure with SOAP_PERSISTENCE_SESSION
  --CREDITS--
  Ilia Alshanetsky (iliaal)
@@ -45,7 +43,10 @@ index bcf441ccd1..6ac56ac6c4 100644
 -soap
 -session
 +--SKIPIF--
-+<?php require_once('skipif.inc'); ?>
++<?php
++require_once('skipif.inc');
++if (!extension_loaded('session')) die('skip session extension not available');
++?>
  --FILE--
  <?php
  
@@ -119,6 +120,48 @@ index f3213962b4..d6c7df8ce0 100644
  --INI--
  soap.wsdl_cache_enabled=0
  --FILE--
+diff --git a/ext/soap/tests/bug68996.phpt b/ext/soap/tests/bug68996.phpt
+index 5168e1fcfc..52c40f0186 100644
+--- a/ext/soap/tests/bug68996.phpt
++++ b/ext/soap/tests/bug68996.phpt
+@@ -2,6 +2,7 @@
+ Bug #68996 (Invalid free of CG(interned_empty_string))
+ --SKIPIF--
+ <?php
++require_once('skipif.inc');
+ if (getenv("USE_ZEND_ALLOC") !== "0")
+     print "skip Need Zend MM disabled";
+ ?>
+diff --git a/ext/soap/tests/bug79357.phpt b/ext/soap/tests/bug79357.phpt
+index da3cce5dc2..4a27b416a8 100644
+--- a/ext/soap/tests/bug79357.phpt
++++ b/ext/soap/tests/bug79357.phpt
+@@ -1,5 +1,7 @@
+ --TEST--
+ Bug #79357: SOAP request segfaults when any request parameter is missing
++--SKIPIF--
++<?php require_once('skipif.inc'); ?>
+ --FILE--
+ <?php
+ 
+diff --git a/ext/soap/tests/bugs/GHSA-cj93-vc83-wgqv.phpt b/ext/soap/tests/bugs/GHSA-cj93-vc83-wgqv.phpt
+index dc17ce31e8..8d6a8f270a 100644
+--- a/ext/soap/tests/bugs/GHSA-cj93-vc83-wgqv.phpt
++++ b/ext/soap/tests/bugs/GHSA-cj93-vc83-wgqv.phpt
+@@ -3,12 +3,11 @@ GHSA-cj93-vc83-wgqv
+ --INI--
+ soap.wsdl_cache_enabled=0
+ memory_limit=-1
+---EXTENSIONS--
+-soap
+ --CONFLICTS--
+ all
+ --SKIPIF--
+ <?php
++require_once('skipif.inc');
+ require __DIR__.'/../../../standard/tests/http/server.inc';
+ http_server_skipif("tcp://127.0.0.1:12342");
+ if (getenv("SKIP_SLOW_TESTS")) die('skip slow test');
 diff --git a/ext/soap/tests/dtd_named_like_root_request.phpt b/ext/soap/tests/dtd_named_like_root_request.phpt
 index 9078c028ba..4de437ec50 100644
 --- a/ext/soap/tests/dtd_named_like_root_request.phpt
@@ -134,25 +177,25 @@ index 9078c028ba..4de437ec50 100644
  <?php
  function test($x) {
 diff --git a/ext/soap/tests/dtd_named_like_root_request_input.phpt b/ext/soap/tests/dtd_named_like_root_request_input.phpt
-index f1ae0f3af3..8235d57b76 100644
+index f1ae0f3af3..9bcf2bcba9 100644
 --- a/ext/soap/tests/dtd_named_like_root_request_input.phpt
 +++ b/ext/soap/tests/dtd_named_like_root_request_input.phpt
-@@ -1,7 +1,7 @@
+@@ -1,7 +1,5 @@
  --TEST--
  SOAP: DOCTYPE named like the envelope is not taken for it when rejecting a posted request
 ---XFAIL--
 -Need investigation
-+--SKIPIF--
-+<?php require_once('skipif.inc'); ?>
  --POST--
  <?xml version="1.0" encoding="UTF-8"?>
  <!DOCTYPE Envelope [<!NOTATION n SYSTEM "x">]>
-@@ -10,8 +10,6 @@
+@@ -10,8 +8,8 @@ Need investigation
      <ns1:test><param0>x</param0></ns1:test>
    </SOAP-ENV:Body>
  </SOAP-ENV:Envelope>
 ---EXTENSIONS--
 -soap
++--SKIPIF--
++<?php require_once('skipif.inc'); ?>
  --FILE--
  <?php
  function test($x) {
