@@ -1,4 +1,4 @@
-Description: GHSA-www2-q4fc-65wf: ip2long(), long2ip(), getservbyname(), getservbyport(), getprotobyname(), gethostbyname(), gethostbynamel(), checkdnsrr(), getmxrr() and dns_get_record() refuse names with a NUL byte, which cut them short
+Description: GHSA-www2-q4fc-65wf: inet_pton(), ip2long(), getservbyname(), getservbyport(), getprotobyname(), dns_check_record(), dns_get_mx() and dns_get_record() (checkdnsrr(), getmxrr()) refuse names with a NUL byte, which cut them short
 Origin: php-src commit ed70b1ea43a9b7ffa2f53b3e5d6ba403f37ae81c (Niels Dossche, 16.12.2025, PHP-8.1), adapted to PHP 7.4 by aZBSD.com, aZsupport.com
 Compared: 3e9d47f6cc of remicollet/php-src-security PHP-7.4-security-backports (Remi Collet): equivalent: the same code (p and Z_PARAM_PATH of php-src with the returns of 7.4) and the same change of ip_x86_64.phpt; the test of php-src with the warnings of 7.4, the returns dumped (his: the calls in try blocks that catch nothing on 7.4)
 

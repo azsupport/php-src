@@ -1,6 +1,6 @@
 Description: GH-23497: mysqlnd: the message of an OK packet read past the body of the packet; rejected now
 Origin: php-src commit 9e5cf96095ca54543c68787092cc28fcc4bc534d (Ilia Alshanetsky, 30.08.2026, PHP-8.4), adapted to PHP 7.4 by aZBSD.com, aZsupport.com
-Compared: 169e52d0e8 of remicollet/php-src-security PHP-7.4-security-backports (Ondřej Surý): equivalent: the same bound: the check of php-src as it is, after the bounded length of 7.4, with the warning of php-src (his: the same bound as BAIL_PREMATURE_END, without the warning); the test of php-src on the fake server of 7.4 (fixed port, get_class(), the warnings of 7.4; his own test and scenario not taken)
+Compared: 169e52d0e8 of remicollet/php-src-security PHP-7.4-security-backports (Ondřej Surý): equivalent: the same bound: the check of php-src as it is, after the bounded length of 7.4, with the warning of php-src (his: the same bound as BAIL_PREMATURE_END, without the warning); the test of php-src on the fake server of 7.4 (fixed port, read() for its read_packets(1), get_class(), the warnings of 7.4; his own test and scenario not taken)
 
 diff --git a/ext/mysqli/tests/fake_server.inc b/ext/mysqli/tests/fake_server.inc
 index b4e0e416666a..1b078668242f 100644
@@ -16,9 +16,9 @@ index b4e0e416666a..1b078668242f 100644
 +    $p->full = "08000001" . "00" . "00" . "00" . "0200" . "0000" . "fa";
 +
 +    $conn->send_server_greetings();
-+    $conn->read_packets(1);
++    $conn->read();
 +    $conn->send_server_ok();
-+    $conn->read_packets(1);
++    $conn->read();
 +    $conn->send($p->to_bytes(), "Malicious OK Packet [message length past the packet size]");
 +    $conn->read();
 +}
